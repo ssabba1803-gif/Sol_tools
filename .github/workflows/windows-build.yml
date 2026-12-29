@@ -1,0 +1,42 @@
+name: windows-build
+on:
+  push: {branches: [main]}
+  pull_request: {branches: [main]}
+  workflow_dispatch:
+permissions: {contents: read}
+concurrency:
+  group: windows-build-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  windows-build:
+    runs-on: windows-2022
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [sol-editor, qwen-launcher, sol-mail, sol-dim]
+    name: windows-build (${{ matrix.app }})
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: ${{ matrix.app }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ilammy/msvc-dev-cmd@v1
+        with: {arch: x64}
+      - uses: jurplel/install-qt-action@v4
+        with: {version: '6.8.0', arch: win64_msvc2022_64, cache: true}
+      - if: matrix.app == 'sol-mail'
+        run: vcpkg install sqlite3:x64-windows
+      - if: matrix.app != 'sol-mail'
+        run: pwsh -File scripts/ci_windows_build.ps1
+      - if: matrix.app == 'sol-mail'
+        run: >-
+          pwsh -File scripts/ci_windows_build.ps1
+          -Toolchain "$env:VCPKG_INSTALLATION_ROOT/scripts/buildsystems/vcpkg.cmake"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.app }}-win64
+          path: ${{ matrix.app }}/${{ matrix.app }}-win64.zip
+          if-no-files-found: error
+
