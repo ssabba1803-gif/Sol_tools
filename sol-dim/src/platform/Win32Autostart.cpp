@@ -14,6 +14,12 @@ const char* kRunValue = "SolDim";
 
 QString runKey() { return QString::fromLatin1(kRunKey); }
 
+QString quotedExePath() {
+  QString exe = QCoreApplication::applicationFilePath();
+  exe.replace(QLatin1Char('/'), QLatin1Char('\\'));
+  return QStringLiteral("\"%1\"").arg(exe);
+}
+
 }  // namespace
 
 bool Win32Backend::autostartEnabled() const {
@@ -23,14 +29,19 @@ bool Win32Backend::autostartEnabled() const {
 
 bool Win32Backend::setAutostart(bool on) {
   QSettings s(runKey(), QSettings::NativeFormat);
+  const QString name = QString::fromLatin1(kRunValue);
   if (!on) {
-    s.remove(QString::fromLatin1(kRunValue));
+    s.remove(name);
     s.sync();
     return s.status() == QSettings::NoError;
   }
-  QString exe = QCoreApplication::applicationFilePath();
-  exe.replace(QLatin1Char('/'), QLatin1Char('\\'));
-  s.setValue(QString::fromLatin1(kRunValue), QStringLiteral("\"%1\"").arg(exe));
+  const QString wanted = quotedExePath();
+  // Only touch the registry when the value is missing or points elsewhere;
+  // an unchanged registration is left as-is.
+  if (s.contains(name) && s.value(name).toString() == wanted) {
+    return s.status() == QSettings::NoError;
+  }
+  s.setValue(name, wanted);
   s.sync();
   return s.status() == QSettings::NoError;
 }

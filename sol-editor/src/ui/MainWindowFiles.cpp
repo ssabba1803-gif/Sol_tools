@@ -10,6 +10,19 @@
 #include "editor/CodeView.h"
 #include "editor/EditorWidget.h"
 
+namespace {
+// Tabs are identified by canonical path so symlinks/relative spellings of
+// the same file reuse one tab.
+QString tabKey(const QString& path)
+{
+    if (path.isEmpty()) {
+        return path;
+    }
+    const QString canon = QFileInfo(path).canonicalFilePath();
+    return canon.isEmpty() ? QFileInfo(path).absoluteFilePath() : canon;
+}
+}  // namespace
+
 CodeView* MainWindow::currentView() const
 {
     if (!m_bodyStack || m_bodyStack->currentWidget() != m_tabPages) {
@@ -38,10 +51,11 @@ int MainWindow::indexOfView(CodeView* view) const
 
 int MainWindow::findTabByPath(const QString& path) const
 {
+    const QString key = tabKey(path);
     const int n = tabCount();
     for (int i = 0; i < n; ++i) {
         CodeView* v = viewAt(i);
-        if (v && v->editor()->filePath() == path) {
+        if (v && tabKey(v->editor()->filePath()) == key) {
             return i;
         }
     }
@@ -50,7 +64,7 @@ int MainWindow::findTabByPath(const QString& path) const
 
 void MainWindow::openFileAsync(const QString& path)
 {
-    const QString abs = QFileInfo(path).absoluteFilePath();
+    const QString abs = tabKey(path);
     const int existing = findTabByPath(abs);
     if (existing >= 0) {
         activateTab(existing);

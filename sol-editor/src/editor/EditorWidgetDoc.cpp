@@ -25,11 +25,13 @@ void EditorWidget::setDocumentInfo(const QString& path, DocKind kind)
 }
 
 void EditorWidget::setLoadedText(const QString& text, bool crlf,
-                                 TextEncoding encoding)
+                                 TextEncoding encoding,
+                                 const QVector<bool>& lineEndings)
 {
     m_loading = true;
     m_crlf = crlf;
     m_encoding = encoding;
+    m_lineEndings = lineEndings;
     m_binary = false;
     m_binaryMessage.clear();
     setReadOnly(false);

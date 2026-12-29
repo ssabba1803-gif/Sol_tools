@@ -6,6 +6,13 @@
 #include "core/MailSource.h"
 
 enum class ImapAuthState { Unknown, Ok, NeedsPassword, AuthFailed };
+enum class ImapSecurity { Ssl, StartTls, PlainLocal };
+
+// Strict security mode parsing: "ssl" | "starttls" | "none"/"없음".
+// Plain ("none") is only valid for localhost/127.0.0.1/::1; any unknown
+// value leaves *ok false so callers fail closed.
+ImapSecurity parseImapSecurity(const QString& raw, bool* ok);
+bool imapPlainHostAllowed(const QString& host);
 
 // Exchange / IMAP source. Single-attempt authentication rule: on the first
 // AUTH_FAILED response the source locks itself and performs zero further
@@ -30,6 +37,7 @@ class ImapSource : public IMailSource {
 
  private:
   bool loginOnce(QString* err);
+  bool loginOnceInner(QString* err);
   QString storedPassword() const;
 
   QString m_host;
@@ -41,6 +49,9 @@ class ImapSource : public IMailSource {
   ImapAuthState m_state = ImapAuthState::Unknown;
   bool m_locked = false;
   int m_attempts = 0;
+  ImapSecurity m_sec = ImapSecurity::Ssl;
+  bool m_secValid = false;
+  bool m_inFlight = false;
   QString m_lastError;
 };
 

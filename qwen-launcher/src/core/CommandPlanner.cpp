@@ -109,9 +109,20 @@ CommandPlan planMake(const QString& path, const QString& text,
                                 "/home/sol/work/sim 또는 Z:\\\\sim\\\\run1");
     return plan;
   }
+  if (paths::hasParentTraversal(p)) {
+    plan.error = QStringLiteral(
+        "경로에 ..(상위 폴더)가 있어 실행할 수 없습니다.");
+    return plan;
+  }
+  const QString host = sshHost.trimmed();
+  if (!host.isEmpty() && !paths::validSshHost(host)) {
+    plan.error = QStringLiteral(
+        "SSH 호스트 형식이 올바르지 않습니다 (user@host, '-'로 시작 금지).");
+    return plan;
+  }
   plan.target = extractTarget(text);
-  if (!sshHost.trimmed().isEmpty()) {
-    return planSsh(plan, p, sshHost, pathMap);
+  if (!host.isEmpty()) {
+    return planSsh(plan, p, host, pathMap);
   }
   return planLocal(plan, p);
 }

@@ -66,6 +66,10 @@ qint64 parseParen(PState* st)
 
 qint64 parsePrimary(PState* st)
 {
+    const PDepth guard(st);
+    if (!guard.allowed) {
+        return 0;
+    }
     const PToken* c = pCur(*st);
     if (!c) {
         st->ok = false;

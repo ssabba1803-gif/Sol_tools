@@ -60,8 +60,9 @@ void setupTray(QApplication& app, MainWindow& win)
         win.activateWindow();
     });
     QAction* quitAct = menu->addAction(QStringLiteral("종료"));
-    QObject::connect(quitAct, &QAction::triggered, &app,
-                     &QCoreApplication::quit);
+    // Route tray quit through the window close path so maybeSave() and
+    // session saving run exactly like closing the window.
+    QObject::connect(quitAct, &QAction::triggered, &win, &QWidget::close);
     tray->setContextMenu(menu);
     QObject::connect(tray, &QSystemTrayIcon::activated, &win,
                      [&win](QSystemTrayIcon::ActivationReason reason) {

@@ -46,7 +46,13 @@ QWidget* SettingsDrawer::buildAgentSection() {
   v->addWidget(m_workDir);
 
   v->addWidget(makeLabel(QStringLiteral(
-      "파일 수정은 .qwen-backups 전용 백업 후 되돌리기 가능 · rm -rf·format·"
-      "Office 강제 종료·셸 우회 패턴은 차단됩니다 (자동 모드는 셸 실행 차단)")));
+      "파일 수정은 .qwen-backups 전용 백업 후 되돌리기 가능 · rm -rf·rm -r "
+      "절대경로·format·Office 강제 종료·find -delete·git clean·xargs rm·"
+      "셸 우회 패턴은 차단됩니다")));
+  v->addWidget(makeLabel(QStringLiteral(
+      "자동 모드 경계: 셸/인터프리터(sh·bash·cmd·powershell·cscript, "
+      "env·timeout·busybox 래퍼 포함), python -c·node -e 인라인 코드, "
+      "sed -i 덮어쓰기를 추가로 차단합니다. 확인 모드는 사용자 승인 후 "
+      "실행하고, 파일 접근은 작업 폴더 안으로 제한됩니다.")));
   return w;
 }

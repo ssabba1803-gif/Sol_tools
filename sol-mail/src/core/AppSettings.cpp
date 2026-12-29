@@ -2,7 +2,24 @@
 
 #include <QSettings>
 
+#include <memory>
+
 #include "core/AppPaths.h"
+#include "core/CredentialStore.h"
+
+namespace {
+// Windows: DPAPI-backed store; Linux/tests: one process-wide memory store so
+// save() then load() still round-trips without writing the key to INI.
+CredentialStore* settingsSecretStore() {
+#ifdef Q_OS_WIN
+  static std::unique_ptr<CredentialStore> store = createCredentialStore();
+  return store.get();
+#else
+  static MemoryCredentialStore store;
+  return &store;
+#endif
+}
+}  // namespace
 
 int AppSettings::clampTimeout(int sec) {
   return qBound(1, sec, 3600);
@@ -31,7 +48,7 @@ AppSettings AppSettings::load(const QString& path) {
   s.endGroup();
   s.beginGroup(QStringLiteral("llm"));
   a.baseUrl = s.value(QStringLiteral("baseUrl")).toString();
-  a.apiKey = s.value(QStringLiteral("apiKey")).toString();
+  const QString legacyKey = s.value(QStringLiteral("apiKey")).toString();
   a.modelId = s.value(QStringLiteral("modelId")).toString();
   a.thinking = s.value(QStringLiteral("thinking"), false).toBool();
   a.maxTokens = s.value(QStringLiteral("maxTokens"), 512).toInt();
@@ -61,6 +78,17 @@ AppSettings AppSettings::load(const QString& path) {
   if (a.backupDir.trimmed().isEmpty()) {
     a.backupDir = apppaths::defaultBackupDir();
   }
+  CredentialStore* creds = settingsSecretStore();
+  QString storedKey = creds ? creds->load(llmApiKeyKey(), nullptr) : QString();
+  // Migrate a legacy plaintext key out of settings.ini into the store.
+  if (storedKey.isEmpty() && !legacyKey.isEmpty() && creds &&
+      creds->store(llmApiKeyKey(), legacyKey, nullptr)) {
+    storedKey = legacyKey;
+    QSettings ws(path, QSettings::IniFormat);
+    ws.remove(QStringLiteral("llm/apiKey"));
+    ws.sync();
+  }
+  a.apiKey = !storedKey.isEmpty() ? storedKey : legacyKey;
   return a;
 }
 
@@ -80,7 +108,6 @@ bool AppSettings::save(const QString& path) const {
   s.endGroup();
   s.beginGroup(QStringLiteral("llm"));
   s.setValue(QStringLiteral("baseUrl"), baseUrl);
-  s.setValue(QStringLiteral("apiKey"), apiKey);
   s.setValue(QStringLiteral("modelId"), modelId);
   s.setValue(QStringLiteral("thinking"), thinking);
   s.setValue(QStringLiteral("maxTokens"), maxTokens);
@@ -104,5 +131,16 @@ bool AppSettings::save(const QString& path) const {
   s.setValue(QStringLiteral("sidebarOpen"), sidebarOpen);
   s.endGroup();
   s.sync();
-  return s.status() == QSettings::NoError;
+  const bool iniOk = s.status() == QSettings::NoError;
+  // The API key lives only in the credential store, never in the INI.
+  QSettings legacy(path, QSettings::IniFormat);
+  legacy.remove(QStringLiteral("llm/apiKey"));
+  legacy.sync();
+  CredentialStore* creds = settingsSecretStore();
+  bool keyOk = true;
+  if (creds) {
+    keyOk = apiKey.isEmpty() ? creds->remove(llmApiKeyKey(), nullptr)
+                             : creds->store(llmApiKeyKey(), apiKey, nullptr);
+  }
+  return iniOk && keyOk;
 }

@@ -8,23 +8,37 @@ namespace {
 
 const wchar_t kColorProp[] = L"SolDimColor";
 
-void applyRegion(HWND hwnd, const OverlaySpec& spec,
+bool applyRegion(HWND hwnd, const OverlaySpec& spec,
                  const QVector<RECT>& local) {
   const bool full = local.size() == 1 && local.at(0).left == 0 &&
                     local.at(0).top == 0 && local.at(0).right == spec.rect.w &&
                     local.at(0).bottom == spec.rect.h;
-  if (full) {
-    SetWindowRgn(hwnd, nullptr, TRUE);
-    return;
-  }
+  if (full) return SetWindowRgn(hwnd, nullptr, TRUE) != 0;
   HRGN rgn = CreateRectRgn(0, 0, 0, 0);
+  if (rgn == nullptr) return false;
+  bool ok = true;
   for (const RECT& lr : local) {
     HRGN piece = CreateRectRgn(lr.left, lr.top, lr.right, lr.bottom);
-    if (piece == nullptr) continue;
-    CombineRgn(rgn, rgn, piece, RGN_OR);
+    if (piece == nullptr) {
+      ok = false;
+      break;
+    }
+    const int mode = CombineRgn(rgn, rgn, piece, RGN_OR);
     DeleteObject(piece);
+    if (mode == ERROR) {
+      ok = false;
+      break;
+    }
   }
-  SetWindowRgn(hwnd, rgn, TRUE);
+  if (!ok) {
+    DeleteObject(rgn);
+    return false;
+  }
+  if (SetWindowRgn(hwnd, rgn, TRUE) == 0) {
+    DeleteObject(rgn);
+    return false;
+  }
+  return true;
 }
 
 }  // namespace
@@ -42,22 +56,33 @@ void apply(Win32Backend::Overlay* ov, const OverlaySpec& spec) {
   }
   const COLORREF color = RGB(spec.color.r, spec.color.g, spec.color.b);
   RECT cur{};
-  GetWindowRect(ov->hwnd, &cur);
+  const bool rectOk = GetWindowRect(ov->hwnd, &cur) != 0;
   const bool shown = IsWindowVisible(ov->hwnd) != FALSE;
-  const bool sameGeom = cur.left == spec.rect.x && cur.top == spec.rect.y &&
+  const bool sameGeom = rectOk && cur.left == spec.rect.x &&
+                        cur.top == spec.rect.y &&
                         (cur.right - cur.left) == spec.rect.w &&
                         (cur.bottom - cur.top) == spec.rect.h;
   const bool sameColor = ov->color == color && ov->alpha == UINT(spec.color.a);
   if (shown && sameGeom && sameColor && ov->visible == local) return;
+  // Update the cache only after every Win32 call succeeds; a failed region
+  // or placement hides the overlay instead of leaving a full-screen mask.
+  const bool ok = SetPropW(ov->hwnd, kColorProp,
+                           reinterpret_cast<HANDLE>(
+                               static_cast<ULONG_PTR>(color))) != nullptr &&
+                  SetLayeredWindowAttributes(ov->hwnd, 0, BYTE(spec.color.a),
+                                             LWA_ALPHA) != 0 &&
+                  applyRegion(ov->hwnd, spec, local) &&
+                  SetWindowPos(ov->hwnd, HWND_TOPMOST, spec.rect.x,
+                               spec.rect.y, spec.rect.w, spec.rect.h,
+                               SWP_NOACTIVATE | SWP_SHOWWINDOW) != 0;
+  if (!ok) {
+    ShowWindow(ov->hwnd, SW_HIDE);
+    ov->visible.clear();
+    return;
+  }
   ov->color = color;
   ov->alpha = UINT(spec.color.a);
   ov->visible = local;
-  SetPropW(ov->hwnd, kColorProp,
-           reinterpret_cast<HANDLE>(static_cast<ULONG_PTR>(color)));
-  SetLayeredWindowAttributes(ov->hwnd, 0, BYTE(spec.color.a), LWA_ALPHA);
-  applyRegion(ov->hwnd, spec, local);
-  SetWindowPos(ov->hwnd, HWND_TOPMOST, spec.rect.x, spec.rect.y, spec.rect.w,
-               spec.rect.h, SWP_NOACTIVATE | SWP_SHOWWINDOW);
   InvalidateRect(ov->hwnd, nullptr, TRUE);
 }
 

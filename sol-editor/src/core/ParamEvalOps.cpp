@@ -1,5 +1,7 @@
 #include "ParamEvalInternal.h"
 
+#include <climits>
+
 namespace ParamEvalInternal {
 int opPrec(const QString& s)
 {
@@ -41,16 +43,20 @@ int opPrec(const QString& s)
 qint64 applyOp(const QString& op, qint64 a, qint64 b, bool* ok)
 {
     if (op == QLatin1String("+")) {
-        return a + b;
+        return plusChecked(a, b, ok);
     }
     if (op == QLatin1String("-")) {
-        return a - b;
+        return minusChecked(a, b, ok);
     }
     if (op == QLatin1String("*")) {
-        return a * b;
+        return mulChecked(a, b, ok);
     }
     const bool div = op == QLatin1String("/") || op == QLatin1String("%");
     if (div && b == 0) {
+        *ok = false;
+        return 0;
+    }
+    if (div && a == LLONG_MIN && b == -1) {
         *ok = false;
         return 0;
     }
@@ -58,10 +64,10 @@ qint64 applyOp(const QString& op, qint64 a, qint64 b, bool* ok)
         return op == QLatin1String("/") ? (a / b) : (a % b);
     }
     if (op == QLatin1String("<<")) {
-        return a << qBound(0, int(b), 62);
+        return lshiftChecked(a, b, ok);
     }
     if (op == QLatin1String(">>")) {
-        return a >> qBound(0, int(b), 62);
+        return rshiftChecked(a, b, ok);
     }
     if (op == QLatin1String("&")) {
         return a & b;

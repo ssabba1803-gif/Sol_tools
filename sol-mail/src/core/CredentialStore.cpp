@@ -41,6 +41,10 @@ QString imapCredentialKey(const QString& host, const QString& user) {
       .arg(user.trimmed().toLower(), host.trimmed().toLower());
 }
 
+QString llmApiKeyKey() {
+  return QStringLiteral("llm:apiKey");
+}
+
 bool passwordRefreshDue(const QString& changedAtYmd, qint64 nowMs, int days) {
   const QDate d =
       QDate::fromString(changedAtYmd.trimmed(), QStringLiteral("yyyy-MM-dd"));

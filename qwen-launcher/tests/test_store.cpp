@@ -1,4 +1,5 @@
 #include <QDir>
+#include <QFile>
 #include <QTemporaryDir>
 
 #include "Check.h"
@@ -46,6 +47,14 @@ int main(int argc, char** argv) {
   s.maxAutoSteps = 12;
   s.workDir = QStringLiteral("/home/sol/work");
   s.save(ini);
+#ifdef Q_OS_UNIX
+  // Settings holding the API key must stay owner-only (0600).
+  const QFileDevice::Permissions perm = QFile::permissions(ini);
+  CHECK((perm & (QFileDevice::ReadGroup | QFileDevice::WriteGroup |
+                 QFileDevice::ReadOther | QFileDevice::WriteOther |
+                 QFileDevice::ExeOther | QFileDevice::ExeGroup |
+                 QFileDevice::ExeOwner)) == QFileDevice::Permissions());
+#endif
   const AppSettings back = AppSettings::load(ini);
   CHECK(back.baseUrl == s.baseUrl);
   CHECK(back.apiKey == s.apiKey);

@@ -2,6 +2,7 @@
 
 #include <QTimer>
 
+#include "agent/AgentProcUtil.h"
 #include "agent/AgentProtocol.h"
 #include "core/LogExtractor.h"
 #include "core/TextDecode.h"
@@ -24,10 +25,12 @@ void AgentTools::startProcess(int toolId, const ToolResult& base,
   m_cancelled = false;
   m_timedOut = false;
   m_proc.setWorkingDirectory(workDir);
-  QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
-  env.insert(QStringLiteral("PYTHONIOENCODING"), QStringLiteral("utf-8"));
-  m_proc.setProcessEnvironment(env);
+  m_proc.setProcessEnvironment(procutil::minimalEnvironment());
+  m_proc.setStandardInputFile(QProcess::nullDevice());
+  procutil::prepareChild(m_proc);
   m_proc.start(program, args);
+  procutil::attachChild(m_proc, &m_jobHandle);
+  m_proc.closeWriteChannel();
   m_timer->start(timeoutMs);
 }
 
@@ -47,6 +50,7 @@ void AgentTools::onReadyRead() {
 void AgentTools::onProcFinished(int code, QProcess::ExitStatus) {
   onReadyRead();
   m_timer->stop();
+  procutil::releaseJob(&m_jobHandle);
   if (m_curId < 0) {
     return;
   }
@@ -90,6 +94,7 @@ void AgentTools::onProcError(QProcess::ProcessError err) {
   const int id = m_curId;
   m_curId = -1;
   m_timer->stop();
+  procutil::releaseJob(&m_jobHandle);
   ToolResult r = m_cur;
   r.ok = false;
   const QString msg =
@@ -104,15 +109,16 @@ void AgentTools::onTimeout() {
     return;
   }
   m_timedOut = true;
-  m_proc.terminate();
+  procutil::killTree(m_proc, m_jobHandle, false);
   killSoon();
 }
 
 void AgentTools::killSoon() {
   const int id = m_curId;
-  QTimer::singleShot(400, this, [this, id]() {
+  const qintptr job = m_jobHandle;
+  QTimer::singleShot(400, this, [this, id, job]() {
     if (m_curId == id && m_proc.state() != QProcess::NotRunning) {
-      m_proc.kill();
+      procutil::killTree(m_proc, job, true);
     }
   });
 }
@@ -123,6 +129,6 @@ void AgentTools::cancel() {
   }
   m_cancelled = true;
   m_timer->stop();
-  m_proc.terminate();
+  procutil::killTree(m_proc, m_jobHandle, false);
   killSoon();
 }

@@ -1,4 +1,5 @@
 #include <QApplication>
+#include <QCryptographicHash>
 #include <QDir>
 #include <QStringList>
 #include <QTextStream>
@@ -10,7 +11,11 @@
 namespace {
 
 QString instanceName() {
-  const QString user = QString::number(qulonglong(qHash(QDir::homePath())), 16);
+  // qHash is seeded per process; a stable digest keeps the single-instance
+  // key identical across launches and platforms.
+  const QByteArray digest = QCryptographicHash::hash(
+      QDir::homePath().toUtf8(), QCryptographicHash::Sha256).toHex();
+  const QString user = QString::fromLatin1(digest.left(16));
   return QStringLiteral("SolDim-Instance-v1-") + user;
 }
 

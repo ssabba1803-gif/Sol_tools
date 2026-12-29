@@ -73,7 +73,8 @@ QVector<MailRow> MailDatabase::rowsOlderThan(qint64 cutoffMs) const {
     return out;
   }
   const QString sql = QStringLiteral("SELECT %1 FROM mails m "
-                                     "WHERE m.sent_at < ?1 "
+                                     "WHERE m.sent_at < ?1 AND m.pinned=0 "
+                                     "AND m.backed_up=1 "
                                      "ORDER BY m.sent_at ASC;")
                           .arg(QString::fromLatin1(kMailSelectCols));
   sqlite3_stmt* st = nullptr;

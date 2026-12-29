@@ -26,9 +26,13 @@ QWidget* SettingsDrawer::buildModelSection() {
   m_baseUrl->setObjectName(QStringLiteral("field"));
   m_baseUrl->setPlaceholderText(QStringLiteral("http://사내IP:포트/v1"));
   v->addWidget(m_baseUrl);
+  v->addWidget(makeLabel(QStringLiteral(
+      "⚠ http:// 는 암호화되지 않는 평문 전송입니다 — API 키와 대화 내용이 "
+      "같은 네트워크에 노출될 수 있습니다. 신뢰하는 사내망에서만 쓰고, "
+      "외부망이면 https:// 주소를 사용하세요.")));
 
   v->addWidget(makeLabel(
-      QStringLiteral("API Key (선택 · 이 PC에만 저장)")));
+      QStringLiteral("API Key (선택 · 이 PC에만 저장 · 파일 권한 0600)")));
   m_apiKey = new QLineEdit(w);
   m_apiKey->setObjectName(QStringLiteral("field"));
   m_apiKey->setEchoMode(QLineEdit::Password);

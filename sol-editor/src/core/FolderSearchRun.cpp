@@ -5,17 +5,35 @@
 
 #include "FolderSearchInternal.h"
 
+namespace {
+constexpr int kMaxFolderDirs = 512;
+}  // namespace
+
 void fsCollectFiles(const QString& dir, int depth, QStringList* out,
-                    bool* limitHit)
+                    bool* limitHit, const CancelFlag& cancel,
+                    int* dirCount, bool* canceled)
 {
-    if (depth > 24 || *limitHit) {
+    if (depth > 24 || *limitHit || *canceled) {
+        return;
+    }
+    if (cancel && cancel->load()) {
+        *canceled = true;
+        return;
+    }
+    ++(*dirCount);
+    if (*dirCount > kMaxFolderDirs) {
+        *limitHit = true;
         return;
     }
     QDir d(dir);
     const QFileInfoList infos = d.entryInfoList(
         QDir::Files | QDir::Dirs | QDir::NoDotAndDotDot, QDir::NoSort);
     for (const QFileInfo& fi : infos) {
-        if (*limitHit) {
+        if (*limitHit || *canceled) {
+            return;
+        }
+        if (cancel && cancel->load()) {
+            *canceled = true;
             return;
         }
         const QString name = fi.fileName();
@@ -26,7 +44,8 @@ void fsCollectFiles(const QString& dir, int depth, QStringList* out,
             continue;
         }
         if (fi.isDir()) {
-            fsCollectFiles(fi.absoluteFilePath(), depth + 1, out, limitHit);
+            fsCollectFiles(fi.absoluteFilePath(), depth + 1, out, limitHit,
+                           cancel, dirCount, canceled);
             continue;
         }
         if (out->size() >= kMaxFolderFiles) {
@@ -54,7 +73,12 @@ FolderSearchOutcome searchFolderSync(const QString& root,
         return out;
     }
     QStringList files;
-    fsCollectFiles(dir.absolutePath(), 0, &files, &out.fileLimitHit);
+    int dirCount = 0;
+    fsCollectFiles(dir.absolutePath(), 0, &files, &out.fileLimitHit,
+                   cancel, &dirCount, &out.canceled);
+    if (out.canceled) {
+        return out;
+    }
     const Qt::CaseSensitivity cs =
         caseSensitive ? Qt::CaseSensitive : Qt::CaseInsensitive;
     for (const QString& path : files) {

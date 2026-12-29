@@ -32,6 +32,7 @@ struct WindowInfo {
   bool visible = false;
   bool iconic = false;
   bool tool = false;
+  bool own = false;  // Sol Dim's own window (popup): never a target
 };
 
 struct Snapshot {

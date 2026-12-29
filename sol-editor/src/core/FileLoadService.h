@@ -12,6 +12,8 @@ struct LoadedText {
     QString text;
     bool crlf = false;
     TextEncoding encoding = TextEncoding::Utf8;
+    QVector<bool> lineEndings;
+    bool decodeError = false;
     bool ok = false;
     bool canceled = false;
     bool binary = false;

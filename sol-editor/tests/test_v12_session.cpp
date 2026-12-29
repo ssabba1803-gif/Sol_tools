@@ -51,7 +51,7 @@ void TestV12Session::saveAndRestore()
     const QString b = dir.filePath(QStringLiteral("b.v"));
     const QString iniPath = dir.filePath(QStringLiteral("s.ini"));
     QStringList la;
-    for (int i = 0; i < 40; ++i) {
+    for (int i = 0; i < 400; ++i) {
         la << QStringLiteral("wire l%1;").arg(i);
     }
     QVERIFY(writeText(a, la.join(QLatin1Char('\n')) + QLatin1Char('\n')));

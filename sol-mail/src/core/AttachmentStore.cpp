@@ -52,7 +52,7 @@ StoredAttachment AttachmentStore::store(const QByteArray& data,
 }
 
 bool AttachmentStore::compress(const QString& relPath, QString* newRel,
-                               qint64* newSize) {
+                               qint64* newSize, bool removeSource) {
   if (relPath.isEmpty() || relPath.endsWith(QStringLiteral(".gz"))) {
     return false;
   }
@@ -76,7 +76,9 @@ bool AttachmentStore::compress(const QString& relPath, QString* newRel,
   if (!out.commit()) {
     return false;
   }
-  QFile::remove(abs);
+  if (removeSource) {
+    QFile::remove(abs);
+  }
   if (newRel) {
     *newRel = newRelPath;
   }

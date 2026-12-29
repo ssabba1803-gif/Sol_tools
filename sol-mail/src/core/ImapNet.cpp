@@ -7,6 +7,8 @@
 
 namespace imapnet {
 
+constexpr qsizetype kMaxResponseBytes = 64 * 1024;
+
 QByteArray quote(const QString& s) {
   QString q = s;
   q.replace(QLatin1Char('\\'), QStringLiteral("\\\\"));
@@ -89,15 +91,24 @@ bool waitResponse(QSslSocket* sock, const QByteArray& tag, int timeoutMs,
   QTimer timer;
   timer.setSingleShot(true);
   QByteArray buf;
+  bool truncated = false;
+  auto append = [&](const QByteArray& data) {
+    if (buf.size() + data.size() > kMaxResponseBytes) {
+      buf.append(data.left(kMaxResponseBytes - buf.size()));
+      truncated = true;
+      return true;
+    }
+    buf.append(data);
+    return false;
+  };
   auto check = [&]() {
-    buf.append(sock->readAll());
-    if (responseDone(buf, tag)) {
+    if (append(sock->readAll()) || responseDone(buf, tag)) {
       loop.quit();
     }
   };
   QObject::connect(sock, &QSslSocket::readyRead, &loop, check);
   QObject::connect(sock, &QSslSocket::disconnected, &loop, [&]() {
-    buf.append(sock->readAll());
+    append(sock->readAll());
     loop.quit();
   });
   QObject::connect(&timer, &QTimer::timeout, &loop, &QEventLoop::quit);
@@ -105,6 +116,9 @@ bool waitResponse(QSslSocket* sock, const QByteArray& tag, int timeoutMs,
   check();
   loop.exec();
   *out = buf;
+  if (truncated) {
+    return false;
+  }
   return responseDone(buf, tag);
 }
 

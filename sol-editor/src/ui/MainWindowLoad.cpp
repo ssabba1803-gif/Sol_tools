@@ -17,7 +17,7 @@ void MainWindow::loadNextQueued()
 
 void MainWindow::onLoaded(const LoadedText& result)
 {
-    if (result.binary) {
+    if (result.binary || result.decodeError) {
         CodeView* view = createViewForFile(result.path);
         view->editor()->setBinaryNotice(result.error);
         addView(view, QFileInfo(result.path).fileName());
@@ -29,8 +29,12 @@ void MainWindow::onLoaded(const LoadedText& result)
         loadNextQueued();
         return;
     }
+    const QFileInfo fi(result.path);
     CodeView* view = createViewForFile(result.path);
-    view->editor()->setLoadedText(result.text, result.crlf, result.encoding);
+    view->editor()->setLoadedText(result.text, result.crlf, result.encoding,
+                                  result.lineEndings);
+    view->editor()->setFileStamp(fi.lastModified().toMSecsSinceEpoch(),
+                                 fi.size());
     addView(view, QFileInfo(result.path).fileName());
     loadNextQueued();
 }

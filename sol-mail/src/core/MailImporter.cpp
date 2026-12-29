@@ -11,13 +11,18 @@ ImportStats MailImporter::importMail(const RawMail& raw, qint64 nowMs) {
     st.duplicate = true;
     return st;
   }
+  // One mail = one SAVEPOINT: any partial failure rolls the whole mail back
+  // so the source key is not recorded and the next run can retry it.
+  m_db.exec(QStringLiteral("SAVEPOINT import_mail;"));
   const qint64 id =
       m_db.insertMail(raw, int(raw.attachments.size()), nowMs);
   if (id < 0) {
+    m_db.exec(QStringLiteral("ROLLBACK TO import_mail; RELEASE import_mail;"));
     return st;
   }
-  st.mailId = id;
   QStringList attachNames;
+  QStringList newFiles;
+  bool failed = false;
   for (const RawAttachment& a : raw.attachments) {
     const QString sha = sha256util::sha256Hex(a.data);
     QString rel;
@@ -28,19 +33,36 @@ ImportStats MailImporter::importMail(const RawMail& raw, qint64 nowMs) {
     } else {
       const StoredAttachment s = m_store.store(a.data, a.name, raw.sentAt);
       if (s.relPath.isEmpty()) {
-        continue;
+        failed = true;
+        break;
       }
       rel = s.relPath;
       if (s.reused) {
         ++st.reusedBlobs;
       } else {
         ++st.newBlobs;
+        newFiles.append(s.relPath);
       }
-      m_db.insertBlob(sha, rel, a.data.size(), nowMs);
+      if (!m_db.insertBlob(sha, rel, a.data.size(), nowMs)) {
+        failed = true;
+        break;
+      }
     }
-    m_db.insertMailAttachment(id, sha, a);
+    if (!m_db.insertMailAttachment(id, sha, a)) {
+      failed = true;
+      break;
+    }
     attachNames.append(a.name);
   }
+  if (failed) {
+    m_db.exec(QStringLiteral("ROLLBACK TO import_mail; RELEASE import_mail;"));
+    for (const QString& rel : newFiles) {
+      m_store.removeFile(rel);
+    }
+    return st;
+  }
   m_db.setFts(id, raw, attachNames);
+  m_db.exec(QStringLiteral("RELEASE import_mail;"));
+  st.mailId = id;
   return st;
 }

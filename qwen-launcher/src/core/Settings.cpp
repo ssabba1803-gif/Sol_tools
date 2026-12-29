@@ -1,5 +1,6 @@
 #include "core/Settings.h"
 
+#include <QFile>
 #include <QSettings>
 
 namespace {
@@ -86,4 +87,9 @@ void AppSettings::save(const QString& file) const {
   s.setValue("agent/maxSteps", clampInt(maxAutoSteps, 1, 32));
   s.setValue("agent/workDir", workDir.trimmed());
   s.sync();
+#ifdef Q_OS_UNIX
+  // The INI can hold the API key: keep it owner-only (0600).
+  QFile::setPermissions(file, QFileDevice::ReadOwner |
+                                  QFileDevice::WriteOwner);
+#endif
 }

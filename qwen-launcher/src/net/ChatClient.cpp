@@ -42,6 +42,8 @@ void ChatClient::streamChat(const QString& baseUrl, const QString& apiKey,
   }
   m_aborted = false;
   m_timedOut = false;
+  m_lengthNoted = false;
+  m_rawTail.clear();
   m_parser->reset();
   ++m_requests;
   const QByteArray payload = QJsonDocument(body).toJson(QJsonDocument::Compact);
@@ -55,75 +57,12 @@ void ChatClient::streamChat(const QString& baseUrl, const QString& apiKey,
           &ChatClient::onStreamFinished);
 }
 
-void ChatClient::onStreamReadyRead() {
-  if (!m_reply) {
-    return;
-  }
-  m_watchdog->start(m_streamTimeoutMs + 1000);
-  QStringList deltas;
-  bool done = false;
-  m_parser->feed(m_reply->readAll(), deltas, done);
-  for (const QString& d : deltas) {
-    emit delta(d);
-  }
-}
-
 void ChatClient::onWatchdog() {
   if (!m_reply) {
     return;
   }
   m_timedOut = true;
   m_reply->abort();
-}
-
-void ChatClient::onStreamFinished() {
-  QNetworkReply* r = m_reply;
-  if (!r) {
-    return;
-  }
-  QStringList deltas;
-  bool done = false;
-  if (r->isOpen()) {
-    m_parser->feed(r->readAll(), deltas, done);
-  }
-  for (const QString& d : deltas) {
-    emit delta(d);
-  }
-  const QNetworkReply::NetworkError err = r->error();
-  const int status = r->attribute(
-                         QNetworkRequest::HttpStatusCodeAttribute)
-                         .toInt();
-  const QString errStr = r->errorString();
-  // OperationCanceledError (or TimeoutError) without our own abort() is
-  // Qt's transfer timeout, not a user stop — report it as a timeout.
-  const bool wasAborted = m_aborted;
-  const bool cancelTimeout =
-      !wasAborted && (err == QNetworkReply::OperationCanceledError ||
-                      err == QNetworkReply::TimeoutError);
-  r->deleteLater();
-  m_reply = nullptr;
-  m_watchdog->stop();
-  const bool timedOut = m_timedOut;
-  m_timedOut = false;
-  if (timedOut || cancelTimeout) {
-    const QString secs =
-        QString::number(m_streamTimeoutMs / 1000.0, 'g', 4);
-    emit streamError(QStringLiteral(
-        "응답이 %1초 동안 없어 시간 초과로 요청을 중단했습니다.").arg(secs));
-    return;
-  }
-  if (wasAborted) {
-    emit streamFinished(true);
-    return;
-  }
-  if (err != QNetworkReply::NoError || status >= 400) {
-    QString msg = status >= 400
-                      ? QStringLiteral("HTTP %1: %2").arg(status).arg(errStr)
-                      : errStr;
-    emit streamError(msg);
-    return;
-  }
-  emit streamFinished(false);
 }
 
 void ChatClient::abort() {

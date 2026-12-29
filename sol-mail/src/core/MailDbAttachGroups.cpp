@@ -10,7 +10,8 @@ QVector<MailRow> mailsForBlob(sqlite3* db, const QString& sha) {
   QVector<MailRow> out;
   const QString sql =
       QStringLiteral("SELECT %1 FROM mails m JOIN mail_attachments a ON "
-                     "a.mail_id=m.id WHERE a.blob_sha=?1 GROUP BY m.id "
+                     "a.mail_id=m.id WHERE a.blob_sha=?1 AND m.pinned=0 "
+                     "AND m.backed_up=1 GROUP BY m.id "
                      "ORDER BY m.sent_at DESC, m.id DESC;")
           .arg(QString::fromLatin1(kMailSelectCols));
   sqlite3_stmt* st = nullptr;
@@ -81,7 +82,8 @@ QVector<AttachmentGroup> MailDatabase::largeAttachmentGroups(
       "SELECT b.sha256, b.rel_path, b.size_bytes FROM blobs b "
       "WHERE b.compressed=0 AND b.size_bytes >= ?1 AND EXISTS ("
       "SELECT 1 FROM mail_attachments a JOIN mails m ON m.id=a.mail_id "
-      "WHERE a.blob_sha=b.sha256 AND m.sent_at < ?2) "
+      "WHERE a.blob_sha=b.sha256 AND m.sent_at < ?2 AND m.pinned=0 "
+      "AND m.backed_up=1) "
       "ORDER BY b.size_bytes DESC LIMIT 50;";
   sqlite3_stmt* st = nullptr;
   if (sqlite3_prepare_v2(m_db, q, -1, &st, nullptr) != SQLITE_OK) {

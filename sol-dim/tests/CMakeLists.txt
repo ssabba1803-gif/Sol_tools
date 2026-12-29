@@ -25,6 +25,14 @@ target_compile_definitions(sol_dim_app_tests PRIVATE
 sd_warnings(sol_dim_app_tests)
 add_test(NAME sol_dim_app_tests COMMAND sol_dim_app_tests)
 
+add_executable(sol_dim_p1_app_tests test_p1_app.cpp AppFakes.h Check.h)
+target_link_libraries(sol_dim_p1_app_tests PRIVATE sol_dim_app sol_dim_ui
+  sol_dim_platform sol_dim_core Qt6::Widgets Qt6::Gui Qt6::Test)
+target_compile_definitions(sol_dim_p1_app_tests PRIVATE
+  SD_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
+sd_warnings(sol_dim_p1_app_tests)
+add_test(NAME sol_dim_p1_app_tests COMMAND sol_dim_p1_app_tests)
+
 add_executable(sol_dim_smoke smoke.cpp SmokeShots.h)
 target_link_libraries(sol_dim_smoke PRIVATE sol_dim_ui sol_dim_core
   Qt6::Widgets Qt6::Gui Qt6::Test)

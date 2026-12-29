@@ -22,6 +22,29 @@ QString fail(const QString& msg, QString* error) {
   return QString();
 }
 
+QString linkTarget(const QFileInfo& fi) {
+  QString target = fi.symLinkTarget();
+  if (target.isEmpty()) return QString();
+  if (QDir::isRelativePath(target)) {
+    target = QDir(fi.absolutePath()).filePath(target);
+  }
+  return QDir::cleanPath(target);
+}
+
+// Follows a (possibly broken) symlink chain to the final target path so a
+// dangling link cannot hide an escape outside the workspace root.
+QString resolveBrokenLinks(const QFileInfo& fi) {
+  QString cur = fi.absoluteFilePath();
+  for (int i = 0; i < 8; ++i) {
+    const QFileInfo ci(cur);
+    if (!ci.isSymLink()) return QDir::cleanPath(cur);
+    const QString next = linkTarget(ci);
+    if (next.isEmpty()) return QString();
+    cur = next;
+  }
+  return QDir::cleanPath(cur);
+}
+
 }  // namespace
 
 bool withinRoot(const QString& root, const QString& path) {
@@ -56,8 +79,11 @@ QString resolvePath(const QString& root, const QString& requested,
                     "작업 폴더 밖의 경로는 접근할 수 없습니다: %1").arg(req),
                 error);
   }
+  // Stop at the nearest existing path OR a (possibly broken) symlink so
+  // dangling links and their parent components are inspected too.
   QString probe = clean;
-  while (!probe.isEmpty() && !QFileInfo::exists(probe)) {
+  while (!probe.isEmpty() && !QFileInfo::exists(probe) &&
+         !QFileInfo(probe).isSymLink()) {
     const QString up = QFileInfo(probe).absolutePath();
     probe = (up == probe) ? QString() : up;
   }
@@ -67,7 +93,14 @@ QString resolvePath(const QString& root, const QString& requested,
                 error);
   }
   const QString canonRoot = QFileInfo(rootAbs).canonicalFilePath();
-  const QString canon = QFileInfo(probe).canonicalFilePath();
+  QString canon;
+  const QFileInfo probeInfo(probe);
+  if (!probe.isEmpty()) {
+    canon = probeInfo.canonicalFilePath();
+  }
+  if (!probe.isEmpty() && canon.isEmpty()) {
+    canon = resolveBrokenLinks(probeInfo);
+  }
   const bool badLink = !canonRoot.isEmpty() && !canon.isEmpty() &&
                        !withinRoot(canonRoot, canon);
   if (badLink) {

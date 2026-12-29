@@ -12,7 +12,8 @@ bool isShellName(const QString& prog) {
   static const QStringList list = {
       QStringLiteral("sh"), QStringLiteral("bash"), QStringLiteral("cmd"),
       QStringLiteral("powershell"), QStringLiteral("pwsh"),
-      QStringLiteral("wscript"), QStringLiteral("mshta")};
+      QStringLiteral("wscript"), QStringLiteral("cscript"),
+      QStringLiteral("mshta")};
   return list.contains(prog);
 }
 
@@ -79,6 +80,9 @@ bool hasDangerousPattern(const QString& lower, QString* reason) {
     }
     return true;
   };
+  if (extendedShellPatterns(lower, reason)) {
+    return true;
+  }
   for (const QString& rest : tailArgs(lower, QStringLiteral("rm"))) {
     if (flagPair(QProcess::splitCommand(rest))) {
       return hit(QStringLiteral(

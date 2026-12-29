@@ -12,6 +12,7 @@
 #define WIN32_LEAN_AND_MEAN
 #endif
 #include <windows.h>
+#include <dwmapi.h>
 
 namespace sdim {
 namespace {
@@ -47,12 +48,30 @@ BOOL CALLBACK enumProc(HWND hwnd, LPARAM lp) {
   EnumCtx* ctx = reinterpret_cast<EnumCtx*>(lp);
   if (IsWindowVisible(hwnd) == FALSE) return TRUE;
   const LONG_PTR ex = GetWindowLongPtrW(hwnd, GWL_EXSTYLE);
-  if ((ex & WS_EX_TRANSPARENT) != 0) return TRUE;
+  if ((ex & WS_EX_TRANSPARENT) != 0) return TRUE;  // own overlay windows
+  DWORD cloaked = 0;
+  if (SUCCEEDED(DwmGetWindowAttribute(hwnd, DWMWA_CLOAKED, &cloaked,
+                                      sizeof(cloaked))) &&
+      cloaked != 0) {
+    return TRUE;
+  }
   DWORD pid = 0;
   GetWindowThreadProcessId(hwnd, &pid);
-  if (pid == ctx->ownPid) return TRUE;
   RECT rc{};
-  if (GetWindowRect(hwnd, &rc) == FALSE) return TRUE;
+  const HRESULT hr = DwmGetWindowAttribute(
+      hwnd, DWMWA_EXTENDED_FRAME_BOUNDS, &rc, sizeof(rc));
+  if (FAILED(hr) && GetWindowRect(hwnd, &rc) == FALSE) return TRUE;
+  // Clip to the nearest monitor so invisible frame shadows never cover it.
+  HMONITOR mon = MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST);
+  MONITORINFO mi{};
+  mi.cbSize = sizeof(mi);
+  if (mon != nullptr && GetMonitorInfoW(mon, &mi) != FALSE) {
+    rc.left = qMax(rc.left, mi.rcMonitor.left);
+    rc.top = qMax(rc.top, mi.rcMonitor.top);
+    rc.right = qMin(rc.right, mi.rcMonitor.right);
+    rc.bottom = qMin(rc.bottom, mi.rcMonitor.bottom);
+  }
+  if (rc.right <= rc.left || rc.bottom <= rc.top) return TRUE;
   wchar_t title[512];
   const int n = GetWindowTextW(hwnd, title, 512);
   WindowInfo w;
@@ -67,6 +86,7 @@ BOOL CALLBACK enumProc(HWND hwnd, LPARAM lp) {
   w.visible = true;
   w.iconic = IsIconic(hwnd) != FALSE;
   w.tool = (ex & WS_EX_TOOLWINDOW) != 0;
+  w.own = (pid == ctx->ownPid);
   ctx->out->append(w);
   return TRUE;
 }

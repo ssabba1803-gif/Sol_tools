@@ -80,6 +80,14 @@ QString binaryExtensionLabel(const QString& path)
 RawFile readBytes(const QString& path, const CancelFlag& cancel)
 {
     RawFile out;
+    // Reject FIFOs/devices/sockets before open(): open(ReadOnly) on a FIFO
+    // would block the loader thread forever.
+    const QFileInfo info(path);
+    if (info.exists() && !info.isFile()) {
+        out.error = QStringLiteral("일반 파일이 아니어서 열 수 없습니다: %1")
+                        .arg(path);
+        return out;
+    }
     QFile file(path);
     if (!file.open(QIODevice::ReadOnly)) {
         out.error = QStringLiteral("파일을 열 수 없습니다: %1 (%2)")
@@ -105,11 +113,18 @@ RawFile readBytes(const QString& path, const CancelFlag& cancel)
             out.canceled = true;
             return out;
         }
-        const QByteArray chunk = file.read(kChunk);
+        const qint64 room = kMaxFileBytes + 1 - out.data.size();
+        const qint64 want = qMin(kChunk, qMax<qint64>(1, room));
+        const QByteArray chunk = file.read(want);
         if (chunk.isEmpty()) {
             break;
         }
         out.data.append(chunk);
+        if (out.data.size() > kMaxFileBytes) {
+            out.error = QStringLiteral(
+                "파일이 너무 커서 열 수 없습니다 (32MB 초과): %1").arg(path);
+            return out;
+        }
     }
     if (file.error() != QFileDevice::NoError) {
         out.error = QStringLiteral("파일을 읽는 중 오류: %1")

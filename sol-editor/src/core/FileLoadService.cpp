@@ -50,10 +50,18 @@ void FileLoadService::loadAsync(const QString& path)
                 lt.error = raw.error;
                 return lt;
             }
-            lt.text = decodeText(raw.data, &lt.encoding);
+            TextMeta meta;
+            lt.text = decodeText(raw.data, &lt.encoding, &meta);
             lt.crlf = raw.crlf;
             lt.bytes = raw.bytes;
+            lt.lineEndings = meta.lineEndings;
+            lt.decodeError = meta.decodeError;
             lt.ok = true;
+            if (meta.decodeError) {
+                lt.error = QStringLiteral(
+                    "인코딩 오류(대체 문자 U+FFFD)가 감지되어 원본 보존을 위해 "
+                    "읽기 전용으로 열었습니다.");
+            }
             return lt;
         });
     m_watcher.setFuture(future);

@@ -14,8 +14,14 @@ inline bool failWith(QString* error, const QString& message) {
 class FakeBackend : public sdim::WindowBackend {
  public:
   QString name() const override { return QStringLiteral("fake"); }
-  sdim::Snapshot capture() override { return sdim::Snapshot(); }
-  void syncOverlays(const QList<sdim::OverlaySpec>&) override {}
+  sdim::Snapshot capture() override {
+    ++captureCount;
+    return snapshot;
+  }
+  void syncOverlays(const QList<sdim::OverlaySpec>& specs) override {
+    ++syncCount;
+    lastSynced = specs;
+  }
   void clearOverlays() override {}
   bool registerHotkeys(const QString& popup, const QString& toggle,
                        QString* error) override {
@@ -53,4 +59,8 @@ class FakeBackend : public sdim::WindowBackend {
   QString toggleHotkey;
   bool autostart = true;
   sdim::HotkeyHandler handler;
+  sdim::Snapshot snapshot;
+  int captureCount = 0;
+  int syncCount = 0;
+  QList<sdim::OverlaySpec> lastSynced;
 };

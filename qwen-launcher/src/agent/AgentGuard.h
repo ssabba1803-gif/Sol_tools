@@ -1,12 +1,14 @@
 #pragma once
 
+#include <QJsonObject>
 #include <QString>
 #include <QStringList>
 
 namespace guard {
 
 // Resolve a model-supplied path against the workspace root. Rejects any
-// path that escapes the root (.. traversal, absolute outside, symlinks).
+// path that escapes the root (.. traversal, absolute outside, symlinks,
+// broken symlinks and their parent components).
 QString resolvePath(const QString& root, const QString& requested,
                     QString* error = nullptr);
 // True when the path stays inside root (after clean/canonical checks).
@@ -33,12 +35,23 @@ bool isShellProgram(const QString& prog);
 // True when the lowercased command text contains a destructive pattern,
 // including ones wrapped inside sh/bash/cmd/powershell -c strings.
 bool hasDangerousPattern(const QString& fullLower, QString* reason);
+// Shell-string patterns added by the second audit (find -delete etc).
+bool extendedShellPatterns(const QString& fullLower, QString* reason);
+// Strips leading wrappers (env/timeout/busybox) to the effective command.
+QStringList unwrapWrappers(const QStringList& argv);
+// Auto-mode only: inline code flags (-c/-e) and in-place sed -i.
+bool autoModeInlineBlocked(const QStringList& eff, QString* reason);
+// Blocked in every mode: find -delete, git clean, xargs rm, rm -r /abs.
+bool destructiveExtended(const QStringList& eff, QString* reason);
 }  // namespace detail
 
 // Returns true only for commands allowed to run. In autoMode shells and
-// interpreters (sh/bash/cmd/powershell/pwsh/wscript/mshta) are rejected.
+// interpreters (sh/bash/cmd/powershell/pwsh/wscript/cscript/mshta) are
+// rejected, including when hidden behind env/timeout/busybox wrappers.
 bool checkCommand(const QStringList& argv, QString* reason = nullptr,
                   bool autoMode = false);
 QString describeArgv(const QStringList& argv);
+// Single parser for the "run" tool arguments, shared by preview and exec.
+QStringList runArgvFromArgs(const QJsonObject& args);
 
 }  // namespace guard

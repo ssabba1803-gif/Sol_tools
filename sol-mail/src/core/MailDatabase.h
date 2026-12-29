@@ -70,7 +70,7 @@ class MailDatabase {
   bool updateBlobCompressed(const QString& sha, const QString& newRel,
                             qint64 newSize);
   void deleteBlobRow(const QString& sha);
-  void insertMailAttachment(qint64 mailId, const QString& sha,
+  bool insertMailAttachment(qint64 mailId, const QString& sha,
                             const RawAttachment& a);
   QVector<AttachmentRow> attachmentsFor(qint64 mailId) const;
   QVector<QPair<QString, QString>> orphanBlobs() const;
@@ -87,6 +87,11 @@ class MailDatabase {
   int pendingCandidateCount() const;
   CleanupCandidate candidate(qint64 id) const;
   void setCandidateStatus(qint64 id, const QString& status);
+  bool setCandidateStatusIfPending(qint64 id, const QString& status);
+  bool mailCleanupEligible(qint64 id) const;
+  QVector<QString> attachmentShasForMails(const QVector<qint64>& ids) const;
+  bool blobHasLinks(const QString& sha) const;
+  bool detachAttachment(qint64 mailId, const QString& sha);
 
   bool vacuumInto(const QString& destPath, QString* err = nullptr);
 

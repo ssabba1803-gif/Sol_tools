@@ -1,30 +1,26 @@
 #include "agent/AgentTools.h"
 
+#include <QCryptographicHash>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
 #include <QJsonArray>
 #include <QJsonDocument>
+#include <QSaveFile>
 #include <QTimer>
 
 #include "agent/AgentGuard.h"
+#include "agent/AgentProcUtil.h"
 #include "agent/AgentProtocol.h"
 #include "core/CommandPlanner.h"
 
 namespace {
 
 QString previewRun(const ToolCall& call) {
-  QString cmd = call.args.value(QStringLiteral("command")).toString();
-  QStringList argv;
-  argv << call.args.value(QStringLiteral("program")).toString();
-  for (const QJsonValue& v :
-       call.args.value(QStringLiteral("args")).toArray()) {
-    argv << v.toString();
-  }
-  if (cmd.isEmpty()) {
-    cmd = guard::describeArgv(argv);
-  }
-  return QStringLiteral("실행 명령:\n%1").arg(cmd);
+  const QStringList argv = guard::runArgvFromArgs(call.args);
+  const QString shown = argv.isEmpty() ? QStringLiteral("(빈 명령)")
+                                       : guard::describeArgv(argv);
+  return QStringLiteral("실행 명령:\n%1").arg(shown);
 }
 
 QString previewMake(const QString& root, const ToolCall& call,
@@ -54,9 +50,10 @@ AgentTools::AgentTools(QObject* parent) : QObject(parent) {
 
 AgentTools::~AgentTools() {
   if (m_proc.state() != QProcess::NotRunning) {
-    m_proc.kill();
+    procutil::killTree(m_proc, m_jobHandle, true);
     m_proc.waitForFinished(500);
   }
+  procutil::releaseJob(&m_jobHandle);
 }
 
 void AgentTools::setSsh(const QString& host, const QString& pathMap) {
@@ -94,14 +91,35 @@ bool AgentTools::undo(int toolId, QString* message) {
            : QStringLiteral("삭제 실패: %1").arg(c.rel));
     return ok;
   }
-  QFile::remove(c.path);
-  const bool ok = QFile::copy(c.backup, c.path);
-  // Keep the backup unless the restore copy succeeded.
-  const bool cleaned = ok && QFile::remove(c.backup);
-  Q_UNUSED(cleaned);
-  say(ok ? QStringLiteral("되돌렸습니다: %1").arg(c.rel)
-         : QStringLiteral("되돌리기 실패(백업 보존됨): %1").arg(c.rel));
-  return ok;
+  // Refuse when the file was edited again after our change.
+  QFile cur(c.path);
+  const bool canRead = cur.open(QIODevice::ReadOnly);
+  const QByteArray curData = canRead ? cur.readAll() : QByteArray();
+  cur.close();
+  const bool sameHash = canRead && !c.hash.isEmpty() &&
+                        QCryptographicHash::hash(curData,
+                                                 QCryptographicHash::Sha256)
+                                == c.hash;
+  if (!sameHash) {
+    say(QStringLiteral(
+            "편집 후 파일이 다시 바뀌어 되돌리지 않았습니다(백업 보존됨): %1")
+            .arg(c.rel));
+    return false;
+  }
+  QFile bak(c.backup);
+  const bool bakOpen = bak.open(QIODevice::ReadOnly);
+  const QByteArray old = bakOpen ? bak.readAll() : QByteArray();
+  bak.close();
+  QSaveFile sf(c.path);
+  const bool written = bakOpen && sf.open(QIODevice::WriteOnly) &&
+                       sf.write(old) == old.size() && sf.commit();
+  if (!written) {
+    say(QStringLiteral("되돌리기 실패(백업 보존됨): %1").arg(c.rel));
+    return false;
+  }
+  QFile::remove(c.backup);
+  say(QStringLiteral("되돌렸습니다: %1").arg(c.rel));
+  return true;
 }
 
 QString AgentTools::preview(const ToolCall& call) const {

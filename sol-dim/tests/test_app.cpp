@@ -98,32 +98,37 @@ void testTrayQuitSaves() {
 void testHotkeyApplyFailure() {
   QTemporaryDir dir;
   CHECK(dir.isValid());
-  auto fake = std::make_unique<FakeBackend>();
-  FakeBackend* fb = fake.get();
-  SolDimApp app(nullptr, dir.filePath(QStringLiteral("settings.ini")),
-                std::move(fake));
-  CHECK(app.start());
-  CHECK(fb->popupHotkey == QStringLiteral("F7"));
-  SettingsPopup* popup = app.popup();
-  CHECK(popup != nullptr);
-  if (popup == nullptr) return;
-  // Only the new combination fails: old hotkeys are restored unchanged.
-  fb->failSpec = QStringLiteral("Ctrl+Alt+X");
-  QMetaObject::invokeMethod(popup, "popupHotkeyChanged",
-                            Q_ARG(QString, QStringLiteral("Ctrl+Alt+X")));
-  CHECK(app.config().popupHotkey == QStringLiteral("F7"));
-  CHECK(fb->popupHotkey == QStringLiteral("F7"));
-  CHECK(fb->toggleHotkey == QStringLiteral("Ctrl+Alt+D"));
-  // Both new and restore fail: actual unregistered state is shown.
-  fb->failAll = true;
-  QMetaObject::invokeMethod(popup, "popupHotkeyChanged",
-                            Q_ARG(QString, QStringLiteral("Ctrl+Alt+X")));
-  CHECK(app.config().popupHotkey.isEmpty());
-  CHECK(app.config().toggleHotkey.isEmpty());
-  HotkeyEdit* edit = popup->findChild<HotkeyEdit*>(
-      QStringLiteral("popupHotkeyEdit"));
-  CHECK(edit != nullptr);
-  if (edit != nullptr) CHECK(edit->text() == QStringLiteral("(없음)"));
+  const QString ini = dir.filePath(QStringLiteral("settings.ini"));
+  {
+    auto fake = std::make_unique<FakeBackend>();
+    FakeBackend* fb = fake.get();
+    SolDimApp app(nullptr, ini, std::move(fake));
+    CHECK(app.start());
+    CHECK(fb->popupHotkey == QStringLiteral("F7"));
+    SettingsPopup* popup = app.popup();
+    CHECK(popup != nullptr);
+    if (popup == nullptr) return;
+    // Only the new combination fails: old hotkeys restored unchanged.
+    fb->failSpec = QStringLiteral("Ctrl+Alt+X");
+    QMetaObject::invokeMethod(popup, "popupHotkeyChanged",
+                              Q_ARG(QString, QStringLiteral("Ctrl+Alt+X")));
+    CHECK(app.config().popupHotkey == QStringLiteral("F7"));
+    CHECK(fb->popupHotkey == QStringLiteral("F7"));
+    CHECK(fb->toggleHotkey == QStringLiteral("Ctrl+Alt+D"));
+    // Both new and restore fail: saved hotkeys survive; only runtime fails.
+    fb->failAll = true;
+    QMetaObject::invokeMethod(popup, "popupHotkeyChanged",
+                              Q_ARG(QString, QStringLiteral("Ctrl+Alt+X")));
+    CHECK(app.config().popupHotkey == QStringLiteral("F7"));
+    CHECK(app.config().toggleHotkey == QStringLiteral("Ctrl+Alt+D"));
+    HotkeyEdit* edit = popup->findChild<HotkeyEdit*>(
+        QStringLiteral("popupHotkeyEdit"));
+    CHECK(edit != nullptr);
+    if (edit != nullptr) CHECK(edit->text() == QStringLiteral("F7"));
+  }
+  sdim::SettingsStore store(ini);
+  CHECK(store.load().popupHotkey == QStringLiteral("F7"));
+  CHECK(store.load().toggleHotkey == QStringLiteral("Ctrl+Alt+D"));
 }
 
 }  // namespace

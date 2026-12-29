@@ -2,6 +2,7 @@
 
 #include <QDirIterator>
 #include <QFile>
+#include <QFileInfo>
 
 #include "agent/AgentGuard.h"
 #include "agent/AgentProtocol.h"
@@ -29,6 +30,7 @@ ToolResult AgentTools::runSearch(const ToolCall& call) const {
                  .arg(query, toolutil::relOf(m_root, base));
   QString out;
   int matches = 0;
+  const QString canonRoot = QFileInfo(m_root).canonicalFilePath();
   QDirIterator it(base, QDir::Files | QDir::Readable,
                   QDirIterator::Subdirectories);
   while (it.hasNext() && matches < 40) {
@@ -39,6 +41,13 @@ ToolResult AgentTools::runSearch(const ToolCall& call) const {
                       path.contains(QLatin1String("/dist/")) ||
                       path.contains(QLatin1String("/.qwen-backups/"));
     if (skip || it.fileInfo().size() > 1024 * 1024) {
+      continue;
+    }
+    // Reject symlinks (including broken ones) that leave the root.
+    const QString canon = it.fileInfo().canonicalFilePath();
+    const bool linkBad = canonRoot.isEmpty() || canon.isEmpty() ||
+                         !guard::withinRoot(canonRoot, canon);
+    if (linkBad) {
       continue;
     }
     QFile f(path);

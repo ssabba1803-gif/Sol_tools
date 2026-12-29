@@ -18,7 +18,8 @@ class AttachmentStore {
   StoredAttachment store(const QByteArray& data, const QString& name,
                          qint64 sentAtMs);
   QString absolutePath(const QString& relPath) const;
-  bool compress(const QString& relPath, QString* newRel, qint64* newSize);
+  bool compress(const QString& relPath, QString* newRel, qint64* newSize,
+                bool removeSource = true);
   bool removeFile(const QString& relPath);
   QString root() const { return m_root; }
 

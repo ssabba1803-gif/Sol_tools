@@ -34,7 +34,7 @@ bool beginStartTls(QSslSocket* sock, QString* msg) {
 
 }  // namespace
 
-bool ImapSource::loginOnce(QString* err) {
+bool ImapSource::loginOnceInner(QString* err) {
   auto fail = [this, err](const QString& msg, bool lock, bool auth) {
     m_lastError = msg;
     if (lock) {
@@ -58,6 +58,11 @@ bool ImapSource::loginOnce(QString* err) {
         QStringLiteral("인증 실패로 잠금 상태입니다. 새 비밀번호를 입력하세요."),
         false, false);
   }
+  if (!m_secValid) {
+    return fail(QStringLiteral(
+        "허용되지 않는 보안 모드입니다 (ssl/starttls만 허용, "
+        "none은 로컬 호스트 전용). 연결을 거부합니다."), false, false);
+  }
   if (m_host.isEmpty() || m_user.isEmpty()) {
     m_state = ImapAuthState::NeedsPassword;
     return fail(QStringLiteral("IMAP 서버/계정이 설정되지 않았습니다."), false,
@@ -71,8 +76,8 @@ bool ImapSource::loginOnce(QString* err) {
   }
   ++m_attempts;
   auto* sock = new QSslSocket();
-  const bool useSsl = m_security == QStringLiteral("ssl");
-  const bool useStartTls = m_security == QStringLiteral("starttls");
+  const bool useSsl = m_sec == ImapSecurity::Ssl;
+  const bool useStartTls = m_sec == ImapSecurity::StartTls;
   if (useSsl) {
     sock->connectToHostEncrypted(m_host, quint16(m_port));
   } else {
@@ -112,16 +117,13 @@ bool ImapSource::loginOnce(QString* err) {
     setImapLockedPersisted(m_host, m_user, false);
     return true;
   }
-  const QByteArray upper = loginResp.toUpper();
-  const bool authMark = upper.contains("AUTH") ||
-                        upper.contains("CREDENTIAL") ||
-                        upper.contains("LOGIN FAILED") ||
-                        loginResp.contains(QStringLiteral("인증").toUtf8());
-  const bool timeout = !got && !authMark;
-  if (timeout) {
-    return fail(QStringLiteral("IMAP 로그인 응답 시간 초과"), false, false);
-  }
-  return fail(
-      QStringLiteral("인증 실패 — 재시도 중단 (1회 시도). 비밀번호를 확인하세요."),
-      true, true);
+  // LOGIN was sent: EVERY non-OK outcome (timeout, disconnect, malformed
+  // reply) locks the account to prevent retry-based lockout.
+  const bool silent = !got || loginResp.trimmed().isEmpty();
+  const QString why = silent
+      ? QStringLiteral("인증 실패 — 로그인 응답 시간 초과/연결 끊김. "
+                       "재시도 중단 (1회 시도).")
+      : QStringLiteral("인증 실패 — 재시도 중단 (1회 시도). "
+                       "비밀번호를 확인하세요.");
+  return fail(why, true, true);
 }

@@ -37,6 +37,10 @@ class CleanupService {
  private:
   ApplyReport compressOne(const CleanupCandidate& c);
   ApplyReport deleteMails(const CleanupCandidate& c);
+  int detachDuplicates(const CleanupCandidate& stored,
+                       QStringList* filesToRemove);
+  int deleteCandidateMails(const CleanupCandidate& stored, qint64* freed,
+                           QStringList* filesToRemove);
   MailDatabase& m_db;
   AttachmentStore& m_store;
 };

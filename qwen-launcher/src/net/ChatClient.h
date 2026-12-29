@@ -1,5 +1,6 @@
 #pragma once
 
+#include <QByteArray>
 #include <QElapsedTimer>
 #include <QJsonObject>
 #include <QNetworkAccessManager>
@@ -42,6 +43,9 @@ class ChatClient : public QObject {
  private:
   QNetworkRequest makeRequest(const QString& url, const QString& key) const;
   void startAux(const QString& url, const QString& key, int kind);
+  void appendTail(const QByteArray& data);
+  void finishEarly(bool aborted);
+  void noteLength();
 
   QNetworkAccessManager m_nam;
   QNetworkReply* m_reply = nullptr;
@@ -55,4 +59,6 @@ class ChatClient : public QObject {
   int m_auxKind = 0;  // 1 = models, 2 = connection test
   bool m_aborted = false;
   bool m_timedOut = false;
+  bool m_lengthNoted = false;
+  QByteArray m_rawTail;  // last raw bytes, for server error bodies
 };

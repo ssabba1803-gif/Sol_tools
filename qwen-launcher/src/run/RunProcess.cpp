@@ -8,6 +8,7 @@ constexpr qint64 kMaxOutputBytes = 2 * 1024 * 1024;  // keep last 2MB cap
 
 RunProcess::RunProcess(QObject* parent) : QObject(parent) {
   m_proc.setProcessChannelMode(QProcess::MergedChannels);
+  m_proc.setStandardInputFile(QProcess::nullDevice());
   connect(&m_proc, &QProcess::readyReadStandardOutput, this,
           &RunProcess::onReadyRead);
   connect(&m_proc, &QProcess::readyRead, this, &RunProcess::onReadyRead);

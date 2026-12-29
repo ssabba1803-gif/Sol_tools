@@ -61,17 +61,17 @@ void MailDatabase::deleteBlobRow(const QString& sha) {
   sqlite3_finalize(st);
 }
 
-void MailDatabase::insertMailAttachment(qint64 mailId, const QString& sha,
+bool MailDatabase::insertMailAttachment(qint64 mailId, const QString& sha,
                                         const RawAttachment& a) {
   if (!m_db) {
-    return;
+    return false;
   }
   sqlite3_stmt* st = nullptr;
   const char* q =
       "INSERT INTO mail_attachments(mail_id, blob_sha, name, mime, size_bytes, "
       "content_id, inline_disp) VALUES(?1,?2,?3,?4,?5,?6,?7);";
   if (sqlite3_prepare_v2(m_db, q, -1, &st, nullptr) != SQLITE_OK) {
-    return;
+    return false;
   }
   sqlite3_bind_int64(st, 1, mailId);
   dbBindText(st, 2, sha);
@@ -80,6 +80,7 @@ void MailDatabase::insertMailAttachment(qint64 mailId, const QString& sha,
   sqlite3_bind_int64(st, 5, a.data.size());
   dbBindText(st, 6, a.contentId);
   sqlite3_bind_int(st, 7, a.inlineDisp ? 1 : 0);
-  sqlite3_step(st);
+  const bool ok = sqlite3_step(st) == SQLITE_DONE;
   sqlite3_finalize(st);
+  return ok;
 }

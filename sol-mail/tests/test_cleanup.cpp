@@ -59,6 +59,9 @@ int main(int argc, char** argv) {
   const qint64 keepId = add(makeMail("k1", "오늘 회의 안내", "c@corp.com",
                                      now - 2 * 3600 * 1000, "INBOX"));
   CHECK(db.countMails() == 9);
+  // Cleanup only targets mails that are backed up (pinned=0 AND backed_up=1).
+  db.markBackedUp({notifId, dupOld, dupNew, bigId, verIds.at(0),
+                   verIds.at(1), verIds.at(2), verIds.at(3), keepId}, now);
 
   CleanupService svc(db, store);
   const QVector<CleanupCandidate> cands = svc.scan(now);
@@ -107,10 +110,14 @@ int main(int argc, char** argv) {
   CHECK(db.getMail(bigId).attachments.first().compressed);
   CHECK(db.pendingCandidateCount() == beforePending - 1);
 
-  // Apply duplicate delete -> older copy removed, newest + blob kept.
+  // Apply duplicate cleanup -> only the attachment link is detached from
+  // the older mail; the mail itself stays and the newest copy + blob remain.
   const ApplyReport dr = svc.apply(pDup, now);
-  CHECK(dr.ok && db.getMail(dupOld).row.id == 0);
-  CHECK(db.getMail(dupNew).row.id > 0 && countFiles(attachRoot) == 2);
+  CHECK(dr.ok && db.getMail(dupOld).row.id > 0);
+  CHECK(db.getMail(dupOld).attachments.isEmpty());
+  CHECK(db.getMail(dupNew).row.id > 0 &&
+        db.getMail(dupNew).attachments.size() == 1);
+  CHECK(countFiles(attachRoot) == 2);
   const ApplyReport vr = svc.apply(pVer, now);
   CHECK(vr.ok && db.getMail(verIds.at(0)).row.id == 0);
   CHECK(db.getMail(verIds.at(1)).row.id == 0);
@@ -130,13 +137,14 @@ int main(int argc, char** argv) {
   const qint64 notif2 = add(n2);
   db.updateClassification(
       notif2, Classification{Priority::Info, "점검", "", true}, 1);
+  db.markBackedUp({notif2}, now + 1000);
   svc.scanAndStore(now + 1000);
   const QVector<CleanupCandidate> again = db.pendingCandidates();
   CHECK(!again.isEmpty());
   const qint64 pendingBeforeDismiss = db.pendingCandidateCount();
   svc.dismiss(again.first().id);
   CHECK(db.pendingCandidateCount() == pendingBeforeDismiss - 1);
-  CHECK(db.countMails() == 6);
+  CHECK(db.countMails() == 7);  // duplicate-mail stays after link-only cleanup
   runCleanupTxTests();
   return finishTest("sol_cleanup_tests");
 }

@@ -26,19 +26,7 @@ ToolResult failResult(const ToolCall& call, const QString& msg,
 }  // namespace
 
 void AgentTools::runCommandTool(int toolId, const ToolCall& call) {
-  QStringList argv;
-  const QString program =
-      call.args.value(QStringLiteral("program")).toString().trimmed();
-  if (!program.isEmpty()) {
-    argv << program;
-    for (const QJsonValue& v :
-         call.args.value(QStringLiteral("args")).toArray()) {
-      argv << v.toString();
-    }
-  } else {
-    argv = QProcess::splitCommand(
-        call.args.value(QStringLiteral("command")).toString());
-  }
+  const QStringList argv = guard::runArgvFromArgs(call.args);
   if (argv.isEmpty()) {
     emit finished(
         toolId,

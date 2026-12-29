@@ -10,11 +10,8 @@
 #include "highlight/HighlighterFactory.h"
 struct SearchHit { int block = 0; int col = 0; int len = 0; int pos = 0; };
 struct MultiCaret { int line = 0, col = 0, len = 0; };
-class LineNumberArea;
-class TokenIndexService;
-class QTimer;
-class QEvent;
-struct EditorExtras;
+class LineNumberArea; class TokenIndexService; class QTimer;
+class QEvent; struct EditorExtras;
 class EditorWidget : public QPlainTextEdit {
     Q_OBJECT
 public:
@@ -23,13 +20,16 @@ public:
     static constexpr int kDefaultFontPx = 13;
     explicit EditorWidget(QWidget* parent = nullptr); ~EditorWidget() override;
     void setDocumentInfo(const QString& path, DocKind kind);
-    void setLoadedText(const QString& text, bool crlf, TextEncoding encoding);
+    void setLoadedText(const QString& text, bool crlf, TextEncoding encoding,
+                       const QVector<bool>& lineEndings = QVector<bool>());
     void setBinaryNotice(const QString& message);
     QString filePath() const { return m_path; }
     void setFilePath(const QString& path) { m_path = path; }
     DocKind kind() const { return m_kind; }
     bool isCrlf() const { return m_crlf; }
     TextEncoding encoding() const { return m_encoding; }
+    void setEncoding(TextEncoding e) { m_encoding = e; }
+    const QVector<bool>& lineEndings() const { return m_lineEndings; }
     bool isBinary() const { return m_binary; }
     QString binaryMessage() const { return m_binaryMessage; }
     bool isLargeMode() const { return m_largeMode; }
@@ -38,7 +38,7 @@ public:
     bool hasMultiCursor() const { return !m_multi.isEmpty(); }
     int multiCursorCount() const { return m_multi.size() + 1; }
     QVector<MultiCaret> extraCarets() const { return m_multi; }
-    void clearMultiCursor();
+    void clearMultiCursor(); void clearSearchHits();
     void selectColumnBlock(int anchorLine, int anchorCol, int curLine);
     bool alignRtl(); bool handleActionKey(QKeyEvent* event);
     int fontSize() const { return m_fontPx; } void setFontSize(int px);
@@ -51,14 +51,15 @@ public:
     bool hasBoxHighlight(const QString& token) const;
     QVector<QPair<QString, BoxColor>> boxHighlights() const { return m_boxes; }
     void setSearchHits(const QVector<SearchHit>& hits, int current);
-    void clearSearchHits();
     int searchHitCount() const { return m_searchHits.size(); }
     QString tokenAtPosition(const QPoint& pos) const;
     QVector<TokenOccurrence> occurrences(const QString& token) const;
     int cursorLine() const { return textCursor().blockNumber(); }
     int cursorColumn() const { return textCursor().positionInBlock(); }
     void goToLine(int line1); void selectRange(int block, int col, int len);
-    void refreshDecorations();
+    void refreshDecorations(); qint64 fileSize() const { return m_fileSize; }
+    void setFileStamp(qint64 mt, qint64 sz) { m_mtimeMs = mt; m_fileSize = sz; }
+    qint64 fileMtimeMs() const { return m_mtimeMs; }
     // v1.2: bookmarks, diff overlay, hover mini-tip.
     void toggleBookmark(); void gotoNextBookmark(bool forward);
     void addVerticalCursor(int delta); void moveCurrentLine(int delta);
@@ -91,9 +92,8 @@ protected:
     void paintEvent(QPaintEvent* event) override;
     void leaveEvent(QEvent* event) override;
 private slots:
-    void onUpdateRequest(const QRect& rect, int dy);
+    void onUpdateRequest(const QRect& rect, int dy); void updateGutterWidth();
     void onTextChanged(); void onCursorPositionChanged();
-    void updateGutterWidth();
     void onIndexBuilt(quint64 version,
                       std::shared_ptr<const TokenIndex> index);
 private:
@@ -134,6 +134,7 @@ private:
     bool m_loading = false, m_inRefresh = false;
     int m_fontPx = kDefaultFontPx, m_currentHit = -1;
     quint64 m_version = 0;
+    qint64 m_mtimeMs = -1, m_fileSize = -1;
     QSyntaxHighlighter* m_highlighter = nullptr;
     QString m_tempToken, m_binaryMessage;
     QVector<QPair<QString, BoxColor>> m_boxes;
@@ -144,6 +145,6 @@ private:
     QTimer* m_indexTimer = nullptr; QVector<MultiCaret> m_multi;
     bool m_colDragging = false, m_gutterFlushScheduled = false;
     bool m_pendingFullRefresh = false;
-    int m_colAnchorLine = 0, m_colAnchorCol = 0;
-    QRect m_gutterDirty;
+    int m_colAnchorLine = 0, m_colAnchorCol = 0; QRect m_gutterDirty;
+    QVector<bool> m_lineEndings;
 };

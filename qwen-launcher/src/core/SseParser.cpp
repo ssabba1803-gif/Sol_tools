@@ -46,6 +46,20 @@ bool tooDeep(const QByteArray& p) {
 void SseParser::reset() {
   m_buf.clear();
   m_discardLine = false;
+  m_lengthLimited = false;
+}
+
+void SseParser::finish(QStringList& deltas, bool& done) {
+  if (m_buf.isEmpty()) return;
+  const QByteArray line = m_buf;
+  m_buf.clear();
+  if (m_discardLine) {
+    m_discardLine = false;
+    return;
+  }
+  QByteArray trimmed = line;
+  if (trimmed.endsWith('\r')) trimmed.chop(1);
+  handleLine(trimmed, deltas, done);
 }
 
 void SseParser::feed(const QByteArray& chunk, QStringList& deltas,
@@ -109,6 +123,9 @@ void SseParser::handleLine(const QByteArray& line, QStringList& deltas,
     return;
   }
   const QJsonObject c0 = choices.at(0).toObject();
+  if (c0.value("finish_reason").toString() == QLatin1String("length")) {
+    m_lengthLimited = true;
+  }
   QString text = c0.value("delta").toObject().value("content").toString();
   if (text.isEmpty()) {
     text = c0.value("message").toObject().value("content").toString();

@@ -10,6 +10,7 @@
 #include <QUrl>
 
 #include "core/AttachmentKinds.h"
+#include "core/AttachmentPolicy.h"
 
 void AttachmentPanel::showMessage(const QString& msg) {
   m_viewer->setPlainText(msg);
@@ -63,7 +64,17 @@ void AttachmentPanel::onChipClicked() {
     showMessage(QStringLiteral("압축된 첨부(.gz)입니다. 압축 해제 후 열 수 있습니다."));
     return;
   }
+  if (isExecutableAttachment(a.name)) {
+    showMessage(QStringLiteral(
+        "실행 가능한 첨부(.exe/.bat/.cmd/.ps1 등)는 보안상 열지 않습니다 — "
+        "필요하면 폴더에서 직접 확인하세요."));
+    return;
+  }
   const AttachKind kind = attachKind(a.name, a.mime);
+  if (kind == AttachKind::Image && !attachmentOpenAllowed(a.name, a.mime)) {
+    showMessage(QStringLiteral("허용되지 않는 첨부 형식입니다."));
+    return;
+  }
   if (kind == AttachKind::Image) {
     showImageFile(abs);
     return;
@@ -72,6 +83,14 @@ void AttachmentPanel::onChipClicked() {
     showTextFile(abs);
     return;
   }
-  QDesktopServices::openUrl(QUrl::fromLocalFile(abs));
-  emit documentOpened(abs);
+  // Documents are opened from a neutral temp copy after the policy check;
+  // unknown types are never handed to the OS.
+  QString tmpPath;
+  QString err;
+  if (!prepareAttachmentOpen(m_root, a, &tmpPath, &err)) {
+    showMessage(err);
+    return;
+  }
+  QDesktopServices::openUrl(QUrl::fromLocalFile(tmpPath));
+  emit documentOpened(tmpPath);
 }

@@ -4,6 +4,7 @@
 #include <QFileInfo>
 #include <QSaveFile>
 
+#include "core/AttachmentPolicy.h"
 #include "core/BackupService.h"
 #include "core/EmlWriter.h"
 #include "core/TextUtil.h"
@@ -38,29 +39,33 @@ bool BackupService::exportOne(const MailDetail& d, const QString& backupDir,
   for (const AttachmentRow& a : d.attachments) {
     QFile f(m_store.absolutePath(a.relPath));
     const bool opened = f.open(QIODevice::ReadOnly);
-    const QByteArray raw = opened ? f.readAll() : QByteArray();
+    if (a.relPath.isEmpty() || !opened) {
+      rep->error = QStringLiteral("백업 중 첨부 파일을 읽지 못했습니다: %1")
+                       .arg(a.name);
+      return false;
+    }
+    const QByteArray raw = f.readAll();
     const QByteArray bytes = a.compressed ? qUncompress(raw) : raw;
     data.append(bytes);
-    if (a.relPath.isEmpty() || !opened) {
-      continue;
-    }
     QString destName = QFileInfo(a.relPath).fileName();
     if (a.compressed && destName.endsWith(QStringLiteral(".gz"))) {
       destName.chop(3);
     }
+    destName = safeAttachmentFileName(destName, a.sha256);
     const QString dest = QDir(attDir).filePath(destName);
     if (QFile::exists(dest)) {
       ++rep->reusedAttachments;
       continue;
     }
     QSaveFile out(dest);
-    if (!out.open(QIODevice::WriteOnly)) {
-      continue;
+    if (!out.open(QIODevice::WriteOnly) || out.write(bytes) != bytes.size() ||
+        !out.commit()) {
+      rep->error = QStringLiteral("백업 첨부 저장에 실패했습니다: %1")
+                       .arg(destName);
+      return false;
     }
-    out.write(bytes);
-    if (out.commit()) {
-      ++rep->exportedAttachments;
-    }
+    writeZoneIdentifier(dest);
+    ++rep->exportedAttachments;
   }
   const QByteArray eml = EmlWriter::build(d, data);
   QSaveFile out(QDir(mailDir).filePath(emlFileName(d)));

@@ -33,6 +33,7 @@ class SolDimApp : public QObject {
  private:
   void saveNow();
   void tick();
+  void refreshTimer();
   void syncPopup();
   void scheduleSave();
   void applyHotkeys(const QString& popup, const QString& toggle);
@@ -61,4 +62,5 @@ class SolDimApp : public QObject {
   QTimer* timer_ = nullptr;
   QTimer* saveTimer_ = nullptr;
   QString hotkeyError_;
+  QString autostartError_;
 };

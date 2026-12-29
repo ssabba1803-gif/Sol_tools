@@ -1,5 +1,6 @@
 #include "ui/MailTextBrowser.h"
 
+#include <QBuffer>
 #include <QDesktopServices>
 #include <QImageReader>
 #include <QTextDocument>
@@ -66,9 +67,41 @@ void MailTextBrowser::resetZoom() {
   }
 }
 
+namespace {
+
+// data:image/...;base64,... -> QImage (capped, never touches local files).
+QVariant imageFromDataUrl(const QUrl& url) {
+  const QString s = url.toString();
+  const int comma = int(s.indexOf(QLatin1Char(',')));
+  if (comma < 0) {
+    return QVariant();
+  }
+  const QString head = s.left(comma).toLower();
+  if (!head.startsWith(QStringLiteral("data:image/"))) {
+    return QVariant();
+  }
+  const QByteArray body = s.mid(comma + 1).toUtf8();
+  if (body.size() > 8 * 1024 * 1024) {
+    return QVariant();
+  }
+  const QByteArray bytes = head.contains(QStringLiteral(";base64"))
+      ? QByteArray::fromBase64(body)
+      : QByteArray::fromPercentEncoding(body);
+  QImage img;
+  if (!img.loadFromData(bytes)) {
+    return QVariant();
+  }
+  return QVariant(img);
+}
+
+}  // namespace
+
 QVariant MailTextBrowser::loadResource(int type, const QUrl& name) {
+  // Default-deny: only cid (inline attachment map), approved http(s) images
+  // from m_remote, and data: images resolve. file://, qrc: and everything
+  // else return an empty value.
   if (type != QTextDocument::ImageResource) {
-    return QTextBrowser::loadResource(type, name);
+    return QVariant();
   }
   const QString scheme = name.scheme().toLower();
   if (scheme == QStringLiteral("cid")) {
@@ -79,7 +112,10 @@ QVariant MailTextBrowser::loadResource(int type, const QUrl& name) {
     return m_remote.contains(key) ? QVariant(m_remote.value(key))
                                   : QVariant();
   }
-  return QTextBrowser::loadResource(type, name);
+  if (scheme == QStringLiteral("data")) {
+    return imageFromDataUrl(name);
+  }
+  return QVariant();
 }
 
 void MailTextBrowser::wheelEvent(QWheelEvent* e) {

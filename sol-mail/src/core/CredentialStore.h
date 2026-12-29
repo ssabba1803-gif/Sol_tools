@@ -36,6 +36,8 @@ std::unique_ptr<CredentialStore> createWindowsCredentialStore();
 #endif
 
 QString imapCredentialKey(const QString& host, const QString& user);
+// Key under which the local LLM API key is kept (never in settings.ini).
+QString llmApiKeyKey();
 
 // Password age reminder (28~30 day cycle). Invalid/empty date -> not due.
 bool passwordRefreshDue(const QString& changedAtYmd, qint64 nowMs,

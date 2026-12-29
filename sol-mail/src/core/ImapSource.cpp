@@ -6,8 +6,37 @@
 #include "core/ErrorUtil.h"
 
 QString imapLockKey(const QString& host, const QString& user) {
-  return QStringLiteral("imap_locked:") + host.trimmed() + QLatin1Char('|') +
-         user.trimmed();
+  // Same lowercase normalization as imapCredentialKey so case variants share
+  // one lock flag.
+  return QStringLiteral("imap_locked:") + host.trimmed().toLower() +
+         QLatin1Char('|') + user.trimmed().toLower();
+}
+
+ImapSecurity parseImapSecurity(const QString& raw, bool* ok) {
+  const QString s = raw.trimmed().toLower();
+  if (ok) {
+    *ok = true;
+  }
+  if (s == QLatin1String("ssl")) {
+    return ImapSecurity::Ssl;
+  }
+  if (s == QLatin1String("starttls")) {
+    return ImapSecurity::StartTls;
+  }
+  if (s == QLatin1String("none") ||
+      s == QStringLiteral("없음")) {
+    return ImapSecurity::PlainLocal;
+  }
+  if (ok) {
+    *ok = false;
+  }
+  return ImapSecurity::Ssl;
+}
+
+bool imapPlainHostAllowed(const QString& host) {
+  const QString h = host.trimmed().toLower();
+  return h == QLatin1String("localhost") || h == QLatin1String("127.0.0.1") ||
+         h == QLatin1String("::1");
 }
 
 bool imapLockedPersisted(const QString& host, const QString& user) {
@@ -32,7 +61,6 @@ void setImapLockedPersisted(const QString& host, const QString& user,
   }
   s.sync();
 }
-
 QString ImapSource::displayName() const {
   return QStringLiteral("Exchange · IMAP");
 }
@@ -48,10 +76,27 @@ ImapSource::ImapSource(const QString& host, int port, const QString& security,
     m_ownedStore = createCredentialStore();
     m_store = m_ownedStore.get();
   }
+  bool secOk = false;
+  m_sec = parseImapSecurity(m_security, &secOk);
+  m_secValid = secOk;
+  if (m_sec == ImapSecurity::PlainLocal && !imapPlainHostAllowed(m_host)) {
+    m_secValid = false;
+  }
   m_locked = imapLockedPersisted(m_host, m_user);
   if (m_locked) {
     m_state = ImapAuthState::AuthFailed;
   }
+}
+
+bool ImapSource::loginOnce(QString* err) {
+  if (m_inFlight) {
+    setErrText(err, QStringLiteral("이미 IMAP 인증 시도가 진행 중입니다."));
+    return false;
+  }
+  m_inFlight = true;
+  const bool ok = loginOnceInner(err);
+  m_inFlight = false;
+  return ok;
 }
 
 ImapSource::~ImapSource() = default;

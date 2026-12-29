@@ -21,6 +21,7 @@ rtl_add_test(rtl_align_tests test_align.cpp)
 rtl_add_test(rtl_shortcuts_tests test_shortcuts.cpp)
 rtl_add_test(rtl_multicursor_tests test_multicursor.cpp)
 rtl_add_test(rtl_folder_tests test_folder.cpp)
+rtl_add_test(rtl_p1_stability_tests test_p1_stability.cpp)
 
 add_executable(rtl_editor_smoke smoke.cpp)
 target_link_libraries(rtl_editor_smoke PRIVATE rtl_ui rtl_editor

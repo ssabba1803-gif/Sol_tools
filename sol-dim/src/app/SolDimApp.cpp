@@ -28,7 +28,6 @@ void SolDimApp::saveNow() {
   saveTimer_->stop();
   store_.save(cfg_);
 }
-
 bool SolDimApp::start() {
   popup_ = new SettingsPopup;
   tray_ = new TrayController(this);
@@ -73,7 +72,7 @@ bool SolDimApp::start() {
     QCoreApplication::quit();
   });
   if (!backend_->setAutostart(cfg_.autostart)) {
-    hotkeyError_ = QStringLiteral("시작 프로그램 등록에 실패했습니다.");
+    autostartError_ = QStringLiteral("시작 프로그램 등록에 실패했습니다.");
   }
   applyHotkeys(cfg_.popupHotkey, cfg_.toggleHotkey);
   syncPopup();
@@ -83,7 +82,9 @@ bool SolDimApp::start() {
 }
 
 void SolDimApp::tick() {
-  const sdim::Snapshot snap = backend_->capture();
+  refreshTimer();
+  const bool active = cfg_.enabled && !cfg_.rules.isEmpty();
+  const sdim::Snapshot snap = active ? backend_->capture() : sdim::Snapshot();
   const QList<sdim::OverlaySpec> specs = tracker_.compute(snap, cfg_);
   if (tracker_.changed()) backend_->syncOverlays(specs);
 }
@@ -104,7 +105,8 @@ PopupState SolDimApp::popupState() const {
 
 void SolDimApp::syncPopup() {
   popup_->setState(popupState());
-  if (!hotkeyError_.isEmpty()) popup_->setHotkeyMessage(hotkeyError_, true);
+  const QString err = hotkeyError_.isEmpty() ? autostartError_ : hotkeyError_;
+  if (!err.isEmpty()) popup_->setHotkeyMessage(err, true);
   tray_->setHotkeys(cfg_.popupHotkey, cfg_.toggleHotkey);
   tray_->setOverlayEnabled(cfg_.enabled);
 }

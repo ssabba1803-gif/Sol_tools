@@ -3,6 +3,7 @@
 #include <QFrame>
 #include <QHBoxLayout>
 #include <QLabel>
+#include <QMessageBox>
 #include <QPushButton>
 #include <QScrollArea>
 #include <QVBoxLayout>
@@ -103,8 +104,20 @@ void CleanupDialog::setCandidates(const QVector<CleanupCandidate>& cands) {
     skip->setCursor(Qt::PointingHandCursor);
     h->addWidget(skip);
     const qint64 id = c.id;
+    const QString title = c.title;
+    // Confirm the exact item and action before touching mails/attachments.
     connect(act, &QPushButton::clicked, this,
-            [this, id]() { emit applyRequested(id); });
+            [this, id, title, compress]() {
+              const auto ans = QMessageBox::question(
+                  this, QStringLiteral("정리 확인"),
+                  QStringLiteral("‘%1’ 항목을 %2할까요?")
+                      .arg(title, compress ? QStringLiteral("압축")
+                                           : QStringLiteral("삭제")),
+                  QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
+              if (ans == QMessageBox::Yes) {
+                emit applyRequested(id);
+              }
+            });
     connect(skip, &QPushButton::clicked, this,
             [this, id]() { emit dismissRequested(id); });
     m_listLayout->insertWidget(m_listLayout->count() - 1, card);

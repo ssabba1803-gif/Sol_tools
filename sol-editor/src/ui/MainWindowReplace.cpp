@@ -1,75 +1,10 @@
 #include "MainWindow.h"
 
 #include <QHash>
-#include <QTextCursor>
+#include <QMessageBox>
 
 #include "GlobalSearchPanel.h"
-#include "core/TextIo.h"
-#include "editor/CodeView.h"
-#include "editor/EditorWidget.h"
-
-namespace {
-int replaceMatches(QString* text, const QVector<MatchPos>& matches,
-                   const QString& needle, const QString& repl,
-                   Qt::CaseSensitivity cs)
-{
-    int done = 0;
-    for (int i = matches.size() - 1; i >= 0; --i) {
-        const MatchPos& m = matches.at(i);
-        if (m.pos < 0 || m.pos + m.len > text->size()) {
-            continue;
-        }
-        if (text->mid(m.pos, m.len).compare(needle, cs) != 0) {
-            continue;
-        }
-        text->replace(m.pos, m.len, repl);
-        ++done;
-    }
-    return done;
-}
-
-bool replaceInOpenTab(CodeView* view, const QVector<MatchPos>& matches,
-                      const QString& needle, const QString& repl,
-                      Qt::CaseSensitivity cs, int* done)
-{
-    EditorWidget* ed = view ? view->editor() : nullptr;
-    if (!ed || ed->isBinary()) {
-        return false;
-    }
-    QString text = ed->toPlainText();
-    *done = replaceMatches(&text, matches, needle, repl, cs);
-    if (*done == 0) {
-        return false;
-    }
-    QTextCursor edit(ed->document());
-    edit.beginEditBlock();
-    edit.setPosition(0);
-    edit.setPosition(ed->document()->characterCount() - 1,
-                     QTextCursor::KeepAnchor);
-    edit.insertText(text);
-    edit.endEditBlock();
-    ed->document()->setModified(true);
-    return true;
-}
-
-bool replaceOnDisk(const QString& path, const QVector<MatchPos>& matches,
-                   const QString& needle, const QString& repl,
-                   Qt::CaseSensitivity cs, int* done)
-{
-    const RawFile raw = readBytes(path, nullptr);
-    if (!raw.ok) {
-        return false;
-    }
-    TextEncoding encoding = TextEncoding::Utf8;
-    QString text = decodeText(raw.data, &encoding);
-    *done = replaceMatches(&text, matches, needle, repl, cs);
-    if (*done == 0) {
-        return false;
-    }
-    QString error;
-    return writeTextFile(path, text, raw.crlf, encoding, &error);
-}
-}  // namespace
+#include "ui/ReplaceHelpers.h"
 
 void MainWindow::applyGlobalReplace(const QStringList& paths)
 {
@@ -88,27 +23,45 @@ void MainWindow::applyGlobalReplace(const QStringList& paths)
     int tabsEdited = 0;
     int failed = 0;
     int total = 0;
+    QStringList failures;
     for (const QString& path : paths) {
         const QVector<MatchPos> matches = matchMap.value(path);
         if (matches.isEmpty()) {
             continue;
         }
         int done = 0;
-        if (findTabByPath(path) >= 0) {
-            const bool ok = replaceInOpenTab(viewAt(findTabByPath(path)),
-                                             matches, needle, repl, cs, &done);
+        const int tab = findTabByPath(path);
+        if (tab >= 0) {
+            const bool ok = replaceInOpenTab(viewAt(tab), matches, needle,
+                                             repl, cs, &done);
             tabsEdited += ok ? 1 : 0;
             failed += ok ? 0 : 1;
             total += ok ? done : 0;
+            failures += ok ? QStringList() : QStringList{
+                path + QStringLiteral(" (탭에서 편집할 수 없음)")};
             continue;
         }
+        QString err;
         const bool ok =
-            replaceOnDisk(path, matches, needle, repl, cs, &done);
+            replaceOnDisk(path, matches, needle, repl, cs, &done, &err);
         filesWritten += ok ? 1 : 0;
         failed += ok ? 0 : 1;
         total += ok ? done : 0;
+        failures += ok ? QStringList()
+                       : QStringList{path + QStringLiteral(": ") + err};
     }
     m_searchPanel->applyReplacementDone(filesWritten, tabsEdited, failed);
-    showToast(QStringLiteral("일괄 바꾸기: %1곳 변경 (저장 %2, 탭 %3)")
-                  .arg(total).arg(filesWritten).arg(tabsEdited));
+    showToast(QStringLiteral("일괄 바꾸기: %1곳 변경 (저장 %2, 탭 %3, 실패 %4)")
+                  .arg(total).arg(filesWritten).arg(tabsEdited).arg(failed));
+    if (failures.isEmpty()) {
+        return;
+    }
+    const QStringList shown = failures.mid(0, 20);
+    const QString more = failures.size() > 20
+        ? QStringLiteral("\n… 외 %1개").arg(failures.size() - 20)
+        : QString();
+    QMessageBox::warning(this, QStringLiteral("일괄 바꾸기 실패"),
+                         QStringLiteral("실패한 파일 %1개:\n%2%3")
+                             .arg(failures.size())
+                             .arg(shown.join(QLatin1Char('\n')), more));
 }

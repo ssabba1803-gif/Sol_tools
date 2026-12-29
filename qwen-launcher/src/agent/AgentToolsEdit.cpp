@@ -1,5 +1,6 @@
 #include "agent/AgentTools.h"
 
+#include <QCryptographicHash>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -121,6 +122,8 @@ ToolResult AgentTools::runWrite(int toolId, const ToolCall& call, bool edit) {
   ch.rel = rel;
   ch.existed = existed;
   ch.backup = existed ? bak : QString();
+  ch.hash = QCryptographicHash::hash(newText.toUtf8(),
+                                     QCryptographicHash::Sha256);
   m_changes.insert(toolId, ch);
   const int lines = int(newText.count(QLatin1Char('\n'))) + 1;
   r.ok = true;

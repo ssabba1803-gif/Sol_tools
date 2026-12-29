@@ -28,18 +28,25 @@ void SolDimApp::applyHotkeys(const QString& popup, const QString& toggle) {
     scheduleSave();
     return;
   }
+  // A failed registration must not overwrite the user's saved hotkeys.
+  // Restore the previously registered pair at runtime and report the
+  // failure only as runtime state.
   const bool restored = backend_->registerHotkeys(
       cfg_.popupHotkey, cfg_.toggleHotkey, nullptr);
   if (restored) {
     hotkeyError_ = err;
   } else {
-    cfg_.popupHotkey.clear();
-    cfg_.toggleHotkey.clear();
     hotkeyError_ = err + QStringLiteral(
-        " 이전 단축키 복원에도 실패해 단축키가 해제되었습니다.");
+        " 저장된 단축키 복원에도 실패해 현재 단축키가 동작하지 않습니다.");
   }
   syncPopup();
   popup_->setHotkeyMessage(hotkeyError_, true);
+}
+
+void SolDimApp::refreshTimer() {
+  const bool active = cfg_.enabled && !cfg_.rules.isEmpty();
+  if (active == timer_->isActive()) return;
+  if (active) timer_->start(); else timer_->stop();
 }
 
 void SolDimApp::onDarkness(int percent) {

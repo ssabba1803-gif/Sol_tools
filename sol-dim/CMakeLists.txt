@@ -59,7 +59,7 @@ add_library(sol_dim_platform STATIC
 target_include_directories(sol_dim_platform PUBLIC src)
 target_link_libraries(sol_dim_platform PUBLIC sol_dim_core Qt6::Core)
 if(WIN32)
-  target_link_libraries(sol_dim_platform PRIVATE user32 gdi32)
+  target_link_libraries(sol_dim_platform PRIVATE user32 gdi32 dwmapi)
 endif()
 sd_warnings(sol_dim_platform)
 

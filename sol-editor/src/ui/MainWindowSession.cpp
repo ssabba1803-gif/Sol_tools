@@ -99,11 +99,17 @@ void MainWindow::applySessionState(const SessionState& st)
 }
 void MainWindow::applyRestoredScroll(CodeView* view, int scroll)
 {
-    if (!view || !view->editor()) {
-        return;
-    }
+    if (!view || !view->editor()) return;
     QScrollBar* vb = view->editor()->verticalScrollBar();
     vb->setValue(qBound(0, scroll, vb->maximum()));
+    // Background tabs have maximum()==0 until shown: retry briefly.
+    const int tries = view->property("scrollRetry").toInt();
+    if (vb->maximum() < scroll && tries < 120) {
+        view->setProperty("scrollRetry", tries + 1);
+        QTimer::singleShot(25, view, [this, view, scroll]() {
+            applyRestoredScroll(view, scroll);
+        });
+    }
 }
 void MainWindow::scheduleActivateTab(int idx)
 {

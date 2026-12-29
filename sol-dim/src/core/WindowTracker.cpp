@@ -10,7 +10,15 @@ namespace {
 
 bool basicWindowOk(const WindowInfo& w) {
   if (w.id == 0) return false;
-  if (!w.visible || w.iconic || w.tool) return false;
+  if (!w.visible || w.iconic || w.tool || w.own) return false;
+  return w.rect.w > 0 && w.rect.h > 0;
+}
+
+// Tool windows, menus, the taskbar and our own popup are not targets, but
+// they still sit above targets and must clip the visible overlay region.
+bool occluderOk(const WindowInfo& w) {
+  if (w.id == 0) return false;
+  if (!w.visible || w.iconic) return false;
   return w.rect.w > 0 && w.rect.h > 0;
 }
 
@@ -45,13 +53,13 @@ QList<OverlaySpec> WindowTracker::evaluate(const Snapshot& snapshot,
   const Rgba color = overlayColor(cfg.darkness, cfg.preset);
   QList<Rect> above;
   for (const WindowInfo& w : snapshot.windows) {
-    if (!basicWindowOk(w)) continue;
     const Rect r = windowRect(w, bounds);
-    if (r.empty()) continue;
-    const bool target = r.area() >= kMinTargetArea && matchesAny(w, rules);
+    const bool occ = occluderOk(w) && !r.empty();
+    const bool target = occ && basicWindowOk(w) &&
+                        r.area() >= kMinTargetArea && matchesAny(w, rules);
     OverlaySpec spec;
     if (target && buildSpec(w, r, above, color, &spec)) out.append(spec);
-    above.append(r);
+    if (occ) above.append(r);
   }
   return out;
 }

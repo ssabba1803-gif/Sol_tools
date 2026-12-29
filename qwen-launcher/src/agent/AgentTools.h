@@ -35,6 +35,7 @@ class AgentTools : public QObject {
     QString path;
     QString backup;
     QString rel;
+    QByteArray hash;  // SHA-256 of the content we wrote
     bool existed = false;
   };
   ToolResult runRead(const ToolCall& call) const;
@@ -68,5 +69,6 @@ class AgentTools : public QObject {
   bool m_outCut = false;
   bool m_cancelled = false;
   bool m_timedOut = false;
+  qintptr m_jobHandle = 0;
   QHash<int, Change> m_changes;
 };

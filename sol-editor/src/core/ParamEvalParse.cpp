@@ -1,5 +1,7 @@
 #include "ParamEvalInternal.h"
 
+#include <climits>
+
 namespace ParamEvalInternal {
 const PToken* pCur(const PState& st)
 {
@@ -16,8 +18,23 @@ bool pAccept(PState* st, const QString& op)
     return hit;
 }
 
+namespace {
+qint64 negChecked(qint64 v, PState* st)
+{
+    if (v == LLONG_MIN) {
+        st->ok = false;
+        return 0;
+    }
+    return -v;
+}
+}  // namespace
+
 qint64 parseTernary(PState* st)
 {
+    const PDepth guard(st);
+    if (!guard.allowed) {
+        return 0;
+    }
     const qint64 cond = parseBinary(st, 1);
     if (!st->ok) {
         return 0;
@@ -60,8 +77,12 @@ qint64 parseBinary(PState* st, int minPrec)
 
 qint64 parseUnary(PState* st)
 {
+    const PDepth guard(st);
+    if (!guard.allowed) {
+        return 0;
+    }
     if (pAccept(st, QStringLiteral("-"))) {
-        return -parseUnary(st);
+        return negChecked(parseUnary(st), st);
     }
     if (pAccept(st, QStringLiteral("+"))) {
         return parseUnary(st);

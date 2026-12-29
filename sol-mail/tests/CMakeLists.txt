@@ -29,6 +29,7 @@ sol_add_test(sol_notify_tests test_notify.cpp Check.h)
 sol_add_test(sol_ui_tests test_ui.cpp test_render.cpp Check.h SampleBodies.h)
 sol_add_test(sol_window_tests test_window.cpp test_window_cleanup.cpp Check.h
   WindowFixture.h)
+sol_add_test(sol_p1_mail_tests test_p1_mail.cpp Check.h)
 add_dependencies(sol_backup_tests sol-mail)
 
 add_executable(sol_mail_smoke smoke.cpp SmokeUtil.h SmokeUtil.cpp Check.h
