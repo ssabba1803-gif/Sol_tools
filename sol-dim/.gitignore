@@ -1,0 +1,43 @@
+# --- Build outputs ---
+build/
+build-rel/
+dist/
+out/
+*.tar.gz
+*.zip
+
+# --- Crash dumps (keep only repository root /core) ---
+/core
+core.[0-9]*
+
+# --- CMake ---
+CMakeCache.txt
+CMakeFiles/
+cmake_install.cmake
+Testing/
+CMakeUserPresets.json
+
+# --- IDE / OS ---
+.vs/
+.vscode/
+.idea/
+*.user
+.DS_Store
+
+# --- Qt generated ---
+moc_*.cpp
+qrc_*.cpp
+ui_*.h
+*.o
+*.obj
+*.pdb
+*.ilk
+
+# --- Local runtime data ---
+*.ini
+*.secret
+scratch/
+
+# --- Python ---
+__pycache__/
+*.pyc

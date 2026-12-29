@@ -1,0 +1,41 @@
+#include <QApplication>
+#include <QDir>
+#include <QStringList>
+#include <QTextStream>
+
+#include "app/SolDimApp.h"
+#include "core/SingleInstance.h"
+#include "ui/IconFactory.h"
+
+namespace {
+
+QString instanceName() {
+  const QString user = QString::number(qulonglong(qHash(QDir::homePath())), 16);
+  return QStringLiteral("SolDim-Instance-v1-") + user;
+}
+
+}  // namespace
+
+int main(int argc, char** argv) {
+  QApplication app(argc, argv);
+  QApplication::setApplicationName(QStringLiteral("SolDim"));
+  QApplication::setOrganizationName(QStringLiteral("SolDim"));
+  QApplication::setApplicationVersion(QStringLiteral("1.0.0"));
+  QApplication::setQuitOnLastWindowClosed(false);
+  QApplication::setWindowIcon(iconfactory::appIcon());
+  const QStringList args = QCoreApplication::arguments();
+  if (args.contains(QStringLiteral("--version"))) {
+    QTextStream(stdout) << "Sol Dim 1.0.0\n";
+    return 0;
+  }
+  sdim::SingleInstance instance(instanceName());
+  if (!instance.tryAcquire()) {
+    instance.notifyExisting();
+    return 0;
+  }
+  SolDimApp controller;
+  if (!controller.start()) return 1;
+  QObject::connect(&instance, &sdim::SingleInstance::showRequested,
+                   &controller, &SolDimApp::showPopup);
+  return app.exec();
+}

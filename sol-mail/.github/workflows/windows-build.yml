@@ -1,0 +1,28 @@
+name: windows-build
+on:
+  push: {branches: [main]}
+  pull_request: {branches: [main]}
+  workflow_dispatch:
+permissions: {contents: read}
+concurrency: {group: 'windows-build-${{ github.ref }}', cancel-in-progress: false}
+jobs:
+  windows-build:
+    runs-on: windows-2022
+    defaults: {run: {shell: pwsh}}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ilammy/msvc-dev-cmd@v1
+        with: {arch: x64}
+      - uses: jurplel/install-qt-action@v4
+        with: {version: '6.8.0', arch: win64_msvc2022_64, cache: true}
+      - name: Install SQLite via vcpkg
+        run: vcpkg install sqlite3:x64-windows
+      - name: Build + ctest + windeployqt portable zip
+        run: >-
+          pwsh -File scripts/ci_windows_build.ps1
+          -Toolchain "$env:VCPKG_INSTALLATION_ROOT/scripts/buildsystems/vcpkg.cmake"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sol-mail-win64
+          path: sol-mail-win64.zip
+          if-no-files-found: error

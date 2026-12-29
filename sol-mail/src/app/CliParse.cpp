@@ -1,0 +1,58 @@
+#include <iostream>
+
+#include "app/CliRunner.h"
+
+CliOptions parseCli(int argc, char** argv) {
+  CliOptions c;
+  for (int i = 1; i < argc; ++i) {
+    const QString a = QString::fromLocal8Bit(argv[i]);
+    auto next = [&]() {
+      return i + 1 < argc ? QString::fromLocal8Bit(argv[++i]) : QString();
+    };
+    if (a == QStringLiteral("--version")) {
+      c.version = true;
+    } else if (a == QStringLiteral("--help") || a == QStringLiteral("-h")) {
+      c.help = true;
+    } else if (a == QStringLiteral("--self-test")) {
+      c.selfTest = true;
+    } else if (a == QStringLiteral("--backup-now")) {
+      c.backupNow = true;
+    } else if (a == QStringLiteral("--weekly-cleanup-scan")) {
+      c.weeklyScan = true;
+    } else if (a == QStringLiteral("--print-schedule")) {
+      c.printSchedule = true;
+    } else if (a == QStringLiteral("--apply-command")) {
+      c.hasCommand = true;
+      c.command = next();
+    } else if (a == QStringLiteral("--data-dir")) {
+      c.dataDir = next();
+    } else if (a == QStringLiteral("--eml-dir")) {
+      c.emlDir = next();
+    } else if (a == QStringLiteral("--backup-dir")) {
+      c.backupDir = next();
+    }
+  }
+  return c;
+}
+
+bool isHeadless(const CliOptions& c) {
+  return c.backupNow || c.weeklyScan || c.printSchedule || c.hasCommand ||
+         c.selfTest;
+}
+
+void printHelp() {
+  std::cout
+      << "Sol Mail 1.0.0 — lightweight local AI mail assistant\n"
+         "Usage: sol-mail [options]\n"
+         "  --version                  print version\n"
+         "  --self-test                run built-in self test\n"
+         "  --backup-now               headless incremental backup (midnight "
+         "task)\n"
+         "  --weekly-cleanup-scan      scan cleanup candidates only (no "
+         "deletion)\n"
+         "  --apply-command \"TEXT\"     change schedule by assistant phrase\n"
+         "  --print-schedule           print schtasks commands + next run\n"
+         "  --data-dir DIR             override data folder\n"
+         "  --eml-dir DIR              override .eml folder (backup-now)\n"
+         "  --backup-dir DIR           override backup folder\n";
+}

@@ -1,0 +1,6 @@
+<RCC>
+  <qresource prefix="/icons">
+    <file alias="sol_editor_256.png">icons/sol_editor_256.png</file>
+    <file alias="sol_editor.ico">icons/sol_editor.ico</file>
+  </qresource>
+</RCC>

@@ -1,0 +1,78 @@
+#include <QDateTime>
+#include <QDir>
+#include <QFile>
+#include <QFileInfo>
+#include <QSaveFile>
+
+#include "core/BackupService.h"
+#include "core/EmlWriter.h"
+#include "core/TextUtil.h"
+
+QString BackupService::emlFileName(const MailDetail& d) {
+  const qint64 sent = d.row.sentAt > 0 ? d.row.sentAt
+                                       : QDateTime::currentMSecsSinceEpoch();
+  const QString stamp =
+      QDateTime::fromMSecsSinceEpoch(sent).toString(QStringLiteral("yyyyMMdd"));
+  QString subj = textutil::sanitizeFileName(d.row.subject);
+  if (subj.size() > 40) {
+    subj = subj.left(40);
+  }
+  return QStringLiteral("%1_%2_%3.eml").arg(stamp).arg(d.row.id).arg(subj);
+}
+
+bool BackupService::exportOne(const MailDetail& d, const QString& backupDir,
+                              BackupReport* rep) {
+  const qint64 sent = d.row.sentAt > 0 ? d.row.sentAt
+                                       : QDateTime::currentMSecsSinceEpoch();
+  const QString ym =
+      QDateTime::fromMSecsSinceEpoch(sent).toString(QStringLiteral("yyyy/MM"));
+  const QString mailDir =
+      QDir(backupDir).filePath(QStringLiteral("mail/") + ym);
+  const QString attDir =
+      QDir(backupDir).filePath(QStringLiteral("attachments/") + ym);
+  if (!QDir().mkpath(mailDir) || !QDir().mkpath(attDir)) {
+    rep->error = QStringLiteral("백업 폴더를 만들 수 없습니다: %1").arg(backupDir);
+    return false;
+  }
+  QVector<QByteArray> data;
+  for (const AttachmentRow& a : d.attachments) {
+    QFile f(m_store.absolutePath(a.relPath));
+    const bool opened = f.open(QIODevice::ReadOnly);
+    const QByteArray raw = opened ? f.readAll() : QByteArray();
+    const QByteArray bytes = a.compressed ? qUncompress(raw) : raw;
+    data.append(bytes);
+    if (a.relPath.isEmpty() || !opened) {
+      continue;
+    }
+    QString destName = QFileInfo(a.relPath).fileName();
+    if (a.compressed && destName.endsWith(QStringLiteral(".gz"))) {
+      destName.chop(3);
+    }
+    const QString dest = QDir(attDir).filePath(destName);
+    if (QFile::exists(dest)) {
+      ++rep->reusedAttachments;
+      continue;
+    }
+    QSaveFile out(dest);
+    if (!out.open(QIODevice::WriteOnly)) {
+      continue;
+    }
+    out.write(bytes);
+    if (out.commit()) {
+      ++rep->exportedAttachments;
+    }
+  }
+  const QByteArray eml = EmlWriter::build(d, data);
+  QSaveFile out(QDir(mailDir).filePath(emlFileName(d)));
+  if (!out.open(QIODevice::WriteOnly)) {
+    rep->error = QStringLiteral("백업 .eml 파일을 쓸 수 없습니다.");
+    return false;
+  }
+  out.write(eml);
+  if (!out.commit()) {
+    rep->error = QStringLiteral("백업 .eml 저장에 실패했습니다.");
+    return false;
+  }
+  ++rep->exportedMails;
+  return true;
+}

@@ -1,0 +1,149 @@
+#pragma once
+
+#include <QHash>
+#include <QImage>
+#include <QMainWindow>
+#include <QSet>
+#include <QStringList>
+
+#include <memory>
+#include "core/AiClient.h"
+#include "core/AiQueue.h"
+#include "core/AppSettings.h"
+#include "core/CredentialStore.h"
+#include "core/MailDatabase.h"
+#include "core/MailTypes.h"
+
+class AttachmentStore;
+class CleanupDialog;
+class FolderSidebar;
+class MailListView;
+class MailPreview;
+class SettingsDrawer;
+class QFrame;
+class QLabel;
+class QLineEdit;
+class QNetworkAccessManager;
+class QPushButton;
+class QSystemTrayIcon;
+class QTimer;
+class QToolButton;
+
+
+class MainWindow : public QMainWindow {
+  Q_OBJECT
+ public:
+  explicit MainWindow(const QString& dataDirOverride = QString(),
+                      QWidget* parent = nullptr);
+  ~MainWindow() override;
+  MailPreview* preview() const { return m_preview; }
+  SettingsDrawer* drawer() const { return m_drawer; }
+  MailListView* listView() const { return m_list; }
+  FolderSidebar* sidebar() const { return m_sidebar; }
+  AppSettings settings() const { return m_settings; }
+  MailDatabase* db() { return &m_db; }
+  ListMode listMode() const { return m_listMode; }
+  bool hasImportantBadge() const { return m_badgeOn; }
+  bool sidebarOpen() const { return m_settings.sidebarOpen; }
+  void showDrawer(bool on);
+  void setListMode(ListMode mode);
+  void setSidebarOpen(bool open);
+  void selectSidebarKey(const QString& key);
+  void notifyImportantMail(qint64 mailId, const QString& subject);
+  void clearBadge();
+
+ signals:
+  void badgeChanged(bool on);
+ protected:
+  void changeEvent(QEvent* e) override;
+  void closeEvent(QCloseEvent* e) override;
+  bool eventFilter(QObject* obj, QEvent* e) override;
+ private slots:
+  void onSearchChanged(); void onAiSearchTimer();
+  void onAiSearchParsed(const AiSearchIntent& intent, bool ok,
+                        const QString& error, const QString& question);
+  void onFromChip(bool on);
+  void onToChip(bool on);
+  void onAttachChip(bool on);
+  void onMailSelected(qint64 id);
+  void onSidebarActivated(const QString& key);
+  void onShowImages(const QStringList& urls); void onOpenInOutlook();
+  void onDrawerSave(const AppSettings& s);
+  void onDrawerClose();
+  void onTestAccount();
+  void onPasswordChange(const QString& password);
+  void onTestLlm(const QString& baseUrl, const QString& apiKey);
+  void onFetchModels(const QString& baseUrl, const QString& apiKey);
+  void onLlmModels(const QStringList& ids);
+  void onLlmModelsError(const QString& msg);
+  void onLlmTestFinished(bool ok, int ms, const QString& msg);
+  void onBackupNow();
+  void onInstallSchedule();
+  void onCleanupScan();
+  void onCleanupBanner();
+  void onCleanupApply(qint64 id);
+  void onCleanupDismiss(qint64 id);
+  void onMailClassified(qint64 id, const Classification& c, bool ok);
+  void onAiDrained();
+  void onSidebarToggled(bool open);
+  void onWinMaximize(); void onWinMinimize();
+  void onWinClose();
+
+ private:
+  void buildUi();
+  void wireSignals();
+  void reloadList();
+  MailQuery buildQuery() const;
+  QVector<qint64> cleanupCandidateMailIds() const;
+  void refreshSidebar();
+  void refreshBanner(); void updatePwBanner();
+  void updateListModeButtons();
+  void applySidebarOpen();
+  void initialImport();
+  void enqueueUnclassified();
+  void loadSettingsIntoDrawer();
+  void markMailRead(qint64 id);
+  void setBadge(bool on);
+  void showTrayToast(const QString& subject);
+  void fetchRemoteImage(const QString& url);
+  void onRemoteImageDone(const QString& url);
+  AppSettings mergedSettings(const AppSettings& s) const;
+  bool beginBusy();
+  void endBusy();
+  bool busy() const { return m_busy; }
+  MailDatabase m_db;
+  AppSettings m_settings;
+  std::unique_ptr<AttachmentStore> m_store;
+  std::unique_ptr<CredentialStore> m_creds;
+  AiClient m_ai;
+  std::unique_ptr<AiQueue> m_aiQueue;
+  QNetworkAccessManager* m_nam = nullptr;
+  QTimer* m_aiSearchTimer = nullptr;
+  ListMode m_listMode = ListMode::ByPriority;
+  QString m_sidebarKey = QStringLiteral("all"), m_scope;
+  bool m_attachOnly = false, m_badgeOn = false;
+  bool m_busy = false;
+  QSet<qint64> m_badgeIds;
+  QHash<QString, QImage> m_remoteImages;
+  int m_pendingImageCount = 0;
+  qint64 m_currentMailId = 0;
+  QString m_aiFrom;
+  qint64 m_aiAfterMs = 0, m_aiBeforeMs = 0;
+  CleanupDialog* m_cleanupDialog = nullptr;
+  QSystemTrayIcon* m_tray = nullptr;
+  QWidget* m_topBar = nullptr;
+  QLabel *m_iconLabel = nullptr, *m_countLabel = nullptr;
+  QToolButton *m_sidebarToggle = nullptr, *m_settingsBtn = nullptr;
+  QToolButton *m_minBtn = nullptr, *m_maxBtn = nullptr, *m_closeBtn = nullptr;
+  QLineEdit* m_search = nullptr;
+  QPushButton *m_fromChip = nullptr, *m_toChip = nullptr;
+  QPushButton *m_attachChip = nullptr, *m_pwBannerBtn = nullptr;
+  QFrame* m_pwBanner = nullptr;
+  QWidget *m_body = nullptr, *m_listPane = nullptr;
+  FolderSidebar* m_sidebar = nullptr;
+  QPushButton *m_modeDateBtn = nullptr, *m_modeAiBtn = nullptr;
+  QPushButton* m_cleanupBanner = nullptr;
+  MailListView *m_list = nullptr;
+  MailPreview *m_preview = nullptr;
+  SettingsDrawer *m_drawer = nullptr;
+};

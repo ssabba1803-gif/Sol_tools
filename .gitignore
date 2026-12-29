@@ -1,0 +1,18 @@
+# build outputs
+build/
+dist/
+out/
+*.o
+*.obj
+
+# IDE / editor
+.vs/
+.vscode/
+*.user
+*.suo
+CMakeLists.txt.user
+
+# temp
+*.tmp
+*.bak
+*.log

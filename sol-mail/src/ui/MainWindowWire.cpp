@@ -1,0 +1,71 @@
+#include <QLineEdit>
+#include <QPushButton>
+#include <QToolButton>
+
+#include "ui/FolderSidebar.h"
+#include "ui/MailListView.h"
+#include "ui/MailPreview.h"
+#include "ui/MainWindow.h"
+#include "ui/SettingsDrawer.h"
+
+void MainWindow::wireSignals() {
+  connect(m_sidebarToggle, &QToolButton::clicked, this,
+          [this]() { onSidebarToggled(!m_settings.sidebarOpen); });
+  connect(m_search, &QLineEdit::textChanged, this,
+          &MainWindow::onSearchChanged);
+  connect(m_fromChip, &QPushButton::toggled, this, &MainWindow::onFromChip);
+  connect(m_toChip, &QPushButton::toggled, this, &MainWindow::onToChip);
+  connect(m_attachChip, &QPushButton::toggled, this,
+          &MainWindow::onAttachChip);
+  connect(m_settingsBtn, &QToolButton::clicked, this,
+          [this]() { showDrawer(!m_drawer->isVisible()); });
+  connect(m_minBtn, &QToolButton::clicked, this, &MainWindow::onWinMinimize);
+  connect(m_maxBtn, &QToolButton::clicked, this, &MainWindow::onWinMaximize);
+  connect(m_closeBtn, &QToolButton::clicked, this, &MainWindow::onWinClose);
+  connect(m_pwBannerBtn, &QPushButton::clicked, this, [this]() {
+    showDrawer(true);
+    m_drawer->focusPasswordField();
+  });
+  connect(m_modeDateBtn, &QPushButton::clicked, this,
+          [this]() { setListMode(ListMode::ByDate); });
+  connect(m_modeAiBtn, &QPushButton::clicked, this,
+          [this]() { setListMode(ListMode::ByPriority); });
+  connect(m_cleanupBanner, &QPushButton::clicked, this,
+          &MainWindow::onCleanupBanner);
+  connect(m_sidebar, &FolderSidebar::keyActivated, this,
+          &MainWindow::onSidebarActivated);
+  connect(m_list, &MailListView::mailSelected, this,
+          &MainWindow::onMailSelected);
+  connect(m_preview, &MailPreview::showImagesRequested, this,
+          &MainWindow::onShowImages);
+  connect(m_preview, &MailPreview::openInOutlookRequested, this,
+          &MainWindow::onOpenInOutlook);
+  connect(m_drawer, &SettingsDrawer::saveRequested, this,
+          &MainWindow::onDrawerSave);
+  connect(m_drawer, &SettingsDrawer::closeRequested, this,
+          &MainWindow::onDrawerClose);
+  connect(m_drawer, &SettingsDrawer::testAccountRequested, this,
+          [this](const AppSettings&) { onTestAccount(); });
+  connect(m_drawer, &SettingsDrawer::testLlmRequested, this,
+          &MainWindow::onTestLlm);
+  connect(m_drawer, &SettingsDrawer::fetchModelsRequested, this,
+          &MainWindow::onFetchModels);
+  connect(m_drawer, &SettingsDrawer::passwordChangeRequested, this,
+          &MainWindow::onPasswordChange);
+  connect(m_drawer, &SettingsDrawer::backupNowRequested, this,
+          &MainWindow::onBackupNow);
+  connect(m_drawer, &SettingsDrawer::installScheduleRequested, this,
+          &MainWindow::onInstallSchedule);
+  connect(m_drawer, &SettingsDrawer::cleanupScanRequested, this,
+          &MainWindow::onCleanupScan);
+  connect(&m_ai, &AiClient::modelsFetched, this, &MainWindow::onLlmModels);
+  connect(&m_ai, &AiClient::modelsError, this, &MainWindow::onLlmModelsError);
+  connect(&m_ai, &AiClient::testFinished, this,
+          &MainWindow::onLlmTestFinished);
+  connect(&m_ai, &AiClient::searchParsed, this,
+          &MainWindow::onAiSearchParsed);
+  connect(m_aiQueue.get(), &AiQueue::mailClassified, this,
+          &MainWindow::onMailClassified);
+  connect(m_aiQueue.get(), &AiQueue::drained, this,
+          &MainWindow::onAiDrained);
+}

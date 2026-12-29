@@ -1,0 +1,6 @@
+<RCC>
+  <qresource prefix="/icons">
+    <file alias="sol_mail_256.png">sol_mail_256.png</file>
+    <file alias="sol_mail.ico">sol_mail.ico</file>
+  </qresource>
+</RCC>

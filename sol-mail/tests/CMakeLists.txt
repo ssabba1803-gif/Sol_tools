@@ -1,0 +1,39 @@
+function(sol_add_test name)
+  add_executable(${name} ${ARGN})
+  target_link_libraries(${name} PRIVATE sol_ui sol_core Qt6::Test
+    Qt6::Network)
+  target_compile_definitions(${name} PRIVATE
+    SOL_SOURCE_DIR="${CMAKE_SOURCE_DIR}"
+    SOL_BINARY_DIR="${CMAKE_BINARY_DIR}")
+  sol_warnings(${name})
+  add_test(NAME ${name} COMMAND ${name})
+  set_tests_properties(${name} PROPERTIES
+    ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+endfunction()
+
+sol_add_test(sol_eml_tests test_eml.cpp Check.h SampleMails.h SampleEml.h
+  SampleBodies.h)
+sol_add_test(sol_store_tests test_store.cpp Check.h StoreFixture.h)
+sol_add_test(sol_backup_tests test_backup.cpp test_backup_cli.cpp
+  test_backup_compressed.cpp Check.h BackupFixture.h SampleMails.h
+  SampleEml.h SampleBodies.h)
+sol_add_test(sol_cleanup_tests test_cleanup.cpp test_cleanup_tx.cpp
+  Check.h CleanupFixture.h)
+sol_add_test(sol_ai_tests test_ai.cpp test_ai_client.cpp test_ai_queue.cpp
+  test_ai_redirect.cpp Check.h MockServer.h)
+sol_add_test(sol_imap_tests test_imap.cpp test_imap_security.cpp
+  Check.h MockImapServer.h)
+sol_add_test(sol_list_tests test_list.cpp Check.h)
+sol_add_test(sol_schedule_tests test_schedule.cpp Check.h)
+sol_add_test(sol_notify_tests test_notify.cpp Check.h)
+sol_add_test(sol_ui_tests test_ui.cpp test_render.cpp Check.h SampleBodies.h)
+sol_add_test(sol_window_tests test_window.cpp test_window_cleanup.cpp Check.h
+  WindowFixture.h)
+add_dependencies(sol_backup_tests sol-mail)
+
+add_executable(sol_mail_smoke smoke.cpp SmokeUtil.h SmokeUtil.cpp Check.h
+  SampleMails.h SampleEml.h SampleBodies.h)
+target_link_libraries(sol_mail_smoke PRIVATE sol_ui sol_core)
+target_compile_definitions(sol_mail_smoke PRIVATE
+  SOL_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
+sol_warnings(sol_mail_smoke)

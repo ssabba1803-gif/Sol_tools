@@ -1,0 +1,6 @@
+<RCC>
+  <qresource prefix="/icons">
+    <file>qwen_launcher_256.png</file>
+    <file>qwen_launcher.ico</file>
+  </qresource>
+</RCC>

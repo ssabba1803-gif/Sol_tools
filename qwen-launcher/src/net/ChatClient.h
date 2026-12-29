@@ -1,0 +1,58 @@
+#pragma once
+
+#include <QElapsedTimer>
+#include <QJsonObject>
+#include <QNetworkAccessManager>
+#include <QNetworkReply>
+#include <QObject>
+#include <QStringList>
+
+class SseParser;
+
+class ChatClient : public QObject {
+  Q_OBJECT
+ public:
+  explicit ChatClient(QObject* parent = nullptr);
+  ~ChatClient() override;
+
+  void streamChat(const QString& baseUrl, const QString& apiKey,
+                  const QJsonObject& body);
+  void fetchModels(const QString& baseUrl, const QString& apiKey);
+  void testConnection(const QString& baseUrl, const QString& apiKey);
+  void abort();
+  bool isStreaming() const { return m_reply != nullptr; }
+  int requestCount() const { return m_requests; }
+  void setStreamTimeoutMs(int ms) { m_streamTimeoutMs = ms; }
+  void setAuxTimeoutMs(int ms) { m_auxTimeoutMs = ms; }
+
+ signals:
+  void delta(const QString& text);
+  void streamFinished(bool aborted);
+  void streamError(const QString& message);
+  void modelsFetched(const QStringList& ids);
+  void modelsError(const QString& message);
+  void testFinished(bool ok, int ms, const QString& message);
+
+ private slots:
+  void onStreamReadyRead();
+  void onStreamFinished();
+  void onAuxFinished();
+  void onWatchdog();
+
+ private:
+  QNetworkRequest makeRequest(const QString& url, const QString& key) const;
+  void startAux(const QString& url, const QString& key, int kind);
+
+  QNetworkAccessManager m_nam;
+  QNetworkReply* m_reply = nullptr;
+  QNetworkReply* m_aux = nullptr;
+  SseParser* m_parser = nullptr;
+  class QTimer* m_watchdog = nullptr;
+  QElapsedTimer m_auxTimer;
+  int m_requests = 0;
+  int m_streamTimeoutMs = 75000;  // no-token watchdog (75s)
+  int m_auxTimeoutMs = 8000;      // GET /models connect cap
+  int m_auxKind = 0;  // 1 = models, 2 = connection test
+  bool m_aborted = false;
+  bool m_timedOut = false;
+};
