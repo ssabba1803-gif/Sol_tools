@@ -8,8 +8,6 @@
 #include "core/CommandPlanner.h"
 #include "core/PathMapper.h"
 
-namespace toolutil = ::toolutil;
-
 namespace {
 
 ToolResult failResult(const ToolCall& call, const QString& msg,

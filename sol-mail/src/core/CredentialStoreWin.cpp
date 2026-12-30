@@ -1,3 +1,5 @@
+#include <QtGlobal>
+
 #ifdef Q_OS_WIN
 #include <windows.h>
 #include <wincrypt.h>

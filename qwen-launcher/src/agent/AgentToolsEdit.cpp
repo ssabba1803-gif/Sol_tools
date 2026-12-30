@@ -10,7 +10,6 @@
 #include "agent/AgentProtocol.h"
 #include "agent/ToolUtil.h"
 #include "core/TextDecode.h"
-namespace toolutil = ::toolutil;
 namespace {
 struct EditOutcome {
   bool ok = false;

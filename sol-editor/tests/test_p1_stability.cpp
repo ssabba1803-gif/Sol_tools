@@ -59,11 +59,11 @@ void TestP1Stability::losslessChecks()
         encodeText(QStringLiteral("한글😀"), false, TextEncoding::Cp949,
                    nullptr, &lossy);
         QVERIFY(lossy);
+        bool okLossy = false;
+        encodeText(QStringLiteral("한글"), false, TextEncoding::Cp949,
+                   nullptr, &okLossy);
+        QVERIFY(!okLossy);
     }
-    bool okLossy = false;
-    encodeText(QStringLiteral("한글"), false, TextEncoding::Cp949, nullptr,
-               &okLossy);
-    QVERIFY(!okLossy);
 }
 void TestP1Stability::mixedNewlines()
 {

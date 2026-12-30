@@ -8,6 +8,19 @@ namespace {
 
 const wchar_t kColorProp[] = L"SolDimColor";
 
+bool sameRects(const QVector<RECT>& a, const QVector<RECT>& b) {
+  if (a.size() != b.size()) return false;
+  for (int i = 0; i < a.size(); ++i) {
+    const RECT& x = a.at(i);
+    const RECT& y = b.at(i);
+    if (x.left != y.left || x.top != y.top || x.right != y.right ||
+        x.bottom != y.bottom) {
+      return false;
+    }
+  }
+  return true;
+}
+
 bool applyRegion(HWND hwnd, const OverlaySpec& spec,
                  const QVector<RECT>& local) {
   const bool full = local.size() == 1 && local.at(0).left == 0 &&
@@ -63,12 +76,12 @@ void apply(Win32Backend::Overlay* ov, const OverlaySpec& spec) {
                         (cur.right - cur.left) == spec.rect.w &&
                         (cur.bottom - cur.top) == spec.rect.h;
   const bool sameColor = ov->color == color && ov->alpha == UINT(spec.color.a);
-  if (shown && sameGeom && sameColor && ov->visible == local) return;
+  if (shown && sameGeom && sameColor && sameRects(ov->visible, local)) return;
   // Update the cache only after every Win32 call succeeds; a failed region
   // or placement hides the overlay instead of leaving a full-screen mask.
   const bool ok = SetPropW(ov->hwnd, kColorProp,
                            reinterpret_cast<HANDLE>(
-                               static_cast<ULONG_PTR>(color))) != nullptr &&
+                               static_cast<ULONG_PTR>(color))) != 0 &&
                   SetLayeredWindowAttributes(ov->hwnd, 0, BYTE(spec.color.a),
                                              LWA_ALPHA) != 0 &&
                   applyRegion(ov->hwnd, spec, local) &&

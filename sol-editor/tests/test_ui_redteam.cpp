@@ -130,6 +130,7 @@ void TestUiRedTeam::missingAndPermission()
     QTest::qWait(300);
     QCOMPARE(win.tabCount(), 0);
     QVERIFY(QApplication::activeModalWidget() == nullptr);
+#ifdef Q_OS_UNIX
     const QString locked = dir.filePath(QStringLiteral("locked.v"));
     QVERIFY(writeBytes(locked, QByteArray("wire a;\n")));
     QFile::setPermissions(locked, QFileDevice::Permissions());
@@ -139,6 +140,9 @@ void TestUiRedTeam::missingAndPermission()
                           | QFileDevice::WriteOwner);
     QCOMPARE(win.tabCount(), 0);
     QVERIFY(QApplication::activeModalWidget() == nullptr);
+#else
+    QSKIP("POSIX file permissions do not block reads on Windows");
+#endif
 }
 QTEST_MAIN(TestUiRedTeam)
 #include "test_ui_redteam.moc"

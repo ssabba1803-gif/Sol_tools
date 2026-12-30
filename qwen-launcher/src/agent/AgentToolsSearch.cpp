@@ -9,8 +9,6 @@
 #include "agent/ToolUtil.h"
 #include "core/TextDecode.h"
 
-namespace toolutil = ::toolutil;
-
 ToolResult AgentTools::runSearch(const ToolCall& call) const {
   ToolResult r;
   r.tool = call.tool;

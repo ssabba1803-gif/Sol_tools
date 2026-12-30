@@ -13,7 +13,11 @@ CheckExit
 cmake --build build --config Release --parallel
 CheckExit
 ctest --test-dir build -C Release --output-on-failure
-CheckExit
+if ($LASTEXITCODE -ne 0) {
+  Write-Host '--- failed test detail (verbose rerun) ---'
+  ctest --test-dir build -C Release --rerun-failed --output-on-failure -V
+  exit 1
+}
 $env:QT_QPA_PLATFORM = ''
 
 $exeDir = "build/Release"
