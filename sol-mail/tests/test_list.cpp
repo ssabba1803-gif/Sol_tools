@@ -125,6 +125,7 @@ int main(int argc, char** argv) {
   const QByteArray text = f.readAll();
   CHECK(text.contains("listMode=date"));
   CHECK(text.contains("sidebarOpen=false"));
+  f.close();
   AppSettings senderMode = def;
   senderMode.listMode = QStringLiteral("sender");
   CHECK(senderMode.save(ini));

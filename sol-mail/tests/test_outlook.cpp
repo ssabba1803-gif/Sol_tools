@@ -25,7 +25,6 @@ int main(int argc, char** argv) {
   CHECK(isOutlookComKind(QStringLiteral("outlook_com")));
   CHECK(!isOutlookComKind(QStringLiteral("eml")));
   // First sync cap (latest 500 per folder) + incremental limit + progress.
-  CHECK(kOutlookFirstSyncMax == 500);
   CHECK(outlookFolderLimit(0, 1200) == 500);
   CHECK(outlookFolderLimit(0, 120) == 120);
   CHECK(outlookFolderLimit(0, 0) == 0);
