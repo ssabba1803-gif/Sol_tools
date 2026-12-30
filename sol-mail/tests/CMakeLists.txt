@@ -33,6 +33,9 @@ sol_add_test(sol_p1_mail_tests test_p1_mail.cpp Check.h)
 sol_add_test(sol_frame_tests test_frame.cpp Check.h)
 sol_add_test(sol_outlook_tests test_outlook.cpp Check.h BackupFixture.h
   SampleMails.h)
+sol_add_test(sol_pst_tests test_pst_backup.cpp test_pst_backup_errors.cpp
+  test_pst_backup_cancel.cpp test_pst_backup_ui.cpp FakePstPort.h
+  PstTestUtil.h Check.h)
 add_dependencies(sol_backup_tests sol-mail)
 
 add_executable(sol_mail_smoke smoke.cpp SmokeUtil.h SmokeUtil.cpp Check.h

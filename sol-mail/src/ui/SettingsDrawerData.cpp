@@ -142,4 +142,7 @@ void SettingsDrawer::setBusy(bool busy) {
       b->setEnabled(on);
     }
   }
+  if (m_pstBtn) {
+    m_pstBtn->setEnabled(on && m_pstAvailable);
+  }
 }

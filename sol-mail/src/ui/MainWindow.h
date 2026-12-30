@@ -19,6 +19,7 @@ class CleanupDialog;
 class FolderSidebar;
 class MailListView;
 class MailPreview;
+class PstBackupDialog;
 class SettingsDrawer;
 class QFrame;
 class QLabel;
@@ -46,10 +47,8 @@ class MainWindow : public QMainWindow {
   bool hasImportantBadge() const { return m_badgeOn; }
   bool sidebarOpen() const { return m_settings.sidebarOpen; }
   bool busy() const { return m_busy; }
-  void showDrawer(bool on);
-  void setListMode(ListMode mode);
-  void setSidebarOpen(bool open);
-  void selectSidebarKey(const QString& key);
+  void showDrawer(bool on); void setListMode(ListMode mode);
+  void setSidebarOpen(bool open); void selectSidebarKey(const QString& key);
   void notifyImportantMail(qint64 mailId, const QString& subject);
   void clearBadge();
 
@@ -78,6 +77,7 @@ class MainWindow : public QMainWindow {
   void onLlmModelsError(const QString& msg);
   void onLlmTestFinished(bool ok, int ms, const QString& msg);
   void onBackupNow();
+  void onPstBackup();
   void onInstallSchedule(); void onCleanupScan();
   void onCleanupBanner(); void onCleanupApply(qint64 id);
   void onCleanupDismiss(qint64 id);
@@ -129,6 +129,7 @@ class MainWindow : public QMainWindow {
   QString m_aiFrom;
   qint64 m_aiAfterMs = 0, m_aiBeforeMs = 0;
   CleanupDialog* m_cleanupDialog = nullptr; QSystemTrayIcon* m_tray = nullptr;
+  PstBackupDialog* m_pstDialog = nullptr;
   QThread *m_outlookThread = nullptr, *m_backupThread = nullptr;
   bool m_outlookSyncing = false;
   QWidget* m_topBar = nullptr;

@@ -35,6 +35,8 @@ class SettingsDrawer : public QFrame {
   QLineEdit* passwordField() const { return m_pwField; }
   QPushButton* tabButton(int i) const { return m_tabBtn[i]; }
   QComboBox* kindCombo() const { return m_kind; }
+  QPushButton* pstButton() const { return m_pstBtn; }
+  QLabel* pstHint() const { return m_pstHint; }
 
  signals:
   void saveRequested(const AppSettings& s);
@@ -46,6 +48,7 @@ class SettingsDrawer : public QFrame {
   void backupNowRequested();
   void installScheduleRequested();
   void cleanupScanRequested();
+  void pstBackupRequested();
 
  private slots:
   void onSave();
@@ -104,4 +107,7 @@ class SettingsDrawer : public QFrame {
   QPushButton* m_backupBtn = nullptr;
   QPushButton* m_scanBtn = nullptr;
   QPushButton* m_schedBtn = nullptr;
+  QPushButton* m_pstBtn = nullptr;
+  QLabel* m_pstHint = nullptr;
+  bool m_pstAvailable = false;
 };

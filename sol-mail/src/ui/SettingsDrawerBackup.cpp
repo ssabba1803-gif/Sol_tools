@@ -8,6 +8,7 @@
 #include <QTimeEdit>
 #include <QVBoxLayout>
 
+#include "core/PstPort.h"
 #include "ui/ToggleSwitch.h"
 
 QWidget* SettingsDrawer::buildBackupPage() {
@@ -60,6 +61,23 @@ QWidget* SettingsDrawer::buildBackupPage() {
   m_schedBtn->setCursor(Qt::PointingHandCursor);
   btnRow->addWidget(m_schedBtn);
   v->addLayout(btnRow);
+  m_pstBtn = new QPushButton(QStringLiteral("PST로 백업…"), page);
+  m_pstBtn->setObjectName(QStringLiteral("secondaryBtn"));
+  m_pstBtn->setCursor(Qt::PointingHandCursor);
+  m_pstAvailable = pstbackup::pstSupported();
+  m_pstBtn->setEnabled(m_pstAvailable);
+  v->addWidget(m_pstBtn);
+  m_pstHint = makeHint(QStringLiteral(""), page);
+  if (m_pstAvailable) {
+    m_pstHint->setText(QStringLiteral(
+        "Classic Outlook의 메일을 유니코드 .pst 파일로 복사합니다. "
+        "원본은 삭제하지 않습니다."));
+  } else {
+    m_pstHint->setText(QStringLiteral(
+        "Classic Outlook(Windows) 전용 기능 — 이 환경에서는 사용할 수 "
+        "없습니다."));
+  }
+  v->addWidget(m_pstHint);
   auto* div = new QFrame(page);
   div->setFixedHeight(1);
   div->setStyleSheet(QStringLiteral("background:#26262E;"));
@@ -87,5 +105,7 @@ QWidget* SettingsDrawer::buildBackupPage() {
           &SettingsDrawer::cleanupScanRequested);
   connect(m_schedBtn, &QPushButton::clicked, this,
           &SettingsDrawer::installScheduleRequested);
+  connect(m_pstBtn, &QPushButton::clicked, this,
+          &SettingsDrawer::pstBackupRequested);
   return page;
 }

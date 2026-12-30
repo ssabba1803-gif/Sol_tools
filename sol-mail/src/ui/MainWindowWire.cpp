@@ -60,6 +60,8 @@ void MainWindow::wireSignals() {
           &MainWindow::onInstallSchedule);
   connect(m_drawer, &SettingsDrawer::cleanupScanRequested, this,
           &MainWindow::onCleanupScan);
+  connect(m_drawer, &SettingsDrawer::pstBackupRequested, this,
+          &MainWindow::onPstBackup);
   connect(&m_ai, &AiClient::modelsFetched, this, &MainWindow::onLlmModels);
   connect(&m_ai, &AiClient::modelsError, this, &MainWindow::onLlmModelsError);
   connect(&m_ai, &AiClient::testFinished, this,
