@@ -14,7 +14,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        app: [sol-editor, qwen-launcher, sol-mail, sol-dim]
+        app: [qwen-launcher, sol-mail, sol-dim]
     name: windows-build (${{ matrix.app }})
     defaults:
       run:
