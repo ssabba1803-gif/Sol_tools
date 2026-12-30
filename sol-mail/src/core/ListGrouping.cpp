@@ -113,5 +113,8 @@ QVector<MailGroup> groupMails(const QVector<MailRow>& rows, ListMode mode,
   if (mode == ListMode::ByDate) {
     return groupByDate(rows, nowMs);
   }
+  if (mode == ListMode::BySender) {
+    return groupBySender(rows);
+  }
   return groupByPriority(rows);
 }

@@ -1,5 +1,6 @@
 #include "core/AppPaths.h"
 #include "core/AiQueue.h"
+#include "core/MailSourceFactory.h"
 #include "ui/MainWindow.h"
 #include "ui/SettingsDrawer.h"
 
@@ -31,4 +32,7 @@ void MainWindow::onDrawerSave(const AppSettings& s) {
     enqueueUnclassified();
   }
   m_drawer->setBackupStatus(true, QStringLiteral("저장했습니다."));
+  if (isOutlookComKind(m_settings.sourceKind)) {
+    syncFromOutlookAsync(m_settings);
+  }
 }

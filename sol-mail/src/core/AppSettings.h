@@ -37,7 +37,7 @@ struct AppSettings {
   bool importantToast = false;  // OS toast popup for 🔴 Now (default OFF)
 
   // --- ui ---
-  QString listMode = QStringLiteral("ai");  // ai | date
+  QString listMode = QStringLiteral("ai");  // ai | date | sender
   bool sidebarOpen = true;
 
   static AppSettings load(const QString& path);

@@ -20,6 +20,7 @@ IDispatch* itemAt(IDispatch* items, long idx);
 IDispatch* defaultFolder(IDispatch* ns, long folderId);
 qint64 oleDateMs(const VARIANT& v);
 long propCount(IDispatch* o);
+bool sortReceivedDesc(IDispatch* items);
 IDispatch* acquireApp(const CLSID& clsid);
 QVector<RawMail> readOutlookItem(IDispatch* item, const QString& folder,
                                  const QString& prefix, qint64 sinceMs);

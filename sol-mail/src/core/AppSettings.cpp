@@ -5,6 +5,7 @@
 #include <memory>
 
 #include "core/AppPaths.h"
+#include "core/MailTypes.h"
 #include "core/CredentialStore.h"
 
 namespace {
@@ -26,7 +27,7 @@ int AppSettings::clampTimeout(int sec) {
 }
 
 bool isListModeAi(const QString& mode) {
-  return mode != QStringLiteral("date");
+  return listModeFromKey(mode) == ListMode::ByPriority;
 }
 
 AppSettings AppSettings::load(const QString& path) {
@@ -126,8 +127,7 @@ bool AppSettings::save(const QString& path) const {
   s.endGroup();
   s.beginGroup(QStringLiteral("ui"));
   s.setValue(QStringLiteral("listMode"),
-             isListModeAi(listMode) ? QStringLiteral("ai")
-                                    : QStringLiteral("date"));
+             listModeKey(listModeFromKey(listMode)));
   s.setValue(QStringLiteral("sidebarOpen"), sidebarOpen);
   s.endGroup();
   s.sync();

@@ -6,6 +6,7 @@
 #include <QLineEdit>
 #include <QMouseEvent>
 #include <QNetworkAccessManager>
+#include <QThread>
 #include <QTimer>
 #include <QVBoxLayout>
 #include <QWindow>
@@ -44,8 +45,7 @@ MainWindow::MainWindow(const QString& dataDirOverride, QWidget* parent)
   m_aiSearchTimer->setInterval(650);
   connect(m_aiSearchTimer, &QTimer::timeout, this,
           &MainWindow::onAiSearchTimer);
-  m_listMode = isListModeAi(m_settings.listMode) ? ListMode::ByPriority
-                                                 : ListMode::ByDate;
+  m_listMode = listModeFromKey(m_settings.listMode);
   m_aiQueue = std::make_unique<AiQueue>(&m_db, &m_ai);
   buildUi();
   // Windows: native caption drag on the top bar, work-area maximize and
@@ -75,6 +75,12 @@ MainWindow::~MainWindow() {
     m_aiQueue->stop();
   }
   m_ai.cancelAll();
+  if (m_backupThread) {
+    m_backupThread->wait();
+  }
+  if (m_outlookThread) {
+    m_outlookThread->wait();
+  }
   m_db.close();
 }
 

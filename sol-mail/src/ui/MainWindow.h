@@ -26,9 +26,9 @@ class QLineEdit;
 class QNetworkAccessManager;
 class QPushButton;
 class QSystemTrayIcon;
-class QTimer;
+class QThread; class QTimer;
 class QToolButton;
-
+struct BackupReport; struct FetchResult;
 
 class MainWindow : public QMainWindow {
   Q_OBJECT
@@ -45,6 +45,7 @@ class MainWindow : public QMainWindow {
   ListMode listMode() const { return m_listMode; }
   bool hasImportantBadge() const { return m_badgeOn; }
   bool sidebarOpen() const { return m_settings.sidebarOpen; }
+  bool busy() const { return m_busy; }
   void showDrawer(bool on);
   void setListMode(ListMode mode);
   void setSidebarOpen(bool open);
@@ -69,8 +70,7 @@ class MainWindow : public QMainWindow {
   void onSidebarActivated(const QString& key);
   void onShowImages(const QStringList& urls); void onOpenInOutlook();
   void onDrawerSave(const AppSettings& s);
-  void onDrawerClose();
-  void onTestAccount();
+  void onDrawerClose(); void onTestAccount();
   void onPasswordChange(const QString& password);
   void onTestLlm(const QString& baseUrl, const QString& apiKey);
   void onFetchModels(const QString& baseUrl, const QString& apiKey);
@@ -78,16 +78,13 @@ class MainWindow : public QMainWindow {
   void onLlmModelsError(const QString& msg);
   void onLlmTestFinished(bool ok, int ms, const QString& msg);
   void onBackupNow();
-  void onInstallSchedule();
-  void onCleanupScan();
-  void onCleanupBanner();
-  void onCleanupApply(qint64 id);
+  void onInstallSchedule(); void onCleanupScan();
+  void onCleanupBanner(); void onCleanupApply(qint64 id);
   void onCleanupDismiss(qint64 id);
   void onMailClassified(qint64 id, const Classification& c, bool ok);
   void onAiDrained();
   void onSidebarToggled(bool open);
-  void onWinMaximize(); void onWinMinimize();
-  void onWinClose();
+  void onWinMaximize(); void onWinMinimize(); void onWinClose();
 
  private:
   void buildUi();
@@ -100,6 +97,10 @@ class MainWindow : public QMainWindow {
   void updateListModeButtons();
   void applySidebarOpen();
   void initialImport();
+  void syncFromOutlookAsync(const AppSettings& s);
+  void onOutlookFetchDone(const FetchResult& fr);
+  void onSyncProgress(const QString& msg);
+  void onBackupDone(const BackupReport& rep);
   void enqueueUnclassified();
   void loadSettingsIntoDrawer();
   void markMailRead(qint64 id);
@@ -110,15 +111,13 @@ class MainWindow : public QMainWindow {
   AppSettings mergedSettings(const AppSettings& s) const;
   bool beginBusy();
   void endBusy();
-  bool busy() const { return m_busy; }
   MailDatabase m_db;
   AppSettings m_settings;
   std::unique_ptr<AttachmentStore> m_store;
   std::unique_ptr<CredentialStore> m_creds;
   AiClient m_ai;
   std::unique_ptr<AiQueue> m_aiQueue;
-  QNetworkAccessManager* m_nam = nullptr;
-  QTimer* m_aiSearchTimer = nullptr;
+  QNetworkAccessManager* m_nam = nullptr; QTimer* m_aiSearchTimer = nullptr;
   ListMode m_listMode = ListMode::ByPriority;
   QString m_sidebarKey = QStringLiteral("all"), m_scope;
   bool m_attachOnly = false, m_badgeOn = false;
@@ -129,8 +128,9 @@ class MainWindow : public QMainWindow {
   qint64 m_currentMailId = 0;
   QString m_aiFrom;
   qint64 m_aiAfterMs = 0, m_aiBeforeMs = 0;
-  CleanupDialog* m_cleanupDialog = nullptr;
-  QSystemTrayIcon* m_tray = nullptr;
+  CleanupDialog* m_cleanupDialog = nullptr; QSystemTrayIcon* m_tray = nullptr;
+  QThread *m_outlookThread = nullptr, *m_backupThread = nullptr;
+  bool m_outlookSyncing = false;
   QWidget* m_topBar = nullptr;
   QLabel *m_iconLabel = nullptr, *m_countLabel = nullptr;
   QToolButton *m_sidebarToggle = nullptr, *m_settingsBtn = nullptr;
@@ -141,9 +141,9 @@ class MainWindow : public QMainWindow {
   QFrame* m_pwBanner = nullptr;
   QWidget *m_body = nullptr, *m_listPane = nullptr;
   FolderSidebar* m_sidebar = nullptr;
-  QPushButton *m_modeDateBtn = nullptr, *m_modeAiBtn = nullptr;
+  QPushButton *m_modeDateBtn = nullptr, *m_modeSenderBtn = nullptr;
+  QPushButton *m_modeAiBtn = nullptr;
   QPushButton* m_cleanupBanner = nullptr;
-  MailListView *m_list = nullptr;
-  MailPreview *m_preview = nullptr;
+  MailListView *m_list = nullptr; MailPreview *m_preview = nullptr;
   SettingsDrawer *m_drawer = nullptr;
 };

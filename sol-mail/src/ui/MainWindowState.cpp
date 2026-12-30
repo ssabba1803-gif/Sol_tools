@@ -20,8 +20,7 @@ void MainWindow::showDrawer(bool on) {
 
 void MainWindow::setListMode(ListMode mode) {
   m_listMode = mode;
-  m_settings.listMode = mode == ListMode::ByPriority ? QStringLiteral("ai")
-                                                     : QStringLiteral("date");
+  m_settings.listMode = listModeKey(mode);
   m_settings.save(apppaths::settingsPath());
   updateListModeButtons();
   reloadList();
@@ -29,6 +28,7 @@ void MainWindow::setListMode(ListMode mode) {
 
 void MainWindow::updateListModeButtons() {
   m_modeDateBtn->setChecked(m_listMode == ListMode::ByDate);
+  m_modeSenderBtn->setChecked(m_listMode == ListMode::BySender);
   m_modeAiBtn->setChecked(m_listMode == ListMode::ByPriority);
 }
 

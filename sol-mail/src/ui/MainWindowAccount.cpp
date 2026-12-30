@@ -93,6 +93,9 @@ void MainWindow::onTestAccount() {
     m_drawer->focusPasswordField();
   }
   endBusy();
+  if (ok && isOutlookComKind(s.sourceKind)) {
+    syncFromOutlookAsync(s);
+  }
 }
 
 void MainWindow::onPasswordChange(const QString& password) {

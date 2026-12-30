@@ -78,6 +78,32 @@ int main(int argc, char** argv) {
   CHECK(onlyToday.size() == 1 &&
         onlyToday.first().title == QStringLiteral("오늘"));
   CHECK(groupMails({}, ListMode::ByPriority, now).isEmpty());
+  CHECK(groupMails({}, ListMode::BySender, now).isEmpty());
+
+  // 보낸사람별: 주소 우선으로 묶고, 그룹 안은 최신순, 제목에 건수.
+  QVector<MailRow> sr;
+  MailRow a = row(30, ms(2026, 12, 30, 9), Priority::Info);
+  a.fromName = QStringLiteral("김철수");
+  a.fromAddr = QStringLiteral("kim@corp.com");
+  MailRow b = row(31, ms(2026, 12, 29, 9), Priority::Now);
+  b.fromName = QStringLiteral("김철수");
+  b.fromAddr = QStringLiteral("KIM@corp.com");
+  MailRow c = row(32, ms(2026, 12, 30, 10), Priority::Info);
+  c.fromName = QString();
+  c.fromAddr = QStringLiteral("park@corp.com");
+  MailRow d = row(33, ms(2026, 12, 28, 10), Priority::Info);
+  d.fromName = QStringLiteral("이영희");
+  d.fromAddr = QStringLiteral("lee@corp.com");
+  sr << a << b << c << d;
+  const QVector<MailGroup> bySender =
+      groupMails(sr, ListMode::BySender, now);
+  CHECK(bySender.size() == 3);
+  CHECK(bySender.at(0).title == QStringLiteral("park@corp.com · 1통"));
+  CHECK(bySender.at(0).rows.first().id == 32);
+  CHECK(bySender.at(1).title == QStringLiteral("김철수 · 2통"));
+  CHECK(bySender.at(1).rows.at(0).id == 30);
+  CHECK(bySender.at(1).rows.at(1).id == 31);
+  CHECK(bySender.at(2).title == QStringLiteral("이영희 · 1통"));
 
   // Persistence of the selected list mode + sidebar state via QSettings.
   QTemporaryDir tmp;
@@ -99,5 +125,13 @@ int main(int argc, char** argv) {
   const QByteArray text = f.readAll();
   CHECK(text.contains("listMode=date"));
   CHECK(text.contains("sidebarOpen=false"));
+  AppSettings senderMode = def;
+  senderMode.listMode = QStringLiteral("sender");
+  CHECK(senderMode.save(ini));
+  const AppSettings backSender = AppSettings::load(ini);
+  CHECK(backSender.listMode == QStringLiteral("sender"));
+  CHECK(!isListModeAi(backSender.listMode));
+  CHECK(listModeFromKey(backSender.listMode) == ListMode::BySender);
+  CHECK(listModeKey(ListMode::BySender) == QStringLiteral("sender"));
   return finishTest("sol_list_tests");
 }

@@ -31,6 +31,8 @@ sol_add_test(sol_window_tests test_window.cpp test_window_cleanup.cpp Check.h
   WindowFixture.h)
 sol_add_test(sol_p1_mail_tests test_p1_mail.cpp Check.h)
 sol_add_test(sol_frame_tests test_frame.cpp Check.h)
+sol_add_test(sol_outlook_tests test_outlook.cpp Check.h BackupFixture.h
+  SampleMails.h)
 add_dependencies(sol_backup_tests sol-mail)
 
 add_executable(sol_mail_smoke smoke.cpp SmokeUtil.h SmokeUtil.cpp Check.h

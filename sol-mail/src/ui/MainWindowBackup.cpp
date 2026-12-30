@@ -35,31 +35,6 @@ void MainWindow::endBusy() {
   }
 }
 
-void MainWindow::onBackupNow() {
-  if (!beginBusy()) {
-    return;
-  }
-  m_settings = mergedSettings(m_drawer->collect());
-  m_settings.save(apppaths::settingsPath());
-  m_ai.setConfig(m_settings);
-  BackupService svc(m_db, m_settings, apppaths::dataDir());
-  const BackupReport rep = svc.runBackupNow();
-  if (rep.ok) {
-    m_drawer->setBackupStatus(
-        true, QStringLiteral("백업 완료: 메일 %1통 내보냄 · 신규 첨부 %2 · "
-                             "재사용 %3 · 스냅샷 저장")
-                  .arg(rep.exportedMails)
-                  .arg(rep.exportedAttachments)
-                  .arg(rep.reusedAttachments));
-  } else {
-    m_drawer->setBackupStatus(false, rep.summary());
-  }
-  refreshSidebar();
-  reloadList();
-  refreshBanner();
-  enqueueUnclassified();
-  endBusy();
-}
 
 void MainWindow::onInstallSchedule() {
   if (!beginBusy()) {

@@ -73,6 +73,35 @@ void readAttachments(IDispatch* item, const QString& tmpDir, RawMail* mail) {
 
 }  // namespace
 
+// Items.Sort("[ReceivedTime]", True): newest first so scans can stop early.
+bool sortReceivedDesc(IDispatch* items) {
+  if (!items) {
+    return false;
+  }
+  VARIANT args[2];
+  VariantInit(&args[0]);
+  VariantInit(&args[1]);
+  args[0].vt = VT_BOOL;
+  args[0].boolVal = VARIANT_TRUE;
+  args[1].vt = VT_BSTR;
+  args[1].bstrVal = SysAllocString(L"[ReceivedTime]");
+  DISPID id = 0;
+  OLECHAR* name = const_cast<OLECHAR*>(L"Sort");
+  bool ok = false;
+  if (SUCCEEDED(items->GetIDsOfNames(IID_NULL, &name, 1, LOCALE_USER_DEFAULT,
+                                     &id))) {
+    DISPPARAMS dp = {args, nullptr, 2, 0};
+    VARIANT res;
+    VariantInit(&res);
+    ok = SUCCEEDED(items->Invoke(id, IID_NULL, LOCALE_USER_DEFAULT,
+                                 DISPATCH_METHOD, &dp, &res, nullptr,
+                                 nullptr));
+    VariantClear(&res);
+  }
+  SysFreeString(args[1].bstrVal);
+  return ok;
+}
+
 QVector<RawMail> readOutlookItem(IDispatch* item, const QString& folder,
                                  const QString& prefix, qint64 sinceMs) {
   QVector<RawMail> out;

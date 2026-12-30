@@ -1,0 +1,94 @@
+#include <QDateTime>
+#include <QMetaObject>
+#include <QThread>
+
+#include "core/AppPaths.h"
+#include "core/AppSettings.h"
+#include "core/MailImporter.h"
+#include "core/MailSource.h"
+#include "core/MailSourceFactory.h"
+#include "ui/MainWindow.h"
+
+namespace {
+
+void importFetched(MailDatabase& db, AttachmentStore& store,
+                   const QVector<RawMail>& mails) {
+  MailImporter imp(db, store);
+  const qint64 now = QDateTime::currentMSecsSinceEpoch();
+  db.begin();
+  for (const RawMail& r : mails) {
+    imp.importMail(r, now);
+  }
+  db.commit();
+}
+
+}  // namespace
+
+// App start: .eml folders import synchronously (local disk, fast), while
+// Classic Outlook COM syncs in a background thread so the window stays live.
+void MainWindow::initialImport() {
+  const QString kind = m_settings.sourceKind.trimmed().toLower();
+  if (isOutlookComKind(kind)) {
+    syncFromOutlookAsync(m_settings);
+    return;
+  }
+  if (kind != QStringLiteral("eml")) {
+    return;
+  }
+  if (m_settings.emlFolder.trimmed().isEmpty()) {
+    return;
+  }
+  const FolderPolicy policy = folderPolicyFromSettings(m_settings);
+  std::unique_ptr<IMailSource> src = createMailSource(m_settings);
+  const qint64 since =
+      m_db.meta(QStringLiteral("last_backup_at")).toLongLong();
+  const FetchResult fr = src->fetchSince(since, policy);
+  if (fr.ok() && !fr.mails.isEmpty()) {
+    importFetched(m_db, *m_store, fr.mails);
+  }
+}
+
+void MainWindow::syncFromOutlookAsync(const AppSettings& s) {
+  if (!isOutlookComKind(s.sourceKind) || m_outlookSyncing || m_busy) {
+    return;
+  }
+  m_outlookSyncing = true;
+  const FolderPolicy policy = folderPolicyFromSettings(s);
+  const qint64 backupAt =
+      m_db.meta(QStringLiteral("last_backup_at")).toLongLong();
+  const qint64 syncAt =
+      m_db.meta(QStringLiteral("outlook_last_sync_at")).toLongLong();
+  const qint64 since = qMax(backupAt, syncAt);
+  QThread* th = QThread::create([this, s, policy, since]() {
+    std::unique_ptr<IMailSource> src = createMailSource(s);
+    src->setProgress([this](const QString& msg) {
+      QMetaObject::invokeMethod(
+          this, [this, msg]() { onSyncProgress(msg); }, Qt::QueuedConnection);
+    });
+    const FetchResult fr = src->fetchSince(since, policy);
+    QMetaObject::invokeMethod(
+        this, [this, fr]() { onOutlookFetchDone(fr); }, Qt::QueuedConnection);
+  });
+  m_outlookThread = th;
+  connect(th, &QThread::finished, this, [this, th]() {
+    if (m_outlookThread == th) {
+      m_outlookThread = nullptr;
+    }
+    th->deleteLater();
+  });
+  th->start();
+}
+
+void MainWindow::onOutlookFetchDone(const FetchResult& fr) {
+  m_outlookSyncing = false;
+  if (fr.ok() && !fr.mails.isEmpty()) {
+    importFetched(m_db, *m_store, fr.mails);
+    m_db.setMeta(QStringLiteral("outlook_last_sync_at"),
+                 QString::number(QDateTime::currentMSecsSinceEpoch()));
+    refreshSidebar();
+    reloadList();
+    enqueueUnclassified();
+    return;
+  }
+  reloadList();
+}

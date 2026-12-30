@@ -119,7 +119,8 @@ void MainWindow::buildUi() {
     return b;
   };
   m_modeDateBtn = makeSeg(QStringLiteral("날짜별"));
-  m_modeAiBtn = makeSeg(QStringLiteral("AI 추천순"));
+  m_modeSenderBtn = makeSeg(QStringLiteral("보낸사람별"));
+  m_modeAiBtn = makeSeg(QStringLiteral("AI 추천별"));
   modeRow->addStretch(1);
   m_countLabel = new QLabel(QStringLiteral("0통"), m_listPane);
   m_countLabel->setObjectName(QStringLiteral("countLabel"));

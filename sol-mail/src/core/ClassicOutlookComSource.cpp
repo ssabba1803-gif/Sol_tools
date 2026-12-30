@@ -13,7 +13,7 @@ bool ClassicOutlookComSource::testConnection(QString* err) {
 FetchResult ClassicOutlookComSource::fetchSince(qint64 sinceMs,
                                                 const FolderPolicy& policy) {
   FetchResult res;
-  res.mails = outlookcom::fetch(sinceMs, policy, &res.error);
+  res.mails = outlookcom::fetch(sinceMs, policy, &res.error, m_progress);
   return res;
 }
 

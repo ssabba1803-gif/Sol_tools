@@ -107,30 +107,6 @@ void MainWindow::onToChip(bool on) {
   reloadList();
 }
 
-void MainWindow::initialImport() {
-  if (m_settings.sourceKind != QStringLiteral("eml")) {
-    return;
-  }
-  if (m_settings.emlFolder.trimmed().isEmpty()) {
-    return;
-  }
-  const FolderPolicy policy = folderPolicyFromSettings(m_settings);
-  std::unique_ptr<IMailSource> src = createMailSource(m_settings);
-  const qint64 since =
-      m_db.meta(QStringLiteral("last_backup_at")).toLongLong();
-  const FetchResult fr = src->fetchSince(since, policy);
-  if (!fr.ok() || fr.mails.isEmpty()) {
-    return;
-  }
-  MailImporter imp(m_db, *m_store);
-  const qint64 now = QDateTime::currentMSecsSinceEpoch();
-  m_db.begin();
-  for (const RawMail& r : fr.mails) {
-    imp.importMail(r, now);
-  }
-  m_db.commit();
-}
-
 void MainWindow::enqueueUnclassified() {
   if (m_settings.baseUrl.trimmed().isEmpty()) {
     return;

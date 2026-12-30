@@ -109,4 +109,16 @@ struct CleanupCandidate {
   qint64 createdAt = 0;
 };
 
-enum class ListMode : int { ByDate = 0, ByPriority = 1 };
+enum class ListMode : int { ByDate = 0, ByPriority = 1, BySender = 2 };
+
+inline ListMode listModeFromKey(const QString& key) {
+  if (key == QStringLiteral("date")) { return ListMode::ByDate; }
+  if (key == QStringLiteral("sender")) { return ListMode::BySender; }
+  return ListMode::ByPriority;
+}
+
+inline QString listModeKey(ListMode mode) {
+  if (mode == ListMode::ByDate) { return QStringLiteral("date"); }
+  if (mode == ListMode::BySender) { return QStringLiteral("sender"); }
+  return QStringLiteral("ai");
+}

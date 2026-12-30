@@ -1,5 +1,6 @@
 #include <QApplication>
 #include <QFile>
+#include <QPushButton>
 #include <QTemporaryDir>
 #include <QTreeWidget>
 
@@ -47,6 +48,17 @@ int main(int argc, char** argv) {
     w.selectSidebarKey(QStringLiteral("all"));
     pump(60);
     CHECK(lv->selectableCount() == 3);
+
+    // Three header toggles: 날짜별 | 보낸사람별 | AI 추천별.
+    const auto segs =
+        w.findChildren<QPushButton*>(QStringLiteral("segmentBtn"));
+    CHECK(segs.size() == 3);
+    w.setListMode(ListMode::BySender);
+    pump(60);
+    CHECK(w.listMode() == ListMode::BySender);
+    CHECK(lv->sectionTitles().size() == 3);
+    CHECK(lv->sectionTitles().first().contains(QStringLiteral("발신자")));
+    CHECK(lv->sectionTitles().first().contains(QStringLiteral("1통")));
 
     // List mode toggle + QSettings persistence.
     w.setListMode(ListMode::ByDate);

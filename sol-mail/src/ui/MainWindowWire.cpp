@@ -28,6 +28,8 @@ void MainWindow::wireSignals() {
   });
   connect(m_modeDateBtn, &QPushButton::clicked, this,
           [this]() { setListMode(ListMode::ByDate); });
+  connect(m_modeSenderBtn, &QPushButton::clicked, this,
+          [this]() { setListMode(ListMode::BySender); });
   connect(m_modeAiBtn, &QPushButton::clicked, this,
           [this]() { setListMode(ListMode::ByPriority); });
   connect(m_cleanupBanner, &QPushButton::clicked, this,

@@ -19,9 +19,10 @@ bool test(QString* err) {
 }
 
 QVector<RawMail> fetch(qint64 sinceMs, const FolderPolicy& policy,
-                       QString* err) {
+                       QString* err, ProgressCallback progress) {
   Q_UNUSED(sinceMs);
   Q_UNUSED(policy);
+  Q_UNUSED(progress);
   test(err);
   return {};
 }

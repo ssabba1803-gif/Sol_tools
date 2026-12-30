@@ -45,6 +45,7 @@ BackupReport BackupService::runBackupNow(qint64 nowMs) {
   }
   const FolderPolicy policy = folderPolicyFromSettings(m_settings);
   std::unique_ptr<IMailSource> source = createMailSource(m_settings);
+  source->setProgress(m_progress);
   const qint64 last = m_db.meta(QStringLiteral("last_backup_at")).toLongLong();
   const qint64 since = last > 0 ? last : 0;
   FetchResult fetched = source->fetchSince(since, policy);
@@ -54,7 +55,15 @@ BackupReport BackupService::runBackupNow(qint64 nowMs) {
   }
   rep.fetched = int(fetched.mails.size());
   MailImporter importer(m_db, m_store);
+  int imported = 0;
   for (const RawMail& raw : fetched.mails) {
+    ++imported;
+    if (m_progress && (imported % 25 == 0 ||
+                       imported == fetched.mails.size())) {
+      m_progress(QStringLiteral("백업 중… %1 / %2통")
+                     .arg(imported)
+                     .arg(fetched.mails.size()));
+    }
     const ImportStats st = importer.importMail(raw, now);
     if (st.duplicate) {
       ++rep.duplicates;
@@ -66,7 +75,14 @@ BackupReport BackupService::runBackupNow(qint64 nowMs) {
   }
   const QVector<MailRow> pending = m_db.pendingBackupMails(2000);
   QVector<qint64> ids;
+  int exported = 0;
   for (const MailRow& r : pending) {
+    ++exported;
+    if (m_progress && (exported % 25 == 0 || exported == pending.size())) {
+      m_progress(QStringLiteral("내보내는 중… %1 / %2통")
+                     .arg(exported)
+                     .arg(pending.size()));
+    }
     const MailDetail d = m_db.getMail(r.id);
     if (!exportOne(d, backupDir, &rep)) {
       return rep;
@@ -79,6 +95,9 @@ BackupReport BackupService::runBackupNow(qint64 nowMs) {
     m_db.commit();
   } else {
     m_db.setMeta(QStringLiteral("last_backup_at"), QString::number(now));
+  }
+  if (m_progress) {
+    m_progress(QStringLiteral("스냅샷 저장 중…"));
   }
   const QString dbDir = QDir(backupDir).filePath(QStringLiteral("db"));
   if (!QDir().mkpath(dbDir)) {

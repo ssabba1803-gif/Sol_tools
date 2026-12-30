@@ -4,7 +4,11 @@
 #include <QStringList>
 #include <QVector>
 
+#include <functional>
+
 #include "core/MailTypes.h"
+
+using ProgressCallback = std::function<void(const QString&)>;
 
 // Which mail folders are synced (INBOX + Sent default, plus user folders).
 struct FolderPolicy {
@@ -27,6 +31,7 @@ class IMailSource {
   virtual bool testConnection(QString* err) = 0;
   virtual FetchResult fetchSince(qint64 sinceMs,
                                  const FolderPolicy& policy) = 0;
+  virtual void setProgress(ProgressCallback cb) { Q_UNUSED(cb); }
   virtual bool openInOutlook(const MailRow& row, QString* err);
   virtual void cancel() {}
 };
