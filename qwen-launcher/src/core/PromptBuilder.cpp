@@ -2,6 +2,8 @@
 
 #include <QJsonArray>
 
+#include "core/ImagePayload.h"
+
 namespace api {
 
 QString presetName(int preset) {
@@ -82,7 +84,8 @@ QJsonObject buildBodyWithSystem(const AppSettings& s, const QString& system,
   for (const ChatMessage& m : messages) {
     QJsonObject o;
     o.insert(QStringLiteral("role"), m.role);
-    o.insert(QStringLiteral("content"), m.text);
+    o.insert(QStringLiteral("content"),
+             imagex::userContent(m.text, m.images));
     msgs.append(o);
   }
   QJsonObject body;

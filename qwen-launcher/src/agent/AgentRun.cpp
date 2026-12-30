@@ -26,11 +26,11 @@ QString AgentRun::systemPrompt() const {
 
 void AgentRun::start(const AppSettings& settings,
                      const QVector<ChatMessage>& prior,
-                     const QString& userText) {
+                     const QString& userText, const QStringList& images) {
   m_settings = settings;
   m_prior = api::sliceHistory(prior, settings.maxHistoryTurns);
   m_work.clear();
-  m_work.append({QStringLiteral("user"), userText});
+  m_work.append({QStringLiteral("user"), userText, images});
   m_step = 0;
   m_pendingId = -1;
   m_stepText.clear();

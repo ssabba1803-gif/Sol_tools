@@ -18,7 +18,8 @@ class AgentRun : public QObject {
   AgentRun(ChatClient* client, AgentTools* tools, QObject* parent = nullptr);
 
   void start(const AppSettings& settings, const QVector<ChatMessage>& prior,
-             const QString& userText);
+             const QString& userText,
+             const QStringList& images = QStringList());
   void approve();
   void reject();
   void cancel();

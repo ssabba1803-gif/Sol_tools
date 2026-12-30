@@ -38,8 +38,8 @@ void ChatSession::setBusy(bool busy) {
 }
 
 void ChatSession::send(const QString& display, const QString& content,
-                       const QStringList& chips) {
-  Item it{m_nextId++, display, content, chips};
+                       const QStringList& chips, const QStringList& images) {
+  Item it{m_nextId++, display, content, chips, images};
   const bool queued = m_streaming || !m_queue.isEmpty();
   m_queue.append(it);
   emit userAdded(it.id, display, chips, queued);
@@ -60,7 +60,7 @@ void ChatSession::pump() {
     m_convo = m_store->create();
   }
   const QVector<ChatMessage> prior = m_convo.messages;
-  m_convo.messages.append({QStringLiteral("user"), it.content});
+  m_convo.messages.append({QStringLiteral("user"), it.content, it.images});
   if (m_convo.title.isEmpty()) {
     m_convo.title = makeTitle(it.display);
   }
@@ -75,7 +75,7 @@ void ChatSession::pump() {
                     QStringLiteral("설정이 없습니다."));
     return;
   }
-  m_agent->start(*m_settings, prior, it.content);
+  m_agent->start(*m_settings, prior, it.content, it.images);
 }
 
 void ChatSession::stop() {

@@ -17,6 +17,7 @@ class ChatSession;
 class ChatStore;
 class ChatView;
 class InputBar;
+class QFileInfo; class QImage;
 class RunProcess;
 class SettingsDrawer;
 class TitleBar;
@@ -49,6 +50,10 @@ class MainWindow : public QMainWindow {
   void setDoneBadge(bool on);
   bool hasDoneBadge() const { return m_badgeOn; }
   void attachPath(const QString& path);
+  void attachPlainFile(const QFileInfo& fi);
+  void attachExcerptFile(const QFileInfo& fi);
+  void addImagePending(const QImage& img, const QString& name);
+  void wireImagePaste();
   void attachLogFile(const QString& path);
   void handleSendText(const QString& text);
   void refreshConversations();

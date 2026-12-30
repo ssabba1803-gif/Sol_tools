@@ -29,7 +29,8 @@ class ChatSession : public QObject {
   void shutdown();
   bool loadConversation(const QString& id);
   void send(const QString& display, const QString& content,
-            const QStringList& chips);
+            const QStringList& chips,
+            const QStringList& images = QStringList());
   void stop();
   void approveTool() { m_agent->approve(); }
   void rejectTool() { m_agent->reject(); }
@@ -75,6 +76,7 @@ class ChatSession : public QObject {
     QString display;
     QString content;
     QStringList chips;
+    QStringList images;
   };
   void pump();
   void setBusy(bool busy);

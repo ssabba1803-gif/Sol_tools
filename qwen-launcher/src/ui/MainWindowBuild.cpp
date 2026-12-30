@@ -86,6 +86,7 @@ void MainWindow::wireSignals() {
           &MainWindow::onFilesDropped);
   connect(m_input, &InputBar::attachmentRemoved, this,
           &MainWindow::onAttachmentRemoved);
+  wireImagePaste();
   connect(m_chat, &ChatView::runRequested, this,
           &MainWindow::onRunRequested);
   connect(m_chat, &ChatView::stopRequested, this, &MainWindow::onStop);

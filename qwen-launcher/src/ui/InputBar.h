@@ -1,6 +1,9 @@
 #pragma once
 
 #include <QFrame>
+#include <QIcon>
+#include <QImage>
+#include <QList>
 #include <QStringList>
 
 class QHBoxLayout;
@@ -14,8 +17,10 @@ class InputBar : public QFrame {
   explicit InputBar(QWidget* parent = nullptr);
 
   void setBusy(bool busy);
-  void setAttachmentLabels(const QStringList& labels);
+  void setAttachmentLabels(const QStringList& labels,
+                           const QList<QIcon>& icons = {});
   void clear();
+  bool tryPasteImage();
   QString text() const;
   void focusInput();
 
@@ -25,6 +30,7 @@ class InputBar : public QFrame {
   void attachClicked();
   void filesDropped(const QStringList& paths);
   void attachmentRemoved(int index);
+  void imagePasted(const QImage& img);
 
  private slots:
   void onSendClicked();
@@ -39,4 +45,5 @@ class InputBar : public QFrame {
   QWidget* m_chipRow = nullptr;
   QHBoxLayout* m_chipLay = nullptr;
   bool m_busy = false;
+  bool m_hasAttach = false;
 };

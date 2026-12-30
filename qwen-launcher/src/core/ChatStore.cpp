@@ -39,6 +39,9 @@ bool ChatStore::save(const Conversation& c) const {
     QJsonObject o;
     o.insert(QStringLiteral("role"), m.role);
     o.insert(QStringLiteral("text"), m.text);
+    if (!m.images.isEmpty()) {
+      o.insert(QStringLiteral("images"), QJsonArray::fromStringList(m.images));
+    }
     msgs.append(o);
   }
   QJsonObject root = storeutil::summaryJson(c.id, c.title, c.updated);
@@ -76,6 +79,10 @@ Conversation ChatStore::load(const QString& id) const {
     ChatMessage m;
     m.role = o.value(QStringLiteral("role")).toString();
     m.text = o.value(QStringLiteral("text")).toString();
+    const QJsonArray imgs = o.value(QStringLiteral("images")).toArray();
+    for (const QJsonValue& iv : imgs) {
+      m.images.append(iv.toString());
+    }
     c.messages.append(m);
   }
   return c;

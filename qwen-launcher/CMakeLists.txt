@@ -74,6 +74,8 @@ add_library(qwen_core STATIC
   "src/core/WindowFrameGeom.h" "src/core/WindowFrameGeom.cpp"
   "src/core/NetDiagnostics.h" "src/core/NetDiagnostics.cpp"
   "src/core/NetHints.cpp"
+  "src/core/SmartExcerpt.h" "src/core/SmartExcerpt.cpp"
+  "src/core/ImagePayload.h" "src/core/ImagePayload.cpp"
 )
 target_include_directories(qwen_core PUBLIC src)
 target_link_libraries(qwen_core PUBLIC Qt6::Core Qt6::Network Qt6::Concurrent)
@@ -81,6 +83,7 @@ qwen_warnings(qwen_core)
 
 add_library(qwen_ui STATIC
   "src/ui/Theme.h" "src/ui/Theme.cpp" "src/ui/ThemeExtra.cpp"
+  "src/ui/ImagePayloadUi.h" "src/ui/ImagePayloadUi.cpp"
   "src/ui/AppIcon.h" "src/ui/AppIcon.cpp"
   "src/ui/ToggleSwitch.h" "src/ui/ToggleSwitch.cpp"
   "src/ui/TitleBar.h" "src/ui/TitleBar.cpp"
@@ -99,7 +102,7 @@ add_library(qwen_ui STATIC
   "src/ui/ChatView.h" "src/ui/ChatView.cpp" "src/ui/ChatViewCards.cpp"
   "src/ui/ChatViewZoom.cpp" "src/ui/ChatViewTool.cpp"
   "src/ui/InputEdit.h"
-  "src/ui/InputBar.h" "src/ui/InputBar.cpp"
+  "src/ui/InputBar.h" "src/ui/InputBar.cpp" "src/ui/InputBarPaste.cpp"
   "src/ui/SettingsDrawer.h" "src/ui/SettingsDrawer.cpp"
   "src/ui/SettingsDrawerLoad.cpp" "src/ui/SettingsDrawerModel.cpp"
   "src/ui/SettingsDrawerPrompt.cpp" "src/ui/SettingsDrawerExtra.cpp"
@@ -110,6 +113,7 @@ add_library(qwen_ui STATIC
   "src/ui/MainWindowBuild.cpp"
   "src/ui/MainWindowSend.cpp"
   "src/ui/MainWindowAttach.cpp"
+  "src/ui/MainWindowAttachFile.cpp"
   "src/ui/MainWindowRun.cpp"
   "src/ui/MainWindowSession.cpp"
   "src/ui/MainWindowSettings.cpp"

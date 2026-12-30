@@ -17,9 +17,17 @@ class InputEdit : public QPlainTextEdit {
   }
   std::function<void()> onSubmit;
   std::function<void(const QStringList&)> onDrop;
+  // Returns true when the clipboard image was taken as an attachment.
+  std::function<bool()> onPaste;
 
  protected:
   void keyPressEvent(QKeyEvent* e) override {
+    const bool paste = e->key() == Qt::Key_V &&
+                       (e->modifiers() & Qt::ControlModifier);
+    if (paste && onPaste && onPaste()) {
+      e->accept();
+      return;
+    }
     const bool enter = e->key() == Qt::Key_Return ||
                        e->key() == Qt::Key_Enter;
     if (!enter || (e->modifiers() & Qt::ShiftModifier)) {

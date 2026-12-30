@@ -1,6 +1,5 @@
 #include "ui/MainWindow.h"
 
-#include <QFile>
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QFutureWatcher>
@@ -9,22 +8,7 @@
 #include "core/ContextBuilder.h"
 #include "core/FolderLogScanner.h"
 #include "core/LogExtractor.h"
-#include "core/TextDecode.h"
 #include "ui/ChatView.h"
-
-namespace {
-
-QString humanSize(qint64 bytes) {
-  if (bytes < 1024) {
-    return QStringLiteral("%1 B").arg(bytes);
-  }
-  if (bytes < 1024 * 1024) {
-    return QStringLiteral("%1 KB").arg(bytes / 1024.0, 0, 'f', 1);
-  }
-  return QStringLiteral("%1 MB").arg(bytes / (1024.0 * 1024.0), 0, 'f', 1);
-}
-
-}  // namespace
 
 void MainWindow::onAttach() {
   const QStringList files = QFileDialog::getOpenFileNames(
@@ -85,21 +69,7 @@ void MainWindow::attachPath(const QString& path) {
     attachLogFile(path);
     return;
   }
-  if (fi.size() > 2 * 1024 * 1024) {
-    m_chat->addNotice(QStringLiteral(
-        "파일이 너무 큽니다(2MB 초과) — 로그면 .log 확장자로 드롭하세요: %1")
-                          .arg(fi.fileName()));
-    return;
-  }
-  QFile f(path);
-  if (!f.open(QIODevice::ReadOnly)) {
-    m_chat->addNotice(QStringLiteral("파일을 읽을 수 없습니다: %1").arg(path));
-    return;
-  }
-  const QString text = textx::decodeBytes(f.read(8000));
-  addPending(
-      QStringLiteral("📄 %1 (%2)").arg(fi.fileName(), humanSize(fi.size())),
-      text);
+  attachPlainFile(fi);
 }
 
 void MainWindow::scanAndAttachFolder(const QString& path) {

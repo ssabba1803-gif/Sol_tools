@@ -6,17 +6,21 @@
 
 #include "core/ContextBuilder.h"
 #include "core/FolderLogScanner.h"
+#include "core/ImagePayload.h"
 #include "core/PathDetector.h"
 #include "session/ChatSession.h"
 #include "ui/ChatView.h"
+#include "ui/ImagePayloadUi.h"
 #include "ui/InputBar.h"
 
 void MainWindow::syncAttachmentLabels() {
   QStringList labels;
+  QList<QIcon> icons;
   for (const PendingContext& p : m_pending) {
     labels.append(p.label);
+    icons.append(imagex::chipIcon(p.text));
   }
-  m_input->setAttachmentLabels(labels);
+  m_input->setAttachmentLabels(labels, icons);
 }
 
 void MainWindow::addPending(const QString& label, const QString& text) {
@@ -77,7 +81,13 @@ void MainWindow::finishSend(const QString& t,
                             const QStringList& chips,
                             const QStringList& detected) {
   QVector<ContextBlock> cb;
+  QStringList images;
   for (const PendingContext& b : blocks) {
+    QString url;
+    if (imagex::isImagePending(b.text, &url)) {
+      images.append(url);
+      continue;
+    }
     cb.append({b.label, b.text});
   }
   if (cmd::isMakeRequest(t)) {
@@ -85,12 +95,12 @@ void MainWindow::finishSend(const QString& t,
     return;
   }
   const QString content = contextx::compose(t, cb, 18000);
-  m_session->send(t, content, chips);
+  m_session->send(t, content, chips, images);
 }
 
 void MainWindow::onSend(const QString& text) {
   const QString t = text.trimmed();
-  if (t.isEmpty()) {
+  if (t.isEmpty() && m_pending.isEmpty()) {
     return;
   }
   m_input->clear();

@@ -30,6 +30,8 @@ qwen_add_test(qwen_client_post_tests test_client_post.cpp Check.h
   MockServer.h)
 qwen_add_test(qwen_netdiag_tests test_netdiag.cpp Check.h)
 qwen_add_test(qwen_frame_tests test_frame.cpp Check.h)
+qwen_add_test(qwen_attach_tests test_attach_excerpt.cpp Check.h)
+qwen_add_test(qwen_image_payload_tests test_image_payload.cpp Check.h)
 
 add_executable(qwen_chat_smoke smoke.cpp SmokeData.h SmokeShots.h)
 target_link_libraries(qwen_chat_smoke PRIVATE qwen_ui qwen_core)

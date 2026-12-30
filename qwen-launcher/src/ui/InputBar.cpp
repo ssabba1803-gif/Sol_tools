@@ -62,6 +62,7 @@ InputBar::InputBar(QWidget* parent) : QFrame(parent) {
 
   m_edit->onSubmit = [this]() { requestSend(); };
   m_edit->onDrop = [this](const QStringList& p) { emit filesDropped(p); };
+  m_edit->onPaste = [this]() { return tryPasteImage(); };
   connect(m_plus, &QToolButton::clicked, this, &InputBar::attachClicked);
   connect(m_send, &QToolButton::clicked, this, &InputBar::onSendClicked);
   connect(m_edit, &QPlainTextEdit::textChanged, this,
@@ -69,7 +70,8 @@ InputBar::InputBar(QWidget* parent) : QFrame(parent) {
 }
 
 void InputBar::onSendClicked() {
-  if (m_busy && m_edit->toPlainText().trimmed().isEmpty()) {
+  if (m_busy && m_edit->toPlainText().trimmed().isEmpty() &&
+      !m_hasAttach) {
     emit stopRequested();
     return;
   }
@@ -78,7 +80,7 @@ void InputBar::onSendClicked() {
 
 void InputBar::requestSend() {
   const QString t = m_edit->toPlainText().trimmed();
-  if (t.isEmpty()) {
+  if (t.isEmpty() && !m_hasAttach) {
     return;
   }
   emit sendRequested(t);
@@ -111,27 +113,6 @@ void InputBar::setBusy(bool busy) {
   }
   m_busy = busy;
   refreshButton();
-}
-
-void InputBar::setAttachmentLabels(const QStringList& labels) {
-  while (QLayoutItem* item = m_chipLay->takeAt(0)) {
-    if (QWidget* w = item->widget()) {
-      w->deleteLater();
-    }
-    delete item;
-  }
-  for (int i = 0; i < labels.size(); ++i) {
-    auto* btn = new QPushButton(
-        labels.at(i) + QStringLiteral("  ✕"), m_chipRow);
-    btn->setObjectName(QStringLiteral("userAttach"));
-    btn->setCursor(Qt::PointingHandCursor);
-    btn->setFocusPolicy(Qt::NoFocus);
-    connect(btn, &QPushButton::clicked, this,
-            [this, i]() { emit attachmentRemoved(i); });
-    m_chipLay->addWidget(btn);
-  }
-  m_chipLay->addStretch(1);
-  m_chipRow->setVisible(!labels.isEmpty());
 }
 
 void InputBar::clear() {
