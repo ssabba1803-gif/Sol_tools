@@ -5,7 +5,7 @@ namespace theme {
 QString appStyle() {
   return QStringLiteral(R"QSS(
 QWidget { color: #E4E4EE;
-  font-family: "Noto Sans CJK KR", "Malgun Gothic", "Segoe UI", sans-serif;
+  font-family: "Arial Narrow", "Pretendard", "Malgun Gothic", sans-serif;
   font-size: 13px; }
 #popupRoot { background: #16161D; border: 1px solid #2E2E40;
   border-radius: 16px; }

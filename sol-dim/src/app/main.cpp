@@ -1,6 +1,7 @@
 #include <QApplication>
 #include <QCryptographicHash>
 #include <QDir>
+#include <QFont>
 #include <QStringList>
 #include <QTextStream>
 
@@ -28,6 +29,11 @@ int main(int argc, char** argv) {
   QApplication::setApplicationVersion(QStringLiteral("1.0.0"));
   QApplication::setQuitOnLastWindowClosed(false);
   QApplication::setWindowIcon(iconfactory::appIcon());
+  QFont font = app.font();
+  font.setFamilies({QStringLiteral("Arial Narrow"),
+                    QStringLiteral("Pretendard"),
+                    QStringLiteral("Malgun Gothic")});
+  app.setFont(font);
   const QStringList args = QCoreApplication::arguments();
   if (args.contains(QStringLiteral("--version"))) {
     QTextStream(stdout) << "Sol Dim 1.0.0\n";

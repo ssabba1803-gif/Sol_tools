@@ -41,6 +41,11 @@ void Theme::apply(QApplication& app)
     pal.setColor(QPalette::Mid, color("#3A3A44"));
     pal.setColor(QPalette::Dark, color("#151518"));
     app.setPalette(pal);
+    QFont font = app.font();
+    font.setFamilies({QStringLiteral("Arial Narrow"),
+                      QStringLiteral("Pretendard"),
+                      QStringLiteral("Malgun Gothic")});
+    app.setFont(font);
     app.setStyleSheet(styleSheet());
     app.setWindowIcon(appIcon());
 }

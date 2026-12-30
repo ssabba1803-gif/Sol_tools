@@ -27,9 +27,8 @@ int main(int argc, char** argv) {
   app.setOrganizationName(QStringLiteral("SolMail"));
   app.setApplicationName(QStringLiteral("SolMail"));
   QFont font = app.font();
-  font.setFamilies({QStringLiteral("Pretendard"),
-                    QStringLiteral("Noto Sans KR"),
-                    QStringLiteral("Noto Sans CJK KR"),
+  font.setFamilies({QStringLiteral("Arial Narrow"),
+                    QStringLiteral("Pretendard"),
                     QStringLiteral("Malgun Gothic")});
   font.setPointSize(10);
   app.setFont(font);

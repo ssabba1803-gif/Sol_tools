@@ -5,7 +5,7 @@ namespace theme {
 QString appStyle() {
   return QStringLiteral(R"QSS(
 QWidget { background: #141418; color: #E4E4EE;
-  font-family: "Noto Sans CJK KR", "Malgun Gothic", "Segoe UI", sans-serif;
+  font-family: "Arial Narrow", "Pretendard", "Malgun Gothic", sans-serif;
   font-size: 13px; }
 QToolTip { background: #262632; color: #E4E4EE; border: 1px solid #3A3A4A;
   padding: 4px 6px; }

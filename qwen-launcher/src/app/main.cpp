@@ -124,9 +124,9 @@ int main(int argc, char** argv) {
   app.setApplicationName(QStringLiteral("QwenLauncher"));
   app.setApplicationVersion(QString::fromLatin1(kAppVersion));
   QFont font = app.font();
-  font.setFamilies({QStringLiteral("Noto Sans CJK KR"),
-                    QStringLiteral("Malgun Gothic"),
-                    QStringLiteral("Segoe UI")});
+  font.setFamilies({QStringLiteral("Arial Narrow"),
+                    QStringLiteral("Pretendard"),
+                    QStringLiteral("Malgun Gothic")});
   font.setPointSize(10);
   app.setFont(font);
   app.setStyleSheet(theme::appStyle());
