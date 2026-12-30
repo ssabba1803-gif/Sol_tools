@@ -41,6 +41,7 @@ int main(int argc, char** argv) {
   QVector<int> started;
   QVector<QPair<int, bool>> finished;
   QStringList errors;
+  QString partialDelta;
   QObject::connect(&session, &ChatSession::userAdded,
                    [&](int id, const QString&, const QStringList&, bool q) {
                      userIds.append(id);
@@ -54,6 +55,8 @@ int main(int argc, char** argv) {
                    });
   QObject::connect(&session, &ChatSession::assistantError,
                    [&](int, const QString& m) { errors.append(m); });
+  QObject::connect(&session, &ChatSession::assistantDelta,
+                   [&](int, const QString& t) { partialDelta += t; });
 
   // 1) Send, then queue a second message while the first is streaming.
   session.send(QStringLiteral("first message"),
@@ -100,13 +103,14 @@ int main(int argc, char** argv) {
 
   // 2) Abort mid-stream while another message is queued: the queued
   //    message must still be processed right after the abort.
+  partialDelta.clear();
   session.send(QStringLiteral("third slow"), QStringLiteral("third slow"),
                {});
   CHECK(waitUntil([&]() { return started.size() == 3; }));
   session.send(QStringLiteral("fourth queued"),
                QStringLiteral("fourth queued"), {});
   CHECK(session.queueSize() == 1);
-  pump(190);  // first partial delta of the slow reply arrived
+  CHECK(waitUntil([&]() { return !partialDelta.isEmpty(); }, 3000));
   session.stop();
   CHECK(waitUntil([&]() { return finished.size() >= 3; }, 3000));
   CHECK(finished.at(2).second == true);  // aborted

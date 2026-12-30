@@ -36,7 +36,11 @@ inline int countFiles(const QString& dir, const QString& filter = QString()) {
 
 inline QString exePath() {
 #ifdef Q_OS_WIN
-  return QString::fromLocal8Bit(SOL_BINARY_DIR) + "/sol-mail.exe";
+  const QString base = QString::fromLocal8Bit(SOL_BINARY_DIR);
+  if (QFile::exists(base + "/Release/sol-mail.exe")) {
+    return base + "/Release/sol-mail.exe";
+  }
+  return base + "/sol-mail.exe";
 #else
   return QString::fromLocal8Bit(SOL_BINARY_DIR) + "/sol-mail";
 #endif
