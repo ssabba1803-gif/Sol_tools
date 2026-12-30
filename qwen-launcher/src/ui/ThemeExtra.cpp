@@ -4,12 +4,18 @@ namespace theme {
 
 QString extraStyle() {
   return QStringLiteral(R"QSS(
-/* User bubble delivery status: ✓ wait / ✓✓ sent / ! failed(retry) */
+/* User bubble delivery status: wait / ! failed(retry) only (no ✓ receipts) */
 QPushButton#deliveryStatus { border: none; background: transparent;
   font-size: 11px; padding: 0 4px; }
 QPushButton#deliveryStatus[state="wait"] { color: #8A8A9A; }
 QPushButton#deliveryStatus[state="sent"] { color: #C4B5FD; }
 QPushButton#deliveryStatus[state="fail"] { color: #F87171; }
+
+/* Top-bar current working folder pill */
+QToolButton#workDirBtn { border: none; background: transparent;
+  color: #A5A5C0; font-size: 11px; padding: 3px 8px; }
+QToolButton#workDirBtn:hover { background: rgba(70, 70, 95, 180);
+  border-radius: 6px; }
 
 /* Small stop button inside a streaming answer bubble */
 QToolButton#bubbleStopBtn { border: 1px solid #5A2A2A; background: #2A1717;

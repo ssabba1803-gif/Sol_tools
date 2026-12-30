@@ -61,6 +61,10 @@ AppSettings AppSettings::load(const QString& file) {
   a.maxAutoSteps = clampInt(
       readValue<int>(s, "agent/maxSteps", a.maxAutoSteps), 1, 32);
   a.workDir = readValue<QString>(s, "agent/workDir", a.workDir).trimmed();
+  a.bypassProxy =
+      readValue<bool>(s, "net/bypassProxy", a.bypassProxy);
+  a.allowSelfSigned =
+      readValue<bool>(s, "net/allowSelfSigned", a.allowSelfSigned);
   if (a.modelId.isEmpty()) {
     a.modelId = QStringLiteral("qwen3-coder-30b-instruct");
   }
@@ -86,6 +90,8 @@ void AppSettings::save(const QString& file) const {
   s.setValue("agent/autoMode", autoMode);
   s.setValue("agent/maxSteps", clampInt(maxAutoSteps, 1, 32));
   s.setValue("agent/workDir", workDir.trimmed());
+  s.setValue("net/bypassProxy", bypassProxy);
+  s.setValue("net/allowSelfSigned", allowSelfSigned);
   s.sync();
 #ifdef Q_OS_UNIX
   // The INI can hold the API key: keep it owner-only (0600).

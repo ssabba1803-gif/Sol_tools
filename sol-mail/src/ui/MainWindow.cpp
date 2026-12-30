@@ -22,6 +22,7 @@
 #include "ui/MailTextBrowser.h"
 #include "ui/SettingsDrawer.h"
 #include "ui/Theme.h"
+#include "ui/WindowFrameNative.h"
 
 MainWindow::MainWindow(const QString& dataDirOverride, QWidget* parent)
     : QMainWindow(parent) {
@@ -47,6 +48,9 @@ MainWindow::MainWindow(const QString& dataDirOverride, QWidget* parent)
                                                  : ListMode::ByDate;
   m_aiQueue = std::make_unique<AiQueue>(&m_db, &m_ai);
   buildUi();
+  // Windows: native caption drag on the top bar, work-area maximize and
+  // DPI-scaled 8-direction resize; controls stay HTCLIENT.
+  new WindowFrameNative(this, { QStringLiteral("topBar") });
   wireSignals();
   loadSettingsIntoDrawer();
   applySidebarOpen();

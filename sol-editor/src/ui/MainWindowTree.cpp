@@ -6,6 +6,7 @@
 #include <QTreeWidgetItem>
 
 #include "FileTree.h"
+#include "core/ShellReveal.h"
 #include "editor/ToolboxMenu.h"
 
 void MainWindow::onTreeContextMenu(const QPoint& pos)
@@ -22,6 +23,13 @@ void MainWindow::onTreeContextMenu(const QPoint& pos)
     QAction* openAct = menu.addAction(QStringLiteral("열기"));
     connect(openAct, &QAction::triggered, this,
             [this, path] { onTreeFileActivated(path); });
+    QAction* revealAct = menu.addAction(QStringLiteral("탐색기에서 열기"));
+    connect(revealAct, &QAction::triggered, this, [this, path] {
+        if (!revealInFileManager(path)) {
+            showToast(QStringLiteral("폴더를 열 수 없어요: %1").arg(path));
+        }
+    });
+    menu.addSeparator();
     if (!QFileInfo(path).isDir()) {
         const bool isBase = m_compareBase == path;
         QAction* baseAct = menu.addAction(isBase

@@ -1,0 +1,89 @@
+#include "core/WindowFrameGeom.h"
+
+namespace winframe {
+
+namespace {
+
+int maxInt(int a, int b) { return a > b ? a : b; }
+
+int minInt(int a, int b) { return a < b ? a : b; }
+
+}  // namespace
+
+MaxInfo maxInfoFor(const Rect& monitor, const Rect& work) {
+    MaxInfo m;
+    m.x = work.x - monitor.x;
+    m.y = work.y - monitor.y;
+    m.w = work.w;
+    m.h = work.h;
+    return m;
+}
+
+Rect clampToWork(const Rect& proposed, const Rect& work) {
+    Rect r;
+    const int left = maxInt(proposed.x, work.x);
+    const int top = maxInt(proposed.y, work.y);
+    const int rightP = proposed.x + proposed.w;
+    const int bottomP = proposed.y + proposed.h;
+    const int rightW = work.x + work.w;
+    const int bottomW = work.y + work.h;
+    int right = minInt(rightP, rightW);
+    int bottom = minInt(bottomP, bottomW);
+    if (right < left) {
+        right = left;
+    }
+    if (bottom < top) {
+        bottom = top;
+    }
+    r.x = left;
+    r.y = top;
+    r.w = right - left;
+    r.h = bottom - top;
+    return r;
+}
+
+int resizeBorder(int dpi) {
+    const int d = dpi > 0 ? dpi : 96;
+    const int px = (8 * d + 48) / 96;
+    return px < 4 ? 4 : px;
+}
+
+Hit frameHitTest(int x, int y, int w, int h, int border, bool maximized) {
+    if (maximized || border <= 0) {
+        return Hit::Client;
+    }
+    if (x < 0 || y < 0 || x >= w || y >= h) {
+        return Hit::Client;
+    }
+    const bool left = x < border;
+    const bool right = x >= w - border;
+    const bool top = y < border;
+    const bool bottom = y >= h - border;
+    if (left && top) {
+        return Hit::TopLeft;
+    }
+    if (right && top) {
+        return Hit::TopRight;
+    }
+    if (left && bottom) {
+        return Hit::BottomLeft;
+    }
+    if (right && bottom) {
+        return Hit::BottomRight;
+    }
+    if (left) {
+        return Hit::Left;
+    }
+    if (right) {
+        return Hit::Right;
+    }
+    if (top) {
+        return Hit::Top;
+    }
+    if (bottom) {
+        return Hit::Bottom;
+    }
+    return Hit::Client;
+}
+
+}  // namespace winframe

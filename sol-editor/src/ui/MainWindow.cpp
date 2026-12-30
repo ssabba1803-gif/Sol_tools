@@ -12,6 +12,7 @@
 #include "FileTree.h"
 #include "SessionRestore.h"
 #include "TitleBar.h"
+#include "WindowFrameNative.h"
 #include "WindowResizer.h"
 #include "core/Settings.h"
 #include "editor/CodeView.h"
@@ -27,6 +28,8 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent)
     connect(m_loader, &FileLoadService::loaded, this, &MainWindow::onLoaded);
     buildUi();
     new WindowResizer(this);
+    new WindowFrameNative(this, { QStringLiteral("titleBar"),
+                                  QStringLiteral("windowDragStrip") });
     const QByteArray geom = Settings::geometry();
     if (geom.isEmpty()) {
         resize(1240, 780);

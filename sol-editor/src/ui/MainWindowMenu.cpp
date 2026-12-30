@@ -1,10 +1,12 @@
 #include <QAction>
+#include <QCoreApplication>
 #include <QMenu>
 #include <QMessageBox>
 #include <QToolButton>
 
 #include "MainWindow.h"
 #include "TitleBar.h"
+#include "core/ContextMenuReg.h"
 #include "core/Shortcuts.h"
 #include "editor/ToolboxMenu.h"
 
@@ -39,6 +41,28 @@ void MainWindow::showMainMenu()
     addToolboxMenuItems(&menu, QString(), this,
                         [this](const QString& msg) { showToast(msg); });
     menu.addSeparator();
+#ifdef Q_OS_WIN
+    const bool regged = contextMenuRegistered();
+    QAction* shellAct = menu.addAction(
+        regged ? QStringLiteral("Windows 탐색기 우클릭 등록 해제")
+               : QStringLiteral("Windows 탐색기 우클릭 등록"));
+    connect(shellAct, &QAction::triggered, this, [this] {
+        const bool enable = !contextMenuRegistered();
+        const QString exe = QCoreApplication::applicationFilePath();
+        const QString icon = QCoreApplication::applicationDirPath()
+            + QStringLiteral("/icons/sol_editor.ico");
+        QString err;
+        if (setContextMenuRegistered(enable, exe, icon, &err)) {
+            showToast(enable ? QStringLiteral("탐색기 우클릭 등록됨")
+                             : QStringLiteral("탐색기 우클릭 해제됨"));
+            return;
+        }
+        showToast(QStringLiteral("우클릭 메뉴 실패: %1").arg(err));
+    });
+#endif
+    if (menu.actions().size() > 0) {
+        menu.addSeparator();
+    }
     QAction* help = menu.addAction(QStringLiteral("도움말"));
     connect(help, &QAction::triggered, this, [this] {
         QMessageBox::information(

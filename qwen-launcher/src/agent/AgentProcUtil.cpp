@@ -83,6 +83,7 @@ void attachChild(QProcess& proc, qintptr* jobHandle) {
 
 void killTree(QProcess& proc, qintptr jobHandle, bool force) {
 #ifdef Q_OS_UNIX
+  Q_UNUSED(jobHandle);
   const qint64 pid = proc.processId();
   const int sig = force ? SIGKILL : SIGTERM;
   if (pid > 0 && ::kill(-pid_t(pid), sig) == 0) return;

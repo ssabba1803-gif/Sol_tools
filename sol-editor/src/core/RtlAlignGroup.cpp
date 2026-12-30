@@ -1,5 +1,9 @@
 #include "RtlAlignParse.h"
 
+#include "RtlAlignInternal.h"
+
+void alignInstance(QVector<RtlLine>& lines, int from, int to);
+
 namespace {
 QString padded(const QString& s, int width)
 {
@@ -43,13 +47,12 @@ QString prefixFor(const RtlLine& l, int indentW)
 
 void alignPort(QVector<RtlLine>& lines, int from, int to)
 {
-    const int indW = maxIndent(lines, from, to);
     const int kwW = maxLen(lines, from, to, 0);
     const int typeW = maxLen(lines, from, to, 1);
     const int rangeW = maxLen(lines, from, to, 2);
     for (int i = from; i < to; ++i) {
         RtlLine& l = lines[i];
-        QString out = prefixFor(l, indW) + padded(fieldAt(l, 0), kwW);
+        QString out = rtlFixedIndent() + padded(fieldAt(l, 0), kwW);
         if (typeW > 0) {
             out += QStringLiteral(" ") + padded(fieldAt(l, 1), typeW);
         }
@@ -111,6 +114,7 @@ void alignRun(QVector<RtlLine>& lines, int from, int to)
     case RtlKind::Decl: alignDecl(lines, from, to); break;
     case RtlKind::Connect: alignConnect(lines, from, to); break;
     case RtlKind::Assign: alignAssign(lines, from, to); break;
+    case RtlKind::Instance: alignInstance(lines, from, to); break;
     case RtlKind::Other: break;
     }
 }
@@ -131,6 +135,9 @@ void alignRtlGroups(QVector<RtlLine>& lines)
             ++j;
         }
         if (j - i >= 2) {
+            alignRun(lines, i, j);
+        } else if (lines.at(i).kind == RtlKind::Port
+                   || lines.at(i).kind == RtlKind::Instance) {
             alignRun(lines, i, j);
         }
         i = j;

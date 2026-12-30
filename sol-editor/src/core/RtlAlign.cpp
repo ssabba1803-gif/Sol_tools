@@ -10,7 +10,7 @@ void alignRtlComments(QVector<RtlLine>& lines);
 
 QString alignRtlText(const QString& text)
 {
-    const QStringList raw = text.split(QLatin1Char('\n'));
+    const QStringList raw = expandRtlTabs(text).split(QLatin1Char('\n'));
     QVector<RtlLine> lines;
     lines.reserve(raw.size());
     bool inBlock = false;

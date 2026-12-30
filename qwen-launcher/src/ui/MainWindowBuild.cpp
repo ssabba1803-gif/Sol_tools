@@ -15,6 +15,8 @@
 #include "ui/InputBar.h"
 #include "ui/SettingsDrawer.h"
 #include "ui/TitleBar.h"
+#include "ui/WindowFrameNative.h"
+#include "ui/WorkDirLabel.h"
 
 void MainWindow::buildUi() {
   setWindowFlags(Qt::FramelessWindowHint | Qt::Window);
@@ -50,6 +52,9 @@ void MainWindow::buildUi() {
   m_title = new TitleBar(central);
   m_title->setGeometry(0, 0, central->width(), 50);
   m_title->raise();
+  // Windows: native caption drag on the title row, work-area maximize, and
+  // DPI-scaled 8-direction resize; buttons/work-dir pill stay HTCLIENT.
+  new WindowFrameNative(this, { QStringLiteral("TitleBar") });
 }
 
 void MainWindow::wireSignals() {
@@ -66,6 +71,13 @@ void MainWindow::wireSignals() {
     showMaximized();
   });
   connect(m_title, &TitleBar::closeClicked, this, &MainWindow::close);
+  connect(m_title, &TitleBar::workDirChangeRequested, this,
+          [this](const QString& dir) {
+            m_settings.workDir = dir;
+            m_settings.save(m_settingsFile);
+            m_title->setWorkDir(dir);
+            m_drawer->setWorkDir(dir);
+          });
 
   connect(m_input, &InputBar::sendRequested, this, &MainWindow::onSend);
   connect(m_input, &InputBar::stopRequested, this, &MainWindow::onStop);

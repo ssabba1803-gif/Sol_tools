@@ -16,6 +16,8 @@ void SettingsDrawer::load(const AppSettings& s) {
   m_apiKey->setText(s.apiKey);
   m_modelId->setText(s.modelId);
   m_thinking->setChecked(s.thinking);
+  m_bypassProxy->setChecked(s.bypassProxy);
+  m_allowSelfSigned->setChecked(s.allowSelfSigned);
   m_maxTokens->setValue(s.maxTokens);
   m_temperature->setValue(s.temperature);
   m_quiet->setChecked(s.quietNotify);
@@ -40,6 +42,8 @@ AppSettings SettingsDrawer::collect() const {
   s.apiKey = m_apiKey->text();
   s.modelId = m_modelId->text().trimmed();
   s.thinking = m_thinking->isChecked();
+  s.bypassProxy = m_bypassProxy->isChecked();
+  s.allowSelfSigned = m_allowSelfSigned->isChecked();
   s.maxTokens = m_maxTokens->value();
   s.temperature = m_temperature->value();
   s.quietNotify = m_quiet->isChecked();
@@ -54,6 +58,10 @@ AppSettings SettingsDrawer::collect() const {
   s.customPrompt =
       (m_preset == 3) ? m_prompt->toPlainText().trimmed() : QString();
   return s;
+}
+
+void SettingsDrawer::setWorkDir(const QString& dir) {
+  m_workDir->setText(dir);
 }
 
 void SettingsDrawer::setConversations(

@@ -84,6 +84,7 @@ add_library(sol_core STATIC
   "src/core/SchedulePolicy.h" "src/core/SchedulePolicy.cpp"
   "src/core/SearchQuery.h" "src/core/SearchQuery.cpp"
   "src/core/Sha256.h" "src/core/Sha256.cpp"
+  "src/core/WindowFrameGeom.h" "src/core/WindowFrameGeom.cpp"
   "src/core/TextUtil.h" "src/core/TextUtil.cpp"
   "src/core/UrlPolicy.h" "src/core/UrlPolicy.cpp"
 )
@@ -132,11 +133,17 @@ add_library(sol_ui STATIC
   "src/ui/SettingsDrawerData.cpp" "src/ui/SettingsDrawerLlm.cpp"
   "src/ui/Theme.h" "src/ui/Theme.cpp"
   "src/ui/ThemeDrawer.cpp" "src/ui/ThemeMail.cpp"
+  "src/ui/WindowFrameNative.h" "src/ui/WindowFrameNative.cpp"
+  "src/ui/WindowFrameWin32.cpp" "src/ui/WindowFrameHit.cpp"
+  "src/ui/WindowFrameWinUtil.h"
   "src/ui/ToggleSwitch.h" "src/ui/ToggleSwitch.cpp"
   resources/sol_mail.qrc
 )
 target_include_directories(sol_ui PUBLIC src)
 target_link_libraries(sol_ui PUBLIC sol_core Qt6::Widgets Qt6::Gui)
+if(WIN32)
+  target_link_libraries(sol_ui PRIVATE dwmapi user32)
+endif()
 sol_warnings(sol_ui)
 
 qt_add_executable(sol-mail src/app/main.cpp src/app/CliRunner.h

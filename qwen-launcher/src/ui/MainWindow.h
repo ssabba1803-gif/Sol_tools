@@ -72,7 +72,8 @@ class MainWindow : public QMainWindow {
   void onFilesDropped(const QStringList& paths);
   void onAttachmentRemoved(int index);
   void onSaveSettings(const AppSettings& s);
-  void onTestRequested(const QString& baseUrl, const QString& key);
+  void onTestRequested(const QString& baseUrl, const QString& key,
+                       const QString& modelId);
   void onFetchModelsRequested(const QString& baseUrl, const QString& key);
   void onModelsFetched(const QStringList& ids);
   void onModelsError(const QString& msg);

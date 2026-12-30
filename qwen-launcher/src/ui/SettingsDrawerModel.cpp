@@ -68,6 +68,22 @@ QWidget* SettingsDrawer::buildModelSection() {
   thinkRow->addWidget(m_thinking);
   v->addLayout(thinkRow);
 
+  auto* proxyRow = new QHBoxLayout();
+  proxyRow->addWidget(makeLabel(
+      QStringLiteral("프록시 우회 (사내 직접 연결 · HTTP_PROXY 무시)")));
+  proxyRow->addStretch(1);
+  m_bypassProxy = new ToggleSwitch(w);
+  proxyRow->addWidget(m_bypassProxy);
+  v->addLayout(proxyRow);
+
+  auto* sslRow = new QHBoxLayout();
+  sslRow->addWidget(makeLabel(
+      QStringLiteral("자체서명 SSL 허용 (사내망 · 기본 끄기 권장)")));
+  sslRow->addStretch(1);
+  m_allowSelfSigned = new ToggleSwitch(w);
+  sslRow->addWidget(m_allowSelfSigned);
+  v->addLayout(sslRow);
+
   auto* nums = new QHBoxLayout();
   auto* left = new QVBoxLayout();
   left->addWidget(makeLabel(QStringLiteral("Max Tokens")));

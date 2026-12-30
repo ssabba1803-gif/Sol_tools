@@ -47,9 +47,11 @@ void ChatClient::streamChat(const QString& baseUrl, const QString& apiKey,
   m_parser->reset();
   ++m_requests;
   const QByteArray payload = QJsonDocument(body).toJson(QJsonDocument::Compact);
+  applyNetworkOptions(url);
   QNetworkRequest req = makeRequest(url, apiKey);
   req.setTransferTimeout(m_streamTimeoutMs);
   m_reply = m_nam.post(req, payload);
+  wireSslIgnore(m_reply);
   m_watchdog->start(m_streamTimeoutMs + 1000);
   connect(m_reply, &QNetworkReply::readyRead, this,
           &ChatClient::onStreamReadyRead);

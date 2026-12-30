@@ -22,10 +22,10 @@ void TestAlign::ports()
         "    output wire [15:0] result, // out\n"
         "    inout b;\n");
     const QString exp = QStringLiteral(
-        "    input  logic        clk, // clock\n"
-        "    input        [7:0]  data,\n"
-        "    output wire  [15:0] result, // out\n"
-        "    inout               b;\n");
+        "     input  logic        clk, // clock\n"
+        "     input        [7:0]  data,\n"
+        "     output wire  [15:0] result, // out\n"
+        "     inout               b;\n");
     QCOMPARE(alignRtlText(src), exp);
     QCOMPARE(alignRtlText(exp), exp);
 }

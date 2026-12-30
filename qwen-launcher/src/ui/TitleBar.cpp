@@ -6,6 +6,8 @@
 #include <QStyle>
 #include <QToolButton>
 
+#include "ui/WorkDirLabel.h"
+
 namespace {
 
 QToolButton* makeButton(const QString& text, const QString& name,
@@ -50,6 +52,11 @@ TitleBar::TitleBar(QWidget* parent) : QFrame(parent) {
   leftLay->addWidget(m_gear);
   lay->addWidget(leftPill);
 
+  m_workDir = new WorkDirButton(this);
+  lay->addWidget(m_workDir);
+  connect(m_workDir, &WorkDirButton::workDirChangeRequested, this,
+          &TitleBar::workDirChangeRequested);
+
   m_status = new QLabel(this);
   m_status->setObjectName(QStringLiteral("statusBadge"));
   m_status->setVisible(false);
@@ -83,6 +90,10 @@ TitleBar::TitleBar(QWidget* parent) : QFrame(parent) {
   connect(minBtn, &QToolButton::clicked, this, &TitleBar::minimizeClicked);
   connect(maxBtn, &QToolButton::clicked, this, &TitleBar::maximizeClicked);
   connect(closeBtn, &QToolButton::clicked, this, &TitleBar::closeClicked);
+}
+
+void TitleBar::setWorkDir(const QString& path) {
+  m_workDir->setWorkDir(path);
 }
 
 void TitleBar::setConnectionState(int state) {

@@ -103,18 +103,6 @@ void EditorWidget::wheelEvent(QWheelEvent* event)
     event->accept();
 }
 
-void EditorWidget::mouseDoubleClickEvent(QMouseEvent* event)
-{
-    hideHover();
-    const QTextCursor at = cursorForPosition(event->position().toPoint());
-    const QString token =
-        TokenIndex::tokenAt(at.block().text(), at.positionInBlock());
-    QPlainTextEdit::mouseDoubleClickEvent(event);
-    if (!token.isEmpty()) {
-        setTokenHighlight(token);
-    }
-}
-
 void EditorWidget::contextMenuEvent(QContextMenuEvent* event)
 {
     hideHover();

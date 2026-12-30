@@ -5,6 +5,7 @@
 
 class QLabel;
 class QToolButton;
+class WorkDirButton;
 
 // Floating overlay header (no full-width bar). Top-left pill: + / ⚙
 // (+ small offline badge only when not connected). Top-right pill:
@@ -17,6 +18,8 @@ class TitleBar : public QFrame {
   explicit TitleBar(QWidget* parent = nullptr);
   void setConnectionState(int state);
   void setModel(const QString& modelId);
+  void setWorkDir(const QString& path);
+  WorkDirButton* workDirButton() const { return m_workDir; }
 
  signals:
   void newChatClicked();
@@ -24,6 +27,7 @@ class TitleBar : public QFrame {
   void minimizeClicked();
   void maximizeClicked();
   void closeClicked();
+  void workDirChangeRequested(const QString& dir);
 
  protected:
   void mousePressEvent(QMouseEvent* e) override;
@@ -34,6 +38,7 @@ class TitleBar : public QFrame {
   QLabel* m_status = nullptr;
   QLabel* m_hint = nullptr;
   QToolButton* m_gear = nullptr;
+  WorkDirButton* m_workDir = nullptr;
   QPoint m_dragOffset;
   QString m_modelId;
   int m_connState = Offline;

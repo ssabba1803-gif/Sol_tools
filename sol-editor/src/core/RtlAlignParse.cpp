@@ -103,7 +103,10 @@ RtlLine parseRtlLine(const QString& line, bool* inBlock)
     if (first == QLatin1String("assign")) {
         out.safe = rtlParseAssign(body, &out.fields);
         out.kind = RtlKind::Assign;
+        return out;
     }
+    out.safe = rtlParseInstance(body, &out.fields);
+    out.kind = out.safe ? RtlKind::Instance : RtlKind::Other;
     return out;
 }
 

@@ -20,6 +20,8 @@ struct AppSettings {
   bool autoMode = false;       // false = confirm first, true = auto run
   int maxAutoSteps = 8;        // Auto mode tool-step cap (1..32)
   QString workDir;             // agent workspace root (read/edit limit)
+  bool bypassProxy = true;     // direct intranet connection (no system proxy)
+  bool allowSelfSigned = false;  // accept intranet self-signed TLS certs
 
   static AppSettings load(const QString& file);
   void save(const QString& file) const;

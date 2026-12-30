@@ -50,8 +50,8 @@ int ChatView::addUserMessage(const QString& text, const QStringList& chips,
       makeUserBubble(text, chips, queued, m_canvas);
   if (parts.status) {
     applyStatusState(parts.status, queued ? "wait" : "sent",
-                     queued ? QStringLiteral("✓  대기 중")
-                            : QStringLiteral("✓✓"));
+                     queued ? QStringLiteral("대기 중") : QString());
+    parts.status->setVisible(queued);
     m_chips.insert(id, parts.status);
     connect(parts.status, &QPushButton::clicked, this,
             [this, id]() { emit retryRequested(id); });
@@ -64,7 +64,8 @@ int ChatView::addUserMessage(const QString& text, const QStringList& chips,
 void ChatView::clearQueuedChip(int id) {
   QPushButton* s = m_chips.value(id);
   if (s) {
-    applyStatusState(s, "sent", QStringLiteral("✓✓"));
+    applyStatusState(s, "sent", QString());
+    s->setVisible(false);
   }
 }
 
@@ -73,6 +74,7 @@ void ChatView::setUserFailed(int id) {
   if (s) {
     applyStatusState(s, "fail",
                      QStringLiteral("!  전송 실패 · 다시 시도"));
+    s->setVisible(true);
   }
 }
 

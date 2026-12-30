@@ -19,7 +19,9 @@ class ChatClient : public QObject {
   void streamChat(const QString& baseUrl, const QString& apiKey,
                   const QJsonObject& body);
   void fetchModels(const QString& baseUrl, const QString& apiKey);
-  void testConnection(const QString& baseUrl, const QString& apiKey);
+  void testConnection(const QString& baseUrl, const QString& apiKey,
+                      const QString& modelId = QString());
+  void setNetworkOptions(bool bypassProxy, bool allowSelfSigned);
   void abort();
   bool isStreaming() const { return m_reply != nullptr; }
   int requestCount() const { return m_requests; }
@@ -43,6 +45,20 @@ class ChatClient : public QObject {
  private:
   QNetworkRequest makeRequest(const QString& url, const QString& key) const;
   void startAux(const QString& url, const QString& key, int kind);
+  void startPostProbe();
+  void beginAux(const QNetworkRequest& req, bool post,
+                const QByteArray& body, int kind);
+  void finishTestConnection(bool ok, int status, int ms, const QString& url,
+                            QNetworkReply::NetworkError err,
+                            const QString& errStr);
+  void finishPostProbe(bool ok, int status, int ms, const QString& url,
+                       QNetworkReply::NetworkError err,
+                       const QString& errStr, const QByteArray& body);
+  void finishFetchModels(bool ok, int status, const QString& url,
+                         QNetworkReply::NetworkError err,
+                         const QString& errStr, const QByteArray& body);
+  void applyNetworkOptions(const QString& url);
+  void wireSslIgnore(QNetworkReply* reply);
   void appendTail(const QByteArray& data);
   void finishEarly(bool aborted);
   void noteLength();
@@ -56,9 +72,16 @@ class ChatClient : public QObject {
   int m_requests = 0;
   int m_streamTimeoutMs = 75000;  // no-token watchdog (75s)
   int m_auxTimeoutMs = 8000;      // GET /models connect cap
-  int m_auxKind = 0;  // 1 = models, 2 = connection test
+  int m_auxKind = 0;  // 1 = models, 2 = connection test, 3 = POST probe
   bool m_aborted = false;
   bool m_timedOut = false;
   bool m_lengthNoted = false;
+  bool m_bypassProxy = true;
+  bool m_allowSelfSigned = false;
+  bool m_auxTriedPost = false;
+  QString m_auxUrl;
+  QString m_auxBaseUrl;
+  QString m_auxKey;
+  QString m_auxModel;
   QByteArray m_rawTail;  // last raw bytes, for server error bodies
 };

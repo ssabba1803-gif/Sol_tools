@@ -4,6 +4,18 @@
 
 #include "core/RtlAlign.h"
 
+namespace {
+int mappedCursorPos(int relLine, int relCol, int firstLine,
+                    const QTextDocument* doc, int fallback)
+{
+    const QTextBlock blk = doc->findBlockByNumber(firstLine + relLine);
+    if (!blk.isValid()) {
+        return fallback;
+    }
+    return blk.position() + qMin(relCol, int(blk.text().size()));
+}
+}  // namespace
+
 bool EditorWidget::alignRtl()
 {
     if (m_binary || blockCount() <= 0) {
@@ -40,9 +52,15 @@ bool EditorWidget::alignRtl()
     if (aligned == original) {
         return false;
     }
-    clearMultiCursor();
     const int start = first.position();
     const int end = last.position() + last.text().size();
+    const int relLine = cur.blockNumber() - firstLine;
+    const int relCol = cur.positionInBlock();
+    const bool hadSel = cur.hasSelection();
+    const int selFrom = qMax(0, cur.selectionStart() - start);
+    const int selTo = qMax(0, cur.selectionEnd() - start);
+    const int newLen = int(aligned.size());
+    clearMultiCursor();
     QTextCursor edit(document());
     edit.beginEditBlock();
     edit.setPosition(start);
@@ -50,9 +68,17 @@ bool EditorWidget::alignRtl()
     edit.insertText(aligned);
     edit.endEditBlock();
     const int maxPos = qMax(0, document()->characterCount() - 1);
-    const int endPos = qMin(maxPos, start + aligned.size());
+    const int endPos = qMin(maxPos, start + newLen);
     QTextCursor after(document());
-    after.setPosition(endPos);
+    if (hadSel) {
+        after.setPosition(start + qBound(0, selFrom, newLen));
+        after.setPosition(start + qBound(0, selTo, newLen),
+                          QTextCursor::KeepAnchor);
+    } else {
+        const int keep = mappedCursorPos(relLine, relCol, firstLine,
+                                         document(), endPos);
+        after.setPosition(qMin(maxPos, keep));
+    }
     setTextCursor(after);
     refreshDecorations();
     return true;

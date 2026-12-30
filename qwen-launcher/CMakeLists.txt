@@ -52,7 +52,8 @@ add_library(qwen_core STATIC
   "src/core/NotifyPolicy.h" "src/core/NotifyPolicy.cpp"
   "src/core/ContextBuilder.h" "src/core/ContextBuilder.cpp"
   "src/net/ChatClient.h" "src/net/ChatClient.cpp"
-  "src/net/ChatClientAux.cpp" "src/net/ChatClientStream.cpp"
+  "src/net/ChatClientAux.cpp" "src/net/ChatClientAuxResult.cpp"
+  "src/net/ChatClientAuxModels.cpp" "src/net/ChatClientStream.cpp"
   "src/run/RunProcess.h" "src/run/RunProcess.cpp"
   "src/agent/AgentTypes.h"
   "src/agent/ToolUtil.h"
@@ -70,6 +71,9 @@ add_library(qwen_core STATIC
   "src/agent/AgentRun.h" "src/agent/AgentRun.cpp" "src/agent/AgentRunTool.cpp"
   "src/session/ChatSession.h" "src/session/ChatSession.cpp"
   "src/session/ChatSessionAgent.cpp"
+  "src/core/WindowFrameGeom.h" "src/core/WindowFrameGeom.cpp"
+  "src/core/NetDiagnostics.h" "src/core/NetDiagnostics.cpp"
+  "src/core/NetHints.cpp"
 )
 target_include_directories(qwen_core PUBLIC src)
 target_link_libraries(qwen_core PUBLIC Qt6::Core Qt6::Network Qt6::Concurrent)
@@ -80,6 +84,10 @@ add_library(qwen_ui STATIC
   "src/ui/AppIcon.h" "src/ui/AppIcon.cpp"
   "src/ui/ToggleSwitch.h" "src/ui/ToggleSwitch.cpp"
   "src/ui/TitleBar.h" "src/ui/TitleBar.cpp"
+  "src/ui/WindowFrameNative.h" "src/ui/WindowFrameNative.cpp"
+  "src/ui/WindowFrameWin32.cpp" "src/ui/WindowFrameHit.cpp"
+  "src/ui/WindowFrameWinUtil.h"
+  "src/ui/WorkDirLabel.h" "src/ui/WorkDirLabel.cpp"
   "src/ui/TypingIndicator.h" "src/ui/TypingIndicator.cpp"
   "src/ui/CodeBlock.h" "src/ui/CodeBlock.cpp"
   "src/ui/AssistantBubble.h" "src/ui/AssistantBubble.cpp"
@@ -111,6 +119,9 @@ add_library(qwen_ui STATIC
 )
 target_include_directories(qwen_ui PUBLIC src)
 target_link_libraries(qwen_ui PUBLIC qwen_core Qt6::Widgets Qt6::Gui Qt6::Concurrent)
+if(WIN32)
+  target_link_libraries(qwen_ui PRIVATE dwmapi user32)
+endif()
 qwen_warnings(qwen_ui)
 
 qt_add_executable(qwen-launcher

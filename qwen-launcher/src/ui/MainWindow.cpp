@@ -55,6 +55,9 @@ MainWindow::MainWindow(const QString& dataDirOverride, QWidget* parent)
 void MainWindow::applySettings(const AppSettings& s) {
   m_settings = s;
   m_title->setModel(m_settings.modelId);
+  m_title->setWorkDir(m_settings.workDir);
+  m_client->setNetworkOptions(m_settings.bypassProxy,
+                              m_settings.allowSelfSigned);
   updateConnState();
 }
 

@@ -3,8 +3,11 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QNetworkProxy>
+#include <QSslError>
 #include <QTimer>
 
+#include "core/NetDiagnostics.h"
 #include "core/SseParser.h"
 #include "core/UrlBuilder.h"
 
@@ -27,7 +30,34 @@ ChatClient::~ChatClient() {
   m_parser = nullptr;
 }
 
-void ChatClient::startAux(const QString& url, const QString& key, int kind) {
+void ChatClient::setNetworkOptions(bool bypassProxy, bool allowSelfSigned) {
+  m_bypassProxy = bypassProxy;
+  m_allowSelfSigned = allowSelfSigned;
+}
+
+void ChatClient::applyNetworkOptions(const QString& url) {
+  const bool direct = m_bypassProxy || netdiag::isDirectHostUrl(url);
+  m_nam.setProxy(direct ? QNetworkProxy(QNetworkProxy::NoProxy)
+                        : QNetworkProxy(QNetworkProxy::DefaultProxy));
+}
+
+void ChatClient::wireSslIgnore(QNetworkReply* reply) {
+  if (!m_allowSelfSigned || !reply) {
+    return;
+  }
+  connect(reply, &QNetworkReply::sslErrors, this,
+          [this](const QList<QSslError>&) {
+            if (m_aux) {
+              m_aux->ignoreSslErrors();
+            }
+            if (m_reply) {
+              m_reply->ignoreSslErrors();
+            }
+          });
+}
+
+void ChatClient::beginAux(const QNetworkRequest& req, bool post,
+                          const QByteArray& body, int kind) {
   if (m_aux) {
     m_aux->disconnect(this);
     m_aux->abort();
@@ -37,11 +67,25 @@ void ChatClient::startAux(const QString& url, const QString& key, int kind) {
   m_auxKind = kind;
   m_auxTimer.start();
   ++m_requests;
-  QNetworkRequest req = makeRequest(url, key);
-  req.setTransferTimeout(m_auxTimeoutMs);  // GET /models: fail fast
-  m_aux = m_nam.get(req);
+  applyNetworkOptions(req.url().toString());
+  QNetworkRequest r = req;
+  r.setTransferTimeout(m_auxTimeoutMs);
+  m_aux = post ? m_nam.post(r, body) : m_nam.get(r);
   connect(m_aux, &QNetworkReply::finished, this,
           &ChatClient::onAuxFinished);
+  wireSslIgnore(m_aux);
+}
+
+void ChatClient::startAux(const QString& url, const QString& key, int kind) {
+  m_auxUrl = url;
+  beginAux(makeRequest(url, key), false, QByteArray(), kind);
+}
+
+void ChatClient::startPostProbe() {
+  m_auxTriedPost = true;
+  m_auxUrl = api::chatUrl(m_auxBaseUrl);
+  const QByteArray body = netdiag::postProbeBody(m_auxModel);
+  beginAux(makeRequest(m_auxUrl, m_auxKey), true, body, 3);
 }
 
 void ChatClient::fetchModels(const QString& baseUrl, const QString& apiKey) {
@@ -52,11 +96,15 @@ void ChatClient::fetchModels(const QString& baseUrl, const QString& apiKey) {
     });
     return;
   }
+  m_auxTriedPost = false;
+  m_auxBaseUrl = baseUrl;
+  m_auxKey = apiKey;
   startAux(url, apiKey, 1);
 }
 
 void ChatClient::testConnection(const QString& baseUrl,
-                                const QString& apiKey) {
+                                const QString& apiKey,
+                                const QString& modelId) {
   const QString url = api::modelsUrl(baseUrl);
   if (url.isEmpty()) {
     QTimer::singleShot(0, this, [this]() {
@@ -65,54 +113,9 @@ void ChatClient::testConnection(const QString& baseUrl,
     });
     return;
   }
+  m_auxTriedPost = false;
+  m_auxBaseUrl = baseUrl;
+  m_auxKey = apiKey;
+  m_auxModel = modelId.trimmed();
   startAux(url, apiKey, 2);
-}
-
-void ChatClient::onAuxFinished() {
-  QNetworkReply* r = m_aux;
-  if (!r) {
-    return;
-  }
-  m_aux = nullptr;
-  const int ms = int(m_auxTimer.elapsed());
-  const int status = r->attribute(
-                         QNetworkRequest::HttpStatusCodeAttribute)
-                         .toInt();
-  const bool netOk = r->error() == QNetworkReply::NoError;
-  const QString errStr = r->errorString();
-  const QByteArray data = r->readAll();
-  const int kind = m_auxKind;
-  r->deleteLater();
-  const bool ok = netOk && status >= 200 && status < 300;
-  if (kind == 2) {
-    const QString msg =
-        ok ? QStringLiteral("%1 OK (응답 %2ms)").arg(status).arg(ms)
-           : (status >= 400 ? QStringLiteral("HTTP %1 · %2")
-                                  .arg(status)
-                                  .arg(errStr)
-                            : errStr);
-    emit testFinished(ok, ms, msg);
-    return;
-  }
-  if (!ok) {
-    emit modelsError(status >= 400
-                         ? QStringLiteral("HTTP %1 · %2").arg(status).arg(
-                               errStr)
-                         : errStr);
-    return;
-  }
-  const QJsonDocument doc = QJsonDocument::fromJson(data);
-  const QJsonArray arr = doc.object().value("data").toArray();
-  QStringList ids;
-  for (const QJsonValue& v : arr) {
-    const QString id = v.toObject().value("id").toString();
-    if (!id.isEmpty()) {
-      ids.append(id);
-    }
-  }
-  if (ids.isEmpty()) {
-    emit modelsError(QStringLiteral("모델 목록 응답을 해석할 수 없습니다."));
-    return;
-  }
-  emit modelsFetched(ids);
 }

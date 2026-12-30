@@ -24,9 +24,12 @@ void MainWindow::onSaveSettings(const AppSettings& s) {
 }
 
 void MainWindow::onTestRequested(const QString& baseUrl,
-                                 const QString& key) {
+                                 const QString& key,
+                                 const QString& modelId) {
   m_drawer->setTestStatus(true, QStringLiteral("테스트 중…"));
-  m_client->testConnection(baseUrl, key);
+  m_client->setNetworkOptions(m_settings.bypassProxy,
+                              m_settings.allowSelfSigned);
+  m_client->testConnection(baseUrl, key, modelId);
 }
 
 void MainWindow::onTestFinished(bool ok, int, const QString& msg) {

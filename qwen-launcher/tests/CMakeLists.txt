@@ -26,6 +26,10 @@ qwen_add_test(qwen_p1_tests test_p1.cpp Check.h MockServer.h
   P1GuardCases.h P1ToolsCases.h P1ClientCases.h P1SessionCases.h
   P1ShutdownCases.h P1StabilityCases.h P1StabilityTools.h
   P1StabilityClient.h)
+qwen_add_test(qwen_client_post_tests test_client_post.cpp Check.h
+  MockServer.h)
+qwen_add_test(qwen_netdiag_tests test_netdiag.cpp Check.h)
+qwen_add_test(qwen_frame_tests test_frame.cpp Check.h)
 
 add_executable(qwen_chat_smoke smoke.cpp SmokeData.h SmokeShots.h)
 target_link_libraries(qwen_chat_smoke PRIVATE qwen_ui qwen_core)

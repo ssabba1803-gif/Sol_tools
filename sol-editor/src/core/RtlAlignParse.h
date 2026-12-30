@@ -3,7 +3,7 @@
 #include <QString>
 #include <QStringList>
 
-enum class RtlKind { Other, Port, Decl, Connect, Assign };
+enum class RtlKind { Other, Port, Decl, Connect, Assign, Instance };
 
 struct RtlLine {
     QString original;

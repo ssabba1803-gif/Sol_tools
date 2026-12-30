@@ -66,6 +66,7 @@ add_library(rtl_core STATIC
   "src/core/RtlAlignParse.h" "src/core/RtlAlignParse.cpp"
   "src/core/RtlAlignFields.cpp" "src/core/RtlAlignFields2.cpp"
   "src/core/RtlAlignGroup.cpp" "src/core/RtlAlignComment.cpp"
+  "src/core/RtlAlignInstance.cpp" "src/core/RtlAlignTabs.cpp"
   "src/core/SearchService.h" "src/core/SearchService.cpp"
   "src/core/SearchTypes.h"
   "src/core/SearchUtil.h" "src/core/SearchUtil.cpp"
@@ -86,6 +87,10 @@ add_library(rtl_core STATIC
   "src/core/VerilogDeclParamParse.h" "src/core/VerilogDeclParams.cpp"
   "src/core/VerilogDeclPortParse.h" "src/core/VerilogDeclPortParse.cpp"
   "src/core/VerilogDeclScan.cpp"
+  "src/core/WindowFrameGeom.h" "src/core/WindowFrameGeom.cpp"
+  "src/core/ContextMenuReg.h" "src/core/ContextMenuReg.cpp"
+  "src/core/ShellReveal.h" "src/core/ShellReveal.cpp"
+  "src/core/WhitespaceSelect.h" "src/core/WhitespaceSelect.cpp"
 )
 target_include_directories(rtl_core PUBLIC src)
 target_link_libraries(rtl_core PUBLIC Qt6::Core Qt6::Gui Qt6::Widgets
@@ -123,6 +128,7 @@ add_library(rtl_editor STATIC
   "src/editor/EditorWidgetPaint.cpp"
   "src/editor/EditorWidgetSelections.cpp"
   "src/editor/EditorWidgetInput.cpp"
+  "src/editor/EditorWidgetDoubleClick.cpp"
   "src/editor/EditorWidgetEdit.cpp"
   "src/editor/EditorWidgetState.cpp"
   "src/editor/EditorWidgetBoxes.cpp"
@@ -161,6 +167,9 @@ add_library(rtl_ui STATIC
   "src/ui/WindowDragStrip.h" "src/ui/WindowDragStrip.cpp"
   "src/ui/TabBar.h" "src/ui/TabBar.cpp"
   "src/ui/WindowResizer.h" "src/ui/WindowResizer.cpp"
+  "src/ui/WindowFrameNative.h" "src/ui/WindowFrameNative.cpp"
+  "src/ui/WindowFrameWin32.cpp" "src/ui/WindowFrameHit.cpp"
+  "src/ui/WindowFrameWinUtil.h"
   "src/ui/ShortcutsPanel.h" "src/ui/ShortcutsPanel.cpp"
   "src/ui/ShortcutsPanelApi.cpp" "src/ui/ShortcutsPanelCapture.cpp"
   "src/ui/GlobalSearchPanel.h" "src/ui/GlobalSearchPanel.cpp"
@@ -196,6 +205,9 @@ add_library(rtl_ui STATIC
 target_include_directories(rtl_ui PUBLIC src)
 target_link_libraries(rtl_ui PUBLIC rtl_editor rtl_core rtl_highlight
   Qt6::Widgets)
+if(WIN32)
+  target_link_libraries(rtl_ui PRIVATE dwmapi user32)
+endif()
 rtl_warnings(rtl_ui)
 
 qt_add_executable(rtl-editor src/app/main.cpp)

@@ -31,11 +31,13 @@ class SettingsDrawer : public QFrame {
   void setConversations(const QVector<ConversationSummary>& items,
                         const QString& currentId);
   void resetDeleteAllConfirm();
+  void setWorkDir(const QString& dir);
 
  signals:
   void saveRequested(const AppSettings& s);
   void fetchModelsRequested(const QString& baseUrl, const QString& apiKey);
-  void testRequested(const QString& baseUrl, const QString& apiKey);
+  void testRequested(const QString& baseUrl, const QString& apiKey,
+                     const QString& modelId);
   void conversationOpenRequested(const QString& id);
   void conversationDeleteRequested(const QString& id);
   void deleteAllRequested();
@@ -66,6 +68,8 @@ class SettingsDrawer : public QFrame {
   QComboBox* m_models = nullptr;
   QLabel* m_modelsMsg = nullptr;
   ToggleSwitch* m_thinking = nullptr;
+  ToggleSwitch* m_bypassProxy = nullptr;
+  ToggleSwitch* m_allowSelfSigned = nullptr;
   QSpinBox* m_maxTokens = nullptr;
   QDoubleSpinBox* m_temperature = nullptr;
   QLabel* m_testMsg = nullptr;

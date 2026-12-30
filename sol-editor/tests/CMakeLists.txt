@@ -57,6 +57,11 @@ rtl_add_test(rtl_v12_quickopen_tests test_v12_quickopen.cpp)
 rtl_add_test(rtl_v12_hover_ui_tests test_v12_hover_ui.cpp)
 rtl_add_test(rtl_v12_session_extra_tests test_v12_session_extra.cpp)
 rtl_add_test(rtl_v12_quickopen_redteam_tests test_v12_quickopen_redteam.cpp)
+rtl_add_test(rtl_window_frame_tests test_window_frame.cpp)
+rtl_add_test(rtl_context_menu_tests test_context_menu.cpp)
+rtl_add_test(rtl_whitespace_select_tests test_whitespace_select.cpp)
+rtl_add_test(rtl_align_rules_tests test_align_rules.cpp)
+rtl_add_test(rtl_align_repeat_tests test_align_repeat.cpp)
 
 add_executable(rtl_editor_smoke_v12 smoke_v12.cpp smoke_v12_data.h)
 target_link_libraries(rtl_editor_smoke_v12 PRIVATE rtl_ui rtl_editor

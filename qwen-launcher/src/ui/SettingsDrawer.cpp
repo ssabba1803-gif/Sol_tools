@@ -74,7 +74,8 @@ QLabel* SettingsDrawer::makeLabel(const QString& text) {
 void SettingsDrawer::onSave() { emit saveRequested(collect()); }
 
 void SettingsDrawer::onTest() {
-  emit testRequested(m_baseUrl->text().trimmed(), m_apiKey->text());
+  emit testRequested(m_baseUrl->text().trimmed(), m_apiKey->text(),
+                     m_modelId->text().trimmed());
 }
 
 void SettingsDrawer::onFetch() {
