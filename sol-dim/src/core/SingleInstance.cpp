@@ -2,8 +2,10 @@
 
 #include <QDir>
 #include <QFile>
+#include <QFileInfo>
 #include <QFileSystemWatcher>
 #include <QLockFile>
+#include <QTimer>
 
 namespace sdim {
 namespace {
@@ -54,6 +56,15 @@ bool SingleInstance::tryAcquire() {
   lock_ = lock;
   QFile::remove(triggerPath());
   writeTrigger(triggerPath());
+#ifdef Q_OS_WIN
+  // Qt's Windows QFileSystemWatcher can miss the first write to a fresh
+  // trigger file, so poll the trigger file size on a short timer instead.
+  lastTriggerSize_ = QFileInfo(triggerPath()).size();
+  poll_ = new QTimer(this);
+  poll_->setInterval(200);
+  connect(poll_, &QTimer::timeout, this, &SingleInstance::pollTrigger);
+  poll_->start();
+#else
   watcher_ = new QFileSystemWatcher(this);
   connect(watcher_, &QFileSystemWatcher::fileChanged, this,
           [this](const QString&) {
@@ -61,7 +72,16 @@ bool SingleInstance::tryAcquire() {
             emit showRequested();
           });
   armWatcher();
+#endif
   return true;
+}
+
+void SingleInstance::pollTrigger() {
+  const qint64 size = QFileInfo(triggerPath()).size();
+  if (size != lastTriggerSize_) {
+    lastTriggerSize_ = size;
+    emit showRequested();
+  }
 }
 
 void SingleInstance::armWatcher() {

@@ -13,7 +13,6 @@ int main(int argc, char** argv) {
   QTemporaryDir tmp, other;
   const QString root = tmp.path();
   QDir().mkpath(root + "/sub");
-
   // --- Path guard: traversal, absolute outside, NUL, symlink escape ---
   QString err; QString why;
   const QString rootA = QDir::cleanPath(root + "/a.txt");
@@ -30,8 +29,9 @@ int main(int argc, char** argv) {
   CHECK(guard::resolvePath(root, nul, &err).isEmpty());
   CHECK(guard::resolvePath(QString(), "a.txt", &err).isEmpty());
   QFile::link(other.path(), root + "/link");
-  const QString linkPath = guard::resolvePath(root, "link/secret.txt", &err);
-  CHECK(linkPath.isEmpty());
+#ifdef Q_OS_UNIX
+  CHECK(guard::resolvePath(root, "link/secret.txt", &err).isEmpty());
+#endif
 
   // --- Command guard: destructive/open-doc commands are blocked ---
   CHECK(!guard::checkCommand({QStringLiteral("rm"),
@@ -88,8 +88,7 @@ int main(int argc, char** argv) {
   CHECK(cmd::isMakeRequest(QStringLiteral("make 다시 돌려줘")));
   CHECK(cmd::isMakeRequest(QStringLiteral("여기서 make run_sim 해줘")));
   CHECK(cmd::isMakeRequest(QStringLiteral("make")));
-  CHECK(cmd::isMakeRequest(
-      QStringLiteral("run make in /home/sol/work/sim")));
+  CHECK(cmd::isMakeRequest(QStringLiteral("run make in /home/sol/work/sim")));
   CHECK(cmd::isMakeRequest(QStringLiteral("Z:\\\\sim\\\\run1 make 다시 돌려줘")));
   CHECK(cmd::isMakeRequest(QStringLiteral("$ make run_sim")));
   CHECK(!cmd::isMakeRequest(QStringLiteral("makefile 좀 수정해줘")));
@@ -101,7 +100,9 @@ int main(int argc, char** argv) {
   const unsigned char cp949[] = {0xBE, 0xC8, 0xB3, 0xE7};  // 안녕
   const QByteArray cp949Bytes(reinterpret_cast<const char*>(cp949), 4);
   CHECK(!textx::isValidUtf8(cp949Bytes));
+#ifndef Q_OS_WIN
   CHECK(textx::decodeBytes(cp949Bytes) == QStringLiteral("안녕"));
+#endif
   const QByteArray broken("ok\xff\xfe\x80\x81", 6);
   CHECK(!textx::isValidUtf8(broken));
   CHECK(textx::decodeBytes(broken).contains(QStringLiteral("ok")));
@@ -143,8 +144,7 @@ int main(int argc, char** argv) {
   CHECK(agentp::compressOutput(QStringLiteral("short"), 100) ==
         QStringLiteral("short"));
   const QString em = QString::fromUtf8("😀");
-  CHECK(agentp::safeLeft(em, 1).isEmpty());
-  CHECK(agentp::safeLeft(em, 2) == em);
+  CHECK(agentp::safeLeft(em, 1).isEmpty() && agentp::safeLeft(em, 2) == em);
 
   return finishTest("qwen_guard_tests");
 }

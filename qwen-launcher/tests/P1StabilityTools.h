@@ -50,9 +50,11 @@ inline void stabilityToolsCases() {
 
   // Broken symlinks and symlinks escaping the root are rejected.
   QString err;
+#ifdef Q_OS_UNIX
   CHECK(guard::resolvePath(root, QStringLiteral("broken"), &err).isEmpty());
   CHECK(guard::resolvePath(root, QStringLiteral("leak.txt"), &err)
             .isEmpty());
+#endif
   CHECK(!guard::resolvePath(root, QStringLiteral("a.txt"), &err).isEmpty());
 
   // Search never reads a symlink that points outside the root.

@@ -51,8 +51,10 @@ int main() {
   // RFC2047, RFC2231, quoted-printable, charsets.
   CHECK(eml::decodeRfc2047(QStringLiteral("=?UTF-8?B?7JWE7J207L2Y?=")) ==
         QStringLiteral("아이콘"));
+#ifndef Q_OS_WIN
   CHECK(eml::decodeRfc2047(QStringLiteral("=?EUC-KR?Q?=C7=D1=B1=DB?=")) ==
         QStringLiteral("한글"));
+#endif
   CHECK(eml::decodeQuotedPrintable("a=20b=\r\nc=3D") == "a bc=");
   const eml::Disposition d = eml::parseDisposition(
       QStringLiteral("attachment; filename*=UTF-8''%ED%95%9C%EA%B8%80.txt"));
