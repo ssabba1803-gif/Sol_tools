@@ -44,41 +44,42 @@ LRESULT toLResult(winframe::Hit hit) {
 
 }  // namespace
 
-// WM_NCHITTEST: DPI-scaled 8-direction resize border first (top border wins
-// over the caption), then the caption band (title/path row) unless an
-// interactive control is under the cursor (capsule buttons, tabs, fields).
+// WM_NCHITTEST: coordinates are made client-relative with ScreenToClient so
+// the maximized window rect (work area, no invisible border) matches Qt's
+// logical widget coordinates. Interactive controls (capsule buttons, tabs,
+// fields) always win and stay HTCLIENT, then the DPI-scaled resize border
+// (top border wins over the caption), then the caption drag band.
 bool WindowFrameNative::handleNcHitTest(void* message, qintptr* result) {
     auto* msg = static_cast<MSG*>(message);
     if (IsIconic(msg->hwnd)) {
         return false;
     }
-    RECT wr{};
-    if (!GetWindowRect(msg->hwnd, &wr)) {
+    POINT pt{ GET_X_LPARAM(msg->lParam), GET_Y_LPARAM(msg->lParam) };
+    RECT cr{};
+    if (!ScreenToClient(msg->hwnd, &pt) || !GetClientRect(msg->hwnd, &cr)) {
         return false;
     }
-    const int px = int(GET_X_LPARAM(msg->lParam)) - int(wr.left);
-    const int py = int(GET_Y_LPARAM(msg->lParam)) - int(wr.top);
-    const int w = int(wr.right - wr.left);
-    const int h = int(wr.bottom - wr.top);
+    const int px = int(pt.x);
+    const int py = int(pt.y);
+    const int w = int(cr.right - cr.left);
+    const int h = int(cr.bottom - cr.top);
+    if (px < 0 || py < 0 || px >= w || py >= h) {
+        return false;
+    }
     const bool zoomed = IsZoomed(msg->hwnd) != FALSE;
     const int dpi = int(dpiForWindow(msg->hwnd));
     const int border = winframe::resizeBorder(dpi);
-    const winframe::Hit edge =
-        winframe::frameHitTest(px, py, w, h, border, zoomed);
-    if (edge != winframe::Hit::Client) {
-        *result = toLResult(edge);
-        return true;
-    }
     qreal dpr = m_window->devicePixelRatioF();
     if (dpr <= 0.0) {
         dpr = 1.0;
     }
     const QPoint logical(int(px / dpr), int(py / dpr));
-    if (windowFrameAllowsCaption(m_window, m_captionNames, logical)) {
-        *result = HTCAPTION;
-        return true;
-    }
-    return false;
+    const bool interactive = windowFrameIsInteractive(m_window, logical);
+    const bool caption = !interactive
+        && windowFrameAllowsCaption(m_window, m_captionNames, logical);
+    *result = toLResult(winframe::resolveFrameHit(
+        interactive, caption, px, py, w, h, border, zoomed));
+    return true;
 }
 
 #else

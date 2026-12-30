@@ -21,15 +21,25 @@ public:
     bool nativeEventFilter(const QByteArray& eventType, void* message,
                            qintptr* result) override;
 
+signals:
+    // Emitted as soon as Windows reports SIZE_MAXIMIZED / SIZE_RESTORED so
+    // the Qt layout can switch to 0px margins without waiting for Qt's
+    // WindowStateChange event.
+    void maximizedChanged(bool maximized);
+
 private:
     bool handleNcCalcSize(void* message, qintptr* result);
     bool handleGetMinMaxInfo(void* message, qintptr* result);
     bool handleNcHitTest(void* message, qintptr* result);
+    void handleSize(void* message, qintptr* result);
+    void handleWindowPosChanging(void* message, qintptr* result);
     void ensureNativeFrame();
 
     QWidget* m_window = nullptr;
     QStringList m_captionNames;
     quintptr m_hwnd = 0;
+    bool m_maximized = false;
+    bool m_adjusting = false;
 };
 
 // True when the logical window-local point is over an interactive control

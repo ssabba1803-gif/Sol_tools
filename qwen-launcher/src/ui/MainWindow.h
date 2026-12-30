@@ -104,8 +104,8 @@ class MainWindow : public QMainWindow {
   void buildUi();
   void wireSignals();
   void wireToolSignals();
-  void updateBusy();
-  void updateConnState();
+  void updateBusy(); void updateConnState();
+  void applyMaximizedState(bool maximized);
   void notifyDone(bool ok);
   void ensureTray();
   void updateActivity();

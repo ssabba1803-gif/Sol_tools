@@ -73,18 +73,22 @@ void WindowFrameNative::ensureNativeFrame() {
 bool WindowFrameNative::handleNcCalcSize(void* message, qintptr* result) {
     auto* msg = static_cast<MSG*>(message);
     if (!msg->wParam) {
-        return false;
+        // wParam FALSE: keep the whole window rect as the client area.
+        *result = 0;
+        return true;
     }
     auto* params = reinterpret_cast<NCCALCSIZE_PARAMS*>(msg->lParam);
+    if (!params) {
+        return false;
+    }
     winframe::Rect mon;
     winframe::Rect work;
     const bool zoomed = IsZoomed(msg->hwnd) != FALSE;
-    if (zoomed && params &&
-        winframe_native::monitorWork(msg->hwnd, &mon, &work)) {
-        const winframe::Rect proposed =
-            winframe_native::rectFromNative(params->rgrc[0]);
-        params->rgrc[0] = winframe_native::rectToNative(
-            winframe::clampToWork(proposed, work));
+    if (zoomed && winframe_native::monitorWork(msg->hwnd, &mon, &work)) {
+        // Maximized: the client area is exactly the work area, so no 8px
+        // shadow/frame gap is left on any edge (vertical taskbar aware).
+        params->rgrc[0] =
+            winframe_native::rectToNative(work);
     }
     *result = 0;
     return true;

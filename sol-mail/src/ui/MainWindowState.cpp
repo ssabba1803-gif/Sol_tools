@@ -1,4 +1,5 @@
 #include <QCloseEvent>
+#include <QLayout>
 #include <QPushButton>
 #include <QTimer>
 #include <QToolButton>
@@ -56,6 +57,23 @@ void MainWindow::onWinMaximize() {
     return;
   }
   showMaximized();
+}
+
+// Maximized: no window margin and square corners (0px gap); restored: the
+// app's normal frameless look.
+void MainWindow::applyMaximizedState(bool maximized) {
+  QWidget* c = centralWidget();
+  if (!c) {
+    return;
+  }
+  QLayout* lay = c->layout();
+  if (lay) {
+    lay->setContentsMargins(0, 0, 0, 0);
+    lay->activate();
+  }
+  c->setStyleSheet(maximized
+      ? QStringLiteral("QWidget#root { border-radius: 0px; }")
+      : QString());
 }
 
 void MainWindow::onWinMinimize() {

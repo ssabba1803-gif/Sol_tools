@@ -86,4 +86,16 @@ Hit frameHitTest(int x, int y, int w, int h, int border, bool maximized) {
     return Hit::Client;
 }
 
+Hit resolveFrameHit(bool interactive, bool caption, int x, int y, int w,
+                    int h, int border, bool maximized) {
+    if (interactive) {
+        return Hit::Client;
+    }
+    const Hit edge = frameHitTest(x, y, w, h, border, maximized);
+    if (edge != Hit::Client) {
+        return edge;
+    }
+    return caption ? Hit::Caption : Hit::Client;
+}
+
 }  // namespace winframe

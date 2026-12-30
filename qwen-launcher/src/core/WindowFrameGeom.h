@@ -47,4 +47,10 @@ int resizeBorder(int dpi);
 // Window-local pixel hit test. Maximized windows have no resize border.
 Hit frameHitTest(int x, int y, int w, int h, int border, bool maximized);
 
+// Full hit priority: interactive controls (buttons, fields, tabs) always stay
+// Client so capsule buttons remain clickable when maximized; then the resize
+// border (restored windows only); then the caption band.
+Hit resolveFrameHit(bool interactive, bool caption, int x, int y, int w,
+                    int h, int border, bool maximized);
+
 }  // namespace winframe

@@ -4,6 +4,7 @@
 #include <QDragEnterEvent>
 #include <QDropEvent>
 #include <QKeyEvent>
+#include <QLayout>
 #include <QMimeData>
 #include <QResizeEvent>
 #include <QTimer>
@@ -50,6 +51,30 @@ void MainWindow::changeEvent(QEvent* e) {
     setDoneBadge(false);
   }
   QMainWindow::changeEvent(e);
+  if (e->type() == QEvent::WindowStateChange) {
+    applyMaximizedState(isMaximized());
+  }
+}
+
+// Maximized: no window margin and square corners (0px gap, no rounded
+// corner inset); restored: the app's normal frameless look.
+void MainWindow::applyMaximizedState(bool maximized) {
+  QWidget* c = centralWidget();
+  if (!c) {
+    return;
+  }
+  QLayout* lay = c->layout();
+  if (lay) {
+    lay->setContentsMargins(0, 0, 0, 0);
+    lay->activate();
+  }
+  c->setStyleSheet(maximized
+      ? QStringLiteral("QWidget#central { border-radius: 0px; }")
+      : QString());
+  if (m_title) {
+    m_title->setGeometry(0, 0, c->width(), 50);
+    m_title->raise();
+  }
 }
 
 void MainWindow::closeEvent(QCloseEvent* e) { e->accept(); }

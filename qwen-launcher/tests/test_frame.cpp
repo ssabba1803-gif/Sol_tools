@@ -57,6 +57,13 @@ int main(int argc, char** argv) {
   CHECK(winframe::frameHitTest(500, 300, 1000, 700, b, false) ==
         Hit::Client);
   CHECK(winframe::frameHitTest(2, 2, 1000, 700, b, true) == Hit::Client);
+  // Interactive controls win over border/caption in every state.
+  CHECK(winframe::resolveFrameHit(true, true, 999, 1, 1000, 700, b, true)
+        == Hit::Client);
+  CHECK(winframe::resolveFrameHit(false, false, 996, 300, 1000, 700, b,
+                                  false) == Hit::Right);
+  CHECK(winframe::resolveFrameHit(false, true, 500, 20, 1000, 700, b, true)
+        == Hit::Caption);
 
   // Caption band vs interactive controls (real TitleBar).
   QWidget win;

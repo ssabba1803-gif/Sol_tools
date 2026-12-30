@@ -138,6 +138,7 @@ add_library(sol_ui STATIC
   "src/ui/ThemeDrawer.cpp" "src/ui/ThemeMail.cpp"
   "src/ui/WindowFrameNative.h" "src/ui/WindowFrameNative.cpp"
   "src/ui/WindowFrameWin32.cpp" "src/ui/WindowFrameHit.cpp"
+  "src/ui/WindowFrameMax.cpp"
   "src/ui/WindowFrameWinUtil.h"
   "src/ui/ToggleSwitch.h" "src/ui/ToggleSwitch.cpp"
   resources/sol_mail.qrc

@@ -117,6 +117,12 @@ bool WindowFrameNative::nativeEventFilter(const QByteArray& eventType,
     if (msg->message == WM_NCHITTEST) {
         return handleNcHitTest(message, result);
     }
+    if (msg->message == WM_WINDOWPOSCHANGING) {
+        handleWindowPosChanging(message, result);
+    }
+    if (msg->message == WM_SIZE) {
+        handleSize(message, result);
+    }
     if (msg->message == WM_SHOWWINDOW) {
         ensureNativeFrame();
     }

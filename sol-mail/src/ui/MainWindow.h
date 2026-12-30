@@ -109,8 +109,8 @@ class MainWindow : public QMainWindow {
   void fetchRemoteImage(const QString& url);
   void onRemoteImageDone(const QString& url);
   AppSettings mergedSettings(const AppSettings& s) const;
-  bool beginBusy();
-  void endBusy();
+  bool beginBusy(); void endBusy();
+  void applyMaximizedState(bool maximized);
   MailDatabase m_db;
   AppSettings m_settings;
   std::unique_ptr<AttachmentStore> m_store;

@@ -50,7 +50,10 @@ MainWindow::MainWindow(const QString& dataDirOverride, QWidget* parent)
   buildUi();
   // Windows: native caption drag on the top bar, work-area maximize and
   // DPI-scaled 8-direction resize; controls stay HTCLIENT.
-  new WindowFrameNative(this, { QStringLiteral("topBar") });
+  auto* frame = new WindowFrameNative(this, {
+      QStringLiteral("topBar") });
+  connect(frame, &WindowFrameNative::maximizedChanged, this,
+          &MainWindow::applyMaximizedState);
   wireSignals();
   loadSettingsIntoDrawer();
   applySidebarOpen();
@@ -86,6 +89,9 @@ MainWindow::~MainWindow() {
 
 void MainWindow::changeEvent(QEvent* e) {
   QMainWindow::changeEvent(e);
+  if (e->type() == QEvent::WindowStateChange) {
+    applyMaximizedState(isMaximized());
+  }
   if (e->type() == QEvent::ActivationChange && isActiveWindow()) {
     clearBadge();
   }

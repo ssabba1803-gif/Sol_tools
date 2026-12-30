@@ -89,6 +89,7 @@ add_library(qwen_ui STATIC
   "src/ui/TitleBar.h" "src/ui/TitleBar.cpp"
   "src/ui/WindowFrameNative.h" "src/ui/WindowFrameNative.cpp"
   "src/ui/WindowFrameWin32.cpp" "src/ui/WindowFrameHit.cpp"
+  "src/ui/WindowFrameMax.cpp"
   "src/ui/WindowFrameWinUtil.h"
   "src/ui/WorkDirLabel.h" "src/ui/WorkDirLabel.cpp"
   "src/ui/TypingIndicator.h" "src/ui/TypingIndicator.cpp"

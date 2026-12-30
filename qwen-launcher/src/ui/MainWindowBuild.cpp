@@ -27,6 +27,7 @@ void MainWindow::buildUi() {
   setAcceptDrops(true);
 
   auto* central = new QWidget(this);
+  central->setObjectName(QStringLiteral("central"));
   setCentralWidget(central);
   auto* root = new QVBoxLayout(central);
   root->setContentsMargins(0, 0, 0, 0);
@@ -54,7 +55,10 @@ void MainWindow::buildUi() {
   m_title->raise();
   // Windows: native caption drag on the title row, work-area maximize, and
   // DPI-scaled 8-direction resize; buttons/work-dir pill stay HTCLIENT.
-  new WindowFrameNative(this, { QStringLiteral("TitleBar") });
+  auto* frame = new WindowFrameNative(this, {
+      QStringLiteral("TitleBar") });
+  connect(frame, &WindowFrameNative::maximizedChanged, this,
+          &MainWindow::applyMaximizedState);
 }
 
 void MainWindow::wireSignals() {
