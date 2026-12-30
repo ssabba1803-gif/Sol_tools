@@ -119,14 +119,6 @@ IDispatch* defaultFolder(IDispatch* ns, long folderId) {
   return takeDispatch(&v);
 }
 
-qint64 oleDateMs(const VARIANT& v) {
-  if (v.vt != VT_DATE) {
-    return 0;
-  }
-  const double days = v.date - 25569.0;
-  return qint64(days * 86400000.0);
-}
-
 long propCount(IDispatch* o) {
   VARIANT v;
   if (!invokeV(o, L"Count", DISPATCH_PROPERTYGET, &v)) {

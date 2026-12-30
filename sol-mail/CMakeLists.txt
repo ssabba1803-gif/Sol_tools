@@ -112,6 +112,7 @@ if(WIN32)
     "src/core/OutlookComWinPstOpen.cpp"
     "src/core/OutlookComWinPstScan.cpp"
     "src/core/OutlookComWinPstStore.cpp"
+    "src/core/OutlookComWinTime.cpp"
   )
 endif()
 target_include_directories(sol_core PUBLIC src)
