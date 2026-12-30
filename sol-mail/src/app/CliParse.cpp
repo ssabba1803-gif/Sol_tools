@@ -1,13 +1,45 @@
 #include <iostream>
 
+#include <QStringList>
+
+#ifdef Q_OS_WIN
+#include <windows.h>
+#include <shellapi.h>
+#endif
+
 #include "app/CliRunner.h"
 
+namespace {
+
+QStringList rawArgs(int argc, char** argv) {
+#ifdef Q_OS_WIN
+  int n = 0;
+  LPWSTR* wide = CommandLineToArgvW(GetCommandLineW(), &n);
+  if (wide != nullptr) {
+    QStringList out;
+    for (int i = 0; i < n; ++i) {
+      out.append(QString::fromWCharArray(wide[i]));
+    }
+    LocalFree(wide);
+    return out;
+  }
+#endif
+  QStringList out;
+  for (int i = 0; i < argc; ++i) {
+    out.append(QString::fromLocal8Bit(argv[i]));
+  }
+  return out;
+}
+
+}  // namespace
+
 CliOptions parseCli(int argc, char** argv) {
+  const QStringList args = rawArgs(argc, argv);
   CliOptions c;
-  for (int i = 1; i < argc; ++i) {
-    const QString a = QString::fromLocal8Bit(argv[i]);
+  for (int i = 1; i < args.size(); ++i) {
+    const QString a = args.at(i);
     auto next = [&]() {
-      return i + 1 < argc ? QString::fromLocal8Bit(argv[++i]) : QString();
+      return i + 1 < args.size() ? args.at(++i) : QString();
     };
     if (a == QStringLiteral("--version")) {
       c.version = true;

@@ -131,13 +131,15 @@ int main(int argc, char** argv) {
   AssistantBubble bubble;
   bubble.show();
   bubble.appendText(QStringLiteral("first line"));
-  pump(260);
+  CHECK(waitUntil([&]() { return bubble.lastTextLabel() != nullptr; }, 3000));
   QLabel* label = bubble.lastTextLabel();
   CHECK(label != nullptr && label->text().contains(QStringLiteral("first")));
   bubble.appendText(QStringLiteral(" extended"));
-  pump(260);
+  CHECK(waitUntil([&]() {
+    return label != nullptr &&
+           label->text().contains(QStringLiteral("extended"));
+  }, 3000));
   CHECK(bubble.lastTextLabel() == label);
-  CHECK(label->text().contains(QStringLiteral("extended")));
   bubble.finalize(false, false);
   CHECK(bubble.isFinished() && bubble.text().endsWith("extended"));
 

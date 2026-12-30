@@ -103,7 +103,7 @@ endif()
 target_link_libraries(sol_core PUBLIC Qt6::Core Qt6::Gui Qt6::Network
   SQLite::SQLite3)
 if(WIN32)
-  target_link_libraries(sol_core PUBLIC crypt32)
+  target_link_libraries(sol_core PUBLIC crypt32 shell32)
 endif()
 sol_warnings(sol_core)
 
