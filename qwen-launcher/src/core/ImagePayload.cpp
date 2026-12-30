@@ -34,7 +34,16 @@ QString fileChipLabel(const QString& name, qint64 bytes) {
 }
 
 QJsonValue userContent(const QString& text, const QStringList& images) {
-    if (images.isEmpty()) {
+    QStringList valid;
+    for (const QString& url : images) {
+        if (valid.size() >= kMaxImages) {
+            break;
+        }
+        if (url.startsWith(QStringLiteral("data:image/"))) {
+            valid.append(url);
+        }
+    }
+    if (valid.isEmpty()) {
         return QJsonValue(text);
     }
     QJsonObject textPart;
@@ -42,7 +51,7 @@ QJsonValue userContent(const QString& text, const QStringList& images) {
     textPart.insert(QStringLiteral("text"), text);
     QJsonArray parts;
     parts.append(textPart);
-    for (const QString& url : images) {
+    for (const QString& url : valid) {
         QJsonObject imageUrl;
         imageUrl.insert(QStringLiteral("url"), url);
         QJsonObject part;

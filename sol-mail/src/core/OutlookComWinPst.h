@@ -29,6 +29,7 @@ long propLong(IDispatch* o, const wchar_t* n);
 QString readMessageId(IDispatch* item);
 pstbackup::Error mapComFailure(HRESULT hr, const QString& desc,
                                bool addStore);
+pstbackup::Error addStoreEx(IDispatch* ns, const QString& pstPath);
 
 }  // namespace pst
 }  // namespace win

@@ -46,6 +46,26 @@ QString readMessageId(IDispatch* item) {
   return id.trimmed();
 }
 
+pstbackup::Error addStoreEx(IDispatch* ns, const QString& pstPath) {
+  VARIANT args[2];
+  VariantInit(&args[0]);
+  VariantInit(&args[1]);
+  args[0].vt = VT_BSTR;
+  args[0].bstrVal = SysAllocString(
+      reinterpret_cast<const wchar_t*>(pstPath.utf16()));
+  args[1].vt = VT_I4;
+  args[1].lVal = 3;  // olStoreUnicode
+  VARIANT out;
+  const ComCall r = invokeNamed(ns, L"AddStoreEx", DISPATCH_METHOD,
+                                args, 2, &out);
+  SysFreeString(args[0].bstrVal);
+  VariantClear(&out);
+  if (r.hr != S_OK) {
+    return mapComFailure(r.hr, r.description, true);
+  }
+  return pstbackup::Error();
+}
+
 pstbackup::Error mapComFailure(HRESULT hr, const QString& desc,
                                bool addStore) {
   const unsigned long code = static_cast<unsigned long>(hr);

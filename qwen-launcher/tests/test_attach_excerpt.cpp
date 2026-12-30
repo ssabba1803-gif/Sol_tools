@@ -83,5 +83,29 @@ int main(int argc, char** argv) {
   const SmartExcerpt over = attachx::excerptFile(huge, &err);
   CHECK(!over.ok);
   CHECK(err.contains(QStringLiteral("50MB")));
+  // Binary files are rejected instead of being decoded as text.
+  const QString binPath = dir.filePath(QStringLiteral("data.bin"));
+  {
+    QFile f(binPath);
+    CHECK(f.open(QIODevice::WriteOnly));
+    f.write(QByteArray("\x00\x01\x02ERROR\x00", 9));
+    f.close();
+  }
+  err.clear();
+  const SmartExcerpt bin = attachx::excerptFile(binPath, &err);
+  CHECK(!bin.ok && err.contains(QStringLiteral("바이너리")));
+  // CP949 (EUC-KR) text decodes on Linux and Windows alike.
+  const QString cpPath = dir.filePath(QStringLiteral("cp949.txt"));
+  {
+    QFile f(cpPath);
+    CHECK(f.open(QIODevice::WriteOnly));
+    QByteArray cp("\xBE\xC8\xB3\xE7", 4);
+    cp += " line\n";
+    f.write(cp);
+    f.close();
+  }
+  err.clear();
+  const SmartExcerpt cpEx = attachx::excerptFile(cpPath, &err);
+  CHECK(cpEx.ok && cpEx.text.contains(QStringLiteral("안녕")));
   return finishTest("qwen_attach_tests");
 }

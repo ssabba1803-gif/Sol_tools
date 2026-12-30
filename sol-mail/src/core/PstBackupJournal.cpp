@@ -2,7 +2,6 @@
 
 #include <QFile>
 #include <QSaveFile>
-#include <QTextStream>
 
 namespace pstbackup::journal {
 
@@ -13,7 +12,16 @@ QString cleanField(const QString& s) {
   out.remove(QLatin1Char('\t'));
   out.remove(QLatin1Char('\n'));
   out.remove(QLatin1Char('\r'));
+  out.remove(QChar(0));
   return out;
+}
+
+bool validKey(const QString& key) {
+  if (key.size() < 3) {
+    return false;
+  }
+  return key.startsWith(QLatin1String("m:")) ||
+         key.startsWith(QLatin1String("e:"));
 }
 
 }  // namespace
@@ -25,16 +33,24 @@ QString pathFor(const QString& pstPath) {
 Journal load(const QString& path) {
   Journal jr;
   QFile f(path);
-  if (!f.open(QIODevice::ReadOnly | QIODevice::Text)) {
+  if (!f.open(QIODevice::ReadOnly)) {
     return jr;
   }
-  while (!f.atEnd()) {
-    const QString line = QString::fromUtf8(f.readLine()).trimmed();
+  QByteArray data = f.readAll();
+  if (data.startsWith("\xEF\xBB\xBF")) {
+    data.remove(0, 3);
+  }
+  const QList<QByteArray> rows = data.split('\n');
+  for (const QByteArray& row : rows) {
+    const QString line = QString::fromUtf8(row).trimmed();
     if (line.isEmpty() || line.startsWith(QLatin1Char('#'))) {
       continue;
     }
+    if (line.contains(QChar(0))) {
+      continue;
+    }
     const QString key = line.section(QLatin1Char('\t'), 0, 0);
-    if (key.isEmpty()) {
+    if (!validKey(key) || jr.keys.contains(key)) {
       continue;
     }
     jr.keys.insert(key);
@@ -44,22 +60,29 @@ Journal load(const QString& path) {
 }
 
 bool save(const QString& path, const QStringList& lines) {
-  QSaveFile f(path);
-  if (!f.open(QIODevice::WriteOnly | QIODevice::Text)) {
+  if (path.trimmed().isEmpty()) {
     return false;
   }
-  QTextStream ts(&f);
-  ts.setEncoding(QStringConverter::Utf8);
-  for (const QString& line : lines) {
-    ts << line << '\n';
+  QSaveFile f(path);
+  if (!f.open(QIODevice::WriteOnly)) {
+    return false;
   }
-  ts.flush();
+  QByteArray bytes;
+  for (const QString& line : lines) {
+    bytes += line.toUtf8();
+    bytes += '\n';
+  }
+  if (f.write(bytes) != bytes.size()) {
+    f.cancelWriting();
+    return false;
+  }
   return f.commit();
 }
 
 QString lineFor(const MailRef& m) {
   return QStringLiteral("%1\t%2\t%3\t%4")
-      .arg(mailKey(m), cleanField(m.entryId), cleanField(m.messageId))
+      .arg(cleanField(mailKey(m)), cleanField(m.entryId),
+           cleanField(m.messageId))
       .arg(m.receivedMs);
 }
 

@@ -13,7 +13,10 @@ bool isShellName(const QString& prog) {
       QStringLiteral("sh"), QStringLiteral("bash"), QStringLiteral("cmd"),
       QStringLiteral("powershell"), QStringLiteral("pwsh"),
       QStringLiteral("wscript"), QStringLiteral("cscript"),
-      QStringLiteral("mshta")};
+      QStringLiteral("mshta"), QStringLiteral("dash"),
+      QStringLiteral("zsh"), QStringLiteral("ksh"), QStringLiteral("fish"),
+      QStringLiteral("csh"), QStringLiteral("tcsh"), QStringLiteral("ash"),
+      QStringLiteral("mksh"), QStringLiteral("yash")};
   return list.contains(prog);
 }
 
@@ -83,23 +86,28 @@ bool hasDangerousPattern(const QString& lower, QString* reason) {
   if (extendedShellPatterns(lower, reason)) {
     return true;
   }
-  for (const QString& rest : tailArgs(lower, QStringLiteral("rm"))) {
+  for (const QString& rest :
+       tailArgs(lower, QStringLiteral("rm(?:[.]exe)?"))) {
     if (flagPair(QProcess::splitCommand(rest))) {
       return hit(QStringLiteral(
           "셸에 숨긴 강제 삭제(rm -rf)는 차단됩니다."));
     }
   }
-  for (const QString& rest :
-       tailArgs(lower, QStringLiteral("rd|rmdir|del|erase"))) {
+  for (const QString& rest : tailArgs(
+           lower, QStringLiteral("(?:rd|rmdir|del|erase)(?:[.]exe)?"))) {
     const QStringList a = QProcess::splitCommand(rest);
-    if (a.contains(QLatin1String("/s")) &&
-        a.contains(QLatin1String("/q"))) {
+    const bool slashRep = a.contains(QLatin1String("/s")) &&
+                          a.contains(QLatin1String("/q"));
+    const bool psRep =
+        hasFlagPair(a, {QStringLiteral("-recurse"), QStringLiteral("-r")},
+                    {QStringLiteral("-force"), QStringLiteral("-fo")});
+    if (slashRep || psRep) {
       return hit(QStringLiteral(
-          "강제 폴더/파일 삭제(/s /q)는 차단됩니다."));
+          "강제 폴더/파일 삭제(/s /q, -Recurse -Force)는 차단됩니다."));
     }
   }
   for (const QString& rest :
-       tailArgs(lower, QStringLiteral("remove-item"))) {
+       tailArgs(lower, QStringLiteral("remove-item|ri"))) {
     const QStringList a = QProcess::splitCommand(rest);
     if (hasFlagPair(a, {QStringLiteral("-recurse"), QStringLiteral("-r")},
                     {QStringLiteral("-force"), QStringLiteral("-fo")})) {

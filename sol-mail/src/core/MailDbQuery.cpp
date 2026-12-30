@@ -7,12 +7,16 @@
 
 namespace {
 
-QString escapeLike(const QString& in) {
+QString escapeLikeChars(const QString& in) {
   QString out = in;
   out.replace(QLatin1Char('\\'), QStringLiteral("\\\\"));
   out.replace(QLatin1Char('%'), QStringLiteral("\\%"));
   out.replace(QLatin1Char('_'), QStringLiteral("\\_"));
-  return QStringLiteral("%") + out + QStringLiteral("%");
+  return out;
+}
+
+QString escapeLike(const QString& in) {
+  return QStringLiteral("%") + escapeLikeChars(in) + QStringLiteral("%");
 }
 
 void bindTexts(sqlite3_stmt* st, int* idx, const QString& value) {
@@ -83,7 +87,8 @@ QVector<MailRow> MailDatabase::listMails(const MailQuery& q) const {
   if (!q.folder.trimmed().isEmpty()) {
     const QString f = q.folder.trimmed();
     bindTexts(st, &idx, f);
-    bindTexts(st, &idx, escapeLike(f) + QStringLiteral("%"));
+    bindTexts(st, &idx,
+              escapeLikeChars(f) + QStringLiteral("/%"));
   }
   if (!q.from.trimmed().isEmpty()) {
     const QString pat = escapeLike(q.from.trimmed());

@@ -2,6 +2,7 @@
 
 #include "Check.h"
 #include "agent/AgentGuard.h"
+#include "core/TextDecode.h"
 
 inline bool denied(const QStringList& argv, bool autoMode = false,
                    QString* whyOut = nullptr) {
@@ -29,6 +30,37 @@ inline void guardBypassCases() {
                 QStringLiteral("build")}));
   CHECK(!denied({QStringLiteral("rm"), QStringLiteral("-r"),
                  QStringLiteral("build")}));
+
+  // --- wrapper prefixes hiding shells/interpreters in auto mode ---
+  CHECK(denied({QStringLiteral("nice"), QStringLiteral("bash"),
+                QStringLiteral("-c"), QStringLiteral("echo hi")}, true));
+  CHECK(denied({QStringLiteral("nohup"), QStringLiteral("sh"),
+                QStringLiteral("-c"), QStringLiteral("echo hi")}, true));
+  CHECK(denied({QStringLiteral("setsid"), QStringLiteral("dash"),
+                QStringLiteral("-c"), QStringLiteral("echo hi")}, true));
+  CHECK(denied({QStringLiteral("stdbuf"), QStringLiteral("-oL"),
+                QStringLiteral("zsh"), QStringLiteral("-c"),
+                QStringLiteral("echo hi")}, true));
+  CHECK(denied({QStringLiteral("time"), QStringLiteral("fish"),
+                QStringLiteral("-c"), QStringLiteral("echo hi")}, true));
+  CHECK(denied({QStringLiteral("nice"), QStringLiteral("python3"),
+                QStringLiteral("-c"), QStringLiteral("print(1)")}, true));
+  CHECK(denied({QStringLiteral("env"), QStringLiteral("-S"),
+                QStringLiteral("bash -c 'echo hi'")}, true));
+  CHECK(denied({QStringLiteral("env"),
+                QStringLiteral("--split-string=sh -c id")}, true));
+  CHECK(denied({QStringLiteral("env"), QStringLiteral("-iS"),
+                QStringLiteral("bash -c 'echo hi'")}, true));
+  CHECK(denied({QStringLiteral("taskset"), QStringLiteral("0x1"),
+                QStringLiteral("bash"), QStringLiteral("-c"),
+                QStringLiteral("echo hi")}, true));
+  CHECK(denied({QStringLiteral("powershell"),
+                QStringLiteral("-Command"),
+                QStringLiteral("ri -r -fo C:\\x")}));
+  CHECK(denied({QStringLiteral("cmd"), QStringLiteral("/c"),
+                QStringLiteral("del -r -fo x")}));
+  CHECK(!denied({QStringLiteral("nice"), QStringLiteral("ls"),
+                 QStringLiteral("-la")}, true));
 
   // --- patterns hidden inside sh/bash/cmd/powershell -c strings ---
   CHECK(denied({QStringLiteral("sh"), QStringLiteral("-c"),
@@ -84,6 +116,17 @@ inline void guardBypassCases() {
   CHECK(!denied({QStringLiteral("ls"), QStringLiteral("-la")}, true));
   CHECK(!denied({QStringLiteral("clang-format"), QStringLiteral("-i"),
                  QStringLiteral("a.cpp")}));
+
+  // --- TextDecode: UTF-16 BOM decode + binary detection ---
+  QByteArray u16("\xFF\xFE", 2);
+  u16 += QByteArray("\x48\xC5\x55\xB1\x3D\xD8\x00\xDE", 8);
+  CHECK(textx::decodeBytes(u16) == QString::fromUtf8("안녕😀"));
+  CHECK(!textx::looksBinary(u16));
+  CHECK(textx::looksBinary(QByteArray("abc\0def", 7)));
+  CHECK(!textx::looksBinary(QByteArray("normal text\n")));
+  const unsigned char cp949[] = {0xBE, 0xC8, 0xB3, 0xE7};  // 안녕
+  const QByteArray cpBytes(reinterpret_cast<const char*>(cp949), 4);
+  CHECK(textx::decodeBytes(cpBytes) == QStringLiteral("안녕"));
 
   // --- withinRoot: drive/fs root prefixes keep the trailing slash ---
   CHECK(guard::withinRoot(QStringLiteral("/"), QStringLiteral("/tmp/x")));

@@ -8,6 +8,7 @@
 #include "core/MailSource.h"
 #include "core/MailSourceFactory.h"
 #include "ui/MainWindow.h"
+#include "ui/SettingsDrawer.h"
 
 namespace {
 
@@ -21,6 +22,11 @@ void importFetched(MailDatabase& db, AttachmentStore& store,
   }
   db.commit();
 }
+
+// Re-scan the last few minutes on incremental sync so a mail delivered while
+// the previous scan was running (or clock skew) is never missed; the
+// importer de-duplicates by source key.
+constexpr qint64 kSyncOverlapMs = 5 * 60 * 1000;
 
 }  // namespace
 
@@ -58,7 +64,10 @@ void MainWindow::syncFromOutlookAsync(const AppSettings& s) {
       m_db.meta(QStringLiteral("last_backup_at")).toLongLong();
   const qint64 syncAt =
       m_db.meta(QStringLiteral("outlook_last_sync_at")).toLongLong();
-  const qint64 since = qMax(backupAt, syncAt);
+  qint64 since = qMax(backupAt, syncAt);
+  if (since > 0) {
+    since = qMax<qint64>(0, since - kSyncOverlapMs);
+  }
   QThread* th = QThread::create([this, s, policy, since]() {
     std::unique_ptr<IMailSource> src = createMailSource(s);
     src->setProgress([this](const QString& msg) {
@@ -81,6 +90,9 @@ void MainWindow::syncFromOutlookAsync(const AppSettings& s) {
 
 void MainWindow::onOutlookFetchDone(const FetchResult& fr) {
   m_outlookSyncing = false;
+  if (!fr.ok() && !fr.error.trimmed().isEmpty()) {
+    m_drawer->setBackupStatus(false, fr.error);
+  }
   if (fr.ok() && !fr.mails.isEmpty()) {
     importFetched(m_db, *m_store, fr.mails);
     m_db.setMeta(QStringLiteral("outlook_last_sync_at"),

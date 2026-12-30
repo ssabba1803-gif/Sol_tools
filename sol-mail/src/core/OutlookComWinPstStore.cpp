@@ -2,36 +2,13 @@
 #include <windows.h>
 #include <ole2.h>
 
+#include <QThread>
+
 #include "core/OutlookComWinPst.h"
 #include "core/OutlookComWinPriv.h"
 #include "core/PstTypes.h"
 
 using outlookcom::win::propObj;
-
-namespace {
-
-pstbackup::Error addStoreEx(IDispatch* ns, const QString& pstPath) {
-  VARIANT args[2];
-  VariantInit(&args[0]);
-  VariantInit(&args[1]);
-  args[0].vt = VT_BSTR;
-  args[0].bstrVal = SysAllocString(
-      reinterpret_cast<const wchar_t*>(pstPath.utf16()));
-  args[1].vt = VT_I4;
-  args[1].lVal = 3;  // olStoreUnicode
-  VARIANT out;
-  const outlookcom::win::pst::ComCall r =
-      outlookcom::win::pst::invokeNamed(ns, L"AddStoreEx", DISPATCH_METHOD,
-                                        args, 2, &out);
-  SysFreeString(args[0].bstrVal);
-  VariantClear(&out);
-  if (r.hr != S_OK) {
-    return outlookcom::win::pst::mapComFailure(r.hr, r.description, true);
-  }
-  return pstbackup::Error();
-}
-
-}  // namespace
 
 IDispatch* WinPstPort::ensureSubfolder(IDispatch* root, const QString& name,
                                        pstbackup::Error* err) {
@@ -79,13 +56,17 @@ pstbackup::Error WinPstPort::openStore(const QString& pstPath,
   const bool mounted = root != nullptr;
   pstbackup::Error addErr;
   if (!mounted) {
-    addErr = addStoreEx(m_ns, pstPath);
+    addErr = outlookcom::win::pst::addStoreEx(m_ns, pstPath);
   }
   if (!addErr.ok()) {
     return addErr;
   }
   if (!mounted) {
-    root = findStoreRoot(pstPath);
+    root = nullptr;
+    for (int i = 0; !root && i < 10; ++i) {
+      QThread::msleep(100);
+      root = findStoreRoot(pstPath);
+    }
   }
   if (!root) {
     return pstbackup::makeError(
@@ -95,6 +76,10 @@ pstbackup::Error WinPstPort::openStore(const QString& pstPath,
                        "못했습니다."),
         QStringLiteral("Outlook을 다시 시작한 뒤 같은 .pst 경로로 "
                        "다시 시도하세요."));
+  }
+  IDispatch* old = m_folders.value(QStringLiteral("root"));
+  if (old) {
+    old->Release();
   }
   m_folders.insert(QStringLiteral("root"), root);
   if (storeId) {
@@ -117,6 +102,10 @@ pstbackup::Error WinPstPort::ensureFolder(const QString& storeId,
     return err;
   }
   const QString token = QStringLiteral("f:") + name;
+  IDispatch* old = m_folders.value(token);
+  if (old) {
+    old->Release();
+  }
   m_folders.insert(token, sub);
   if (folderId) {
     *folderId = token;

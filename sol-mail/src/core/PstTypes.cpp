@@ -9,6 +9,15 @@ QString fmtMb(qint64 bytes) {
   return QStringLiteral("%1 MB").arg(mb, 0, 'f', 1);
 }
 
+QString keyPart(const QString& s) {
+  QString out = s;
+  out.remove(QLatin1Char('\t'));
+  out.remove(QLatin1Char('\n'));
+  out.remove(QLatin1Char('\r'));
+  out.remove(QChar(0));
+  return out.trimmed();
+}
+
 }  // namespace
 
 QString Error::text() const {
@@ -111,11 +120,11 @@ QString Progress::text() const {
 }
 
 QString mailKey(const MailRef& m) {
-  const QString mid = m.messageId.trimmed();
+  const QString mid = keyPart(m.messageId);
   if (!mid.isEmpty()) {
     return QStringLiteral("m:%1|%2").arg(mid).arg(m.receivedMs);
   }
-  return QStringLiteral("e:%1").arg(m.entryId.trimmed());
+  return QStringLiteral("e:%1").arg(keyPart(m.entryId));
 }
 
 }  // namespace pstbackup

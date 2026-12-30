@@ -4,6 +4,7 @@
 #include <QNetworkRequest>
 #include <QTimer>
 
+#include "core/NetDiagnostics.h"
 #include "core/SseParser.h"
 
 namespace {
@@ -92,15 +93,19 @@ void ChatClient::onStreamFinished() {
     emit streamFinished(true);
     return;
   }
-  if (err != QNetworkReply::NoError || status >= 400) {
-    const QString detail = snippet.isEmpty() ? errStr : snippet;
-    const QString msg = status >= 400
-                            ? QStringLiteral("HTTP %1: %2")
-                                  .arg(status)
-                                  .arg(detail)
-                            : detail;
-    emit streamError(msg);
+  const bool failed = err != QNetworkReply::NoError || status >= 400;
+  if (!failed) {
+    emit streamFinished(false);
     return;
   }
-  emit streamFinished(false);
+  const QString detail = snippet.isEmpty() ? errStr : snippet;
+  const QString hint = netdiag::failureHint(
+      status, err, errStr, m_allowSelfSigned, m_bypassProxy);
+  QString msg = status >= 400
+                    ? QStringLiteral("HTTP %1: %2").arg(status).arg(detail)
+                    : detail;
+  if (!hint.isEmpty()) {
+    msg = QStringLiteral("%1 (%2) — %3").arg(m_streamUrl, msg, hint);
+  }
+  emit streamError(msg);
 }

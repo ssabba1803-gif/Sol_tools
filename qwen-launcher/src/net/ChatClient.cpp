@@ -44,6 +44,7 @@ void ChatClient::streamChat(const QString& baseUrl, const QString& apiKey,
   m_timedOut = false;
   m_lengthNoted = false;
   m_rawTail.clear();
+  m_streamUrl = url;
   m_parser->reset();
   ++m_requests;
   const QByteArray payload = QJsonDocument(body).toJson(QJsonDocument::Compact);

@@ -84,4 +84,5 @@ class ChatClient : public QObject {
   QString m_auxKey;
   QString m_auxModel;
   QByteArray m_rawTail;  // last raw bytes, for server error bodies
+  QString m_streamUrl;   // URL of the active stream, for error hints
 };

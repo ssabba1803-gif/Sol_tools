@@ -1,3 +1,4 @@
+#include <QDir>
 #include <QFile>
 #include <QTemporaryDir>
 
@@ -6,6 +7,7 @@
 #include "PstTestUtil.h"
 #include "core/PstBackupJournal.h"
 #include "core/PstBackupService.h"
+#include "core/PstPath.h"
 
 using namespace pstbackup;
 using namespace pstfix;
@@ -82,5 +84,61 @@ void runPstErrorChecks() {
     CHECK(lineCount(journal::pathFor(req.pstPath)) == 2);
     CHECK(raw->copyCalls == 3);
     CHECK(raw->calls.contains(QStringLiteral("close")));
+  }
+
+  // Path normalization: slashes, case, quotes, \\?\ long-path prefix.
+  CHECK(pstpath::normalizePstPath("C:\\Backup\\a.pst") ==
+        "C:/Backup/a.pst");
+  CHECK(pstpath::normalizePstPath("\"D:/My Mail/x.pst\"") ==
+        "D:/My Mail/x.pst");
+  CHECK(pstpath::samePstPath("C:\\Backup\\A.PST", "c:/backup/a.pst"));
+  CHECK(pstpath::samePstPath("\\\\?\\C:\\Backup\\a.pst",
+                             "C:/Backup/a.pst"));
+  CHECK(!pstpath::samePstPath("C:/Backup/a.pst", "C:/Backup/b.pst"));
+  CHECK(!pstpath::samePstPath("", "C:/Backup/a.pst"));
+  CHECK(pstpath::normalizePstPath("\\\\?\\UNC\\srv\\share\\a.pst")
+            .endsWith("srv/share/a.pst"));
+
+  // Corrupt journal lines are skipped; valid keys still skip copies.
+  {
+    const QString pst = dir + QStringLiteral("/recover.pst");
+    QFile jf(journal::pathFor(pst));
+    CHECK(jf.open(QIODevice::WriteOnly));
+    QByteArray lines("\xEF\xBB\xBF", 3);
+    lines += "# comment\n";
+    lines += QByteArray("\x00\xff garbage\n", 11);
+    lines += "m:<a@x>|2000\te1\t<a@x>\t2000\n";
+    lines += "m:<a@x>|2000\te1\t<a@x>\t2000\n";
+    lines += "e:e2\te2\t\t3000\n";
+    jf.write(lines);
+    jf.close();
+    const journal::Journal jr = journal::load(journal::pathFor(pst));
+    CHECK(jr.keys.size() == 2 && jr.lines.size() == 2);
+    CHECK(journal::save(journal::pathFor(pst), jr.lines));
+    CHECK(!journal::save(QString(), jr.lines));
+    auto port = std::make_unique<FakePstPort>();
+    port->source[QStringLiteral("inbox")] = {
+        makeMail(QStringLiteral("e1"), QStringLiteral("<a@x>"), 2000,
+                 QStringLiteral("A")),
+        makeMail(QStringLiteral("e3"), QString(), 3000, QStringLiteral("C"))};
+    Service svc(std::move(port));
+    svc.setFreeBytes(bigFree);
+    Request req;
+    req.pstPath = pst;
+    req.inbox = true;
+    const Report rep = svc.run(req);
+    CHECK(rep.ok && rep.skipped == 1 && rep.copied == 1);
+    CHECK(lineCount(journal::pathFor(pst)) == 3);
+  }
+  // A directory named *.pst is rejected up front.
+  {
+    const QString dpath = dir + QStringLiteral("/folder.pst");
+    CHECK(QDir().mkpath(dpath));
+    Service svc(std::make_unique<FakePstPort>());
+    Request req;
+    req.pstPath = dpath;
+    req.inbox = true;
+    const Report rep = svc.run(req);
+    CHECK(!rep.ok && rep.error.code == ErrorCode::BadPath);
   }
 }

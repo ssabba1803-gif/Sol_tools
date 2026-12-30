@@ -87,6 +87,18 @@ int main(int argc, char** argv) {
   f = MailQuery();
   f.afterMs = now - 1500;
   CHECK(db.listMails(f).size() == 1 && db.listMails(f).first().id == s1.mailId);
+  // Folder filter: exact + subfolders, not unrelated substring matches.
+  CHECK(imp.importMail(mail("k3", "sub", "김", "k@x", "me <m@x>",
+                            now - 3000, "INBOX/2024", "b", {}), now)
+            .mailId > 0);
+  CHECK(imp.importMail(mail("k4", "other", "김", "k@x", "me <m@x>",
+                            now - 3000, "OTHER/INBOX_bak", "b", {}), now)
+            .mailId > 0);
+  f = MailQuery();
+  f.folder = QStringLiteral("INBOX");
+  CHECK(db.listMails(f).size() == 2);
+  f.folder = QStringLiteral("INBOX/2024");
+  CHECK(db.listMails(f).size() == 1);
 
   db.updateClassification(
       s1.mailId, Classification{Priority::Now, "회신 필요", "FPGA", true}, 1);
@@ -111,7 +123,7 @@ int main(int argc, char** argv) {
     db.setFts(id, r, {});
   }
   db.commit();
-  CHECK(db.countMails() == 2002);
+  CHECK(db.countMails() == 2004);
   MailQuery pq;
   pq.text = QStringLiteral("공통키워드");
   pq.limit = 500;

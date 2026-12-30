@@ -54,6 +54,7 @@ class PstBackupDialog : public QDialog {
 
  private:
   void buildUi();
+  void cleanupThread();
   void onProgress(const pstbackup::Progress& p);
   void onDone(const pstbackup::Report& rep);
 

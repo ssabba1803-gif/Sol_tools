@@ -7,6 +7,7 @@
 #include "core/EmlHeaders.h"
 #include "core/EmlParser.h"
 #include "core/EmlWriter.h"
+#include "core/LegacyText.h"
 #include "core/Sha256.h"
 #include "core/TextUtil.h"
 
@@ -51,10 +52,22 @@ int main() {
   // RFC2047, RFC2231, quoted-printable, charsets.
   CHECK(eml::decodeRfc2047(QStringLiteral("=?UTF-8?B?7JWE7J207L2Y?=")) ==
         QStringLiteral("아이콘"));
-#ifndef Q_OS_WIN
   CHECK(eml::decodeRfc2047(QStringLiteral("=?EUC-KR?Q?=C7=D1=B1=DB?=")) ==
         QStringLiteral("한글"));
-#endif
+  // Korean legacy charsets + charset-less CP949 fallback (all platforms).
+  const QByteArray cp("\xBE\xC8\xB3\xE7", 4);
+  CHECK(legacytext::isKoreanLegacyCharset(QStringLiteral("EUC-KR")));
+  CHECK(legacytext::isKoreanLegacyCharset(QStringLiteral("CP949")));
+  CHECK(legacytext::isKoreanLegacyCharset(QStringLiteral("ks_c_5601-1987")));
+  CHECK(!legacytext::isKoreanLegacyCharset(QStringLiteral("utf-8")));
+  CHECK(legacytext::decodeCp949(QByteArray()).isEmpty());
+  CHECK(eml::decodeCharset(cp, QStringLiteral("euc-kr")) ==
+        QStringLiteral("안녕"));
+  CHECK(eml::decodeCharset(cp, QStringLiteral("ks_c_5601-1987")) ==
+        QStringLiteral("안녕"));
+  CHECK(eml::decodeCharset(cp, QStringLiteral("cp949")) ==
+        QStringLiteral("안녕"));
+  CHECK(eml::decodeCharset(cp, QString()) == QStringLiteral("안녕"));
   CHECK(eml::decodeQuotedPrintable("a=20b=\r\nc=3D") == "a bc=");
   const eml::Disposition d = eml::parseDisposition(
       QStringLiteral("attachment; filename*=UTF-8''%ED%95%9C%EA%B8%80.txt"));

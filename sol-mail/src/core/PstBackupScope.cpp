@@ -84,17 +84,25 @@ Error Service::runScope(const QString& label, const QString& subfolder,
     dirty = true;
     ++unflushed;
     if (unflushed >= kJournalFlushTick) {
-      journal::save(journalPath, jr->lines);
+      dirty = !journal::save(journalPath, jr->lines);
       unflushed = 0;
-      dirty = false;
     }
     notify(label, done, total, *rep);
   }
+  bool saveFailed = false;
   if (dirty) {
-    journal::save(journalPath, jr->lines);
+    saveFailed = !journal::save(journalPath, jr->lines);
   }
   notify(label, done, total, *rep);
-  return fatalErr;
+  if (!fatalErr.ok()) {
+    return fatalErr;
+  }
+  if (saveFailed) {
+    return makeIoError(QStringLiteral(
+        "진행 기록(.solmail-index)을 저장하지 못했습니다: %1")
+                           .arg(journalPath));
+  }
+  return pstbackup::Error();
 }
 
 }  // namespace pstbackup

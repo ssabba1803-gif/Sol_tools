@@ -1,3 +1,4 @@
+#include <QPushButton>
 #include <QTemporaryDir>
 
 #include "Check.h"
@@ -5,6 +6,7 @@
 #include "PstTestUtil.h"
 #include "core/PstBackupJournal.h"
 #include "core/PstBackupService.h"
+#include "ui/PstBackupDialog.h"
 
 using namespace pstbackup;
 using namespace pstfix;
@@ -122,5 +124,27 @@ void runPstCancelChecks() {
     req2.inbox = true;
     const Report rep2 = svc.run(req2);
     CHECK(!rep2.ok && rep2.error.code == ErrorCode::BadPath);
+  }
+
+  // Destroying the dialog mid-run cancels and waits for the worker safely.
+  {
+    QVector<MailRef> mails;
+    for (int i = 1; i <= 40; ++i) {
+      mails.append(makeMail(QStringLiteral("d%1").arg(i),
+                            QStringLiteral("<d%1@x>").arg(i), i,
+                            QStringLiteral("D%1").arg(i)));
+    }
+    const QString pst = dir + QStringLiteral("/destroy.pst");
+    auto* dlg = new PstBackupDialog(pst, [mails]() {
+      auto p = std::make_unique<FakePstPort>();
+      p->source[QStringLiteral("inbox")] = mails;
+      p->copySleepMs = 20;
+      return p;
+    });
+    dlg->startButton()->click();
+    pump(60);
+    CHECK(dlg->running());
+    delete dlg;
+    CHECK(lineCount(journal::pathFor(pst)) < 40);
   }
 }

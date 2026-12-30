@@ -35,6 +35,11 @@ inline void stabilityClientCases() {
       sock->disconnectFromHost();
       return;
     }
+    if (mode == 4) {  // HTTP 401 streaming error
+      sock->write(errorResponse(401, "{\"error\":\"bad key\"}"));
+      sock->disconnectFromHost();
+      return;
+    }
     sock->write(okHeader("text/event-stream"));
     if (mode == 0) {  // [DONE] but socket stays open (no disconnect)
       sock->write("data: [DONE]\n\n");
@@ -104,4 +109,13 @@ inline void stabilityClientCases() {
   CHECK(waitUntil([&]() { return finished > 0 || !err.isEmpty(); }, 2000));
   CHECK(finished == 1 && err.isEmpty());
   CHECK(text == QStringLiteral("last"));
+  // Streaming HTTP error carries the URL, status and an actionable hint.
+  mode = 4;
+  err.clear();
+  finished = 0;
+  c.streamChat(server.baseUrl(), QString(), body);
+  CHECK(waitUntil([&]() { return !err.isEmpty() || finished > 0; }, 3000));
+  CHECK(err.contains(QStringLiteral("HTTP 401")));
+  CHECK(err.contains(QStringLiteral("API Key")));
+  CHECK(err.contains(QStringLiteral("/v1/chat/completions")));
 }

@@ -4,6 +4,7 @@
 #include <QCheckBox>
 #include <QLabel>
 #include <QMetaObject>
+#include <QPointer>
 #include <QProgressBar>
 #include <QPushButton>
 #include <QThread>
@@ -14,17 +15,25 @@ PstBackupDialog::~PstBackupDialog() {
   if (m_cancelFlag) {
     m_cancelFlag->store(true);
   }
-  if (m_thread) {
-    m_thread->wait(5000);
-    m_thread->deleteLater();
-    m_thread = nullptr;
+  cleanupThread();
+}
+
+void PstBackupDialog::cleanupThread() {
+  if (!m_thread) {
+    return;
   }
+  QThread* th = m_thread;
+  m_thread = nullptr;
+  th->disconnect(this);
+  th->wait();
+  delete th;
 }
 
 void PstBackupDialog::startBackup() {
   if (m_running) {
     return;
   }
+  cleanupThread();
   const QString path = pstPath();
   if (path.isEmpty()) {
     m_error->setText(QStringLiteral(
@@ -67,11 +76,14 @@ void PstBackupDialog::startBackup() {
         this, [this, rep]() { onDone(rep); }, Qt::QueuedConnection);
   });
   m_thread = th;
-  connect(th, &QThread::finished, this, [this, th]() {
-    if (m_thread == th) {
+  connect(th, &QThread::finished, this, [this, safe = QPointer<QThread>(th)]() {
+    QThread* t = safe.data();
+    if (m_thread == t) {
       m_thread = nullptr;
     }
-    th->deleteLater();
+    if (t) {
+      t->deleteLater();
+    }
   });
   th->start();
 }

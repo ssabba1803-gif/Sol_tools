@@ -48,14 +48,10 @@ void MainWindow::addImagePending(const QImage& img, const QString& name) {
                           .arg(imagex::kMaxImages));
     return;
   }
-  QImage send = img;
-  if (send.width() > 1600 || send.height() > 1600) {
-    send = send.scaled(1600, 1600, Qt::KeepAspectRatio,
-                       Qt::SmoothTransformation);
-  }
-  const QByteArray png = imagex::encodePng(send);
+  const QByteArray png = imagex::encodeForChat(img);
   if (png.isEmpty()) {
-    m_chat->addNotice(QStringLiteral("이미지를 변환할 수 없습니다."));
+    m_chat->addNotice(QStringLiteral(
+        "이미지를 변환할 수 없습니다 (손상되었거나 너무 큽니다)."));
     return;
   }
   const QString label = name.isEmpty()
@@ -84,8 +80,7 @@ void MainWindow::attachExcerptFile(const QFileInfo& fi) {
 void MainWindow::attachPlainFile(const QFileInfo& fi) {
   const QString path = fi.absoluteFilePath();
   if (hasImageExt(path)) {
-    const QImage img(path);
-    addImagePending(img, fi.fileName());
+    addImagePending(imagex::loadImageFile(path), fi.fileName());
     return;
   }
   if (fi.size() > attachx::kMaxFileBytes) {
@@ -103,6 +98,13 @@ void MainWindow::attachPlainFile(const QFileInfo& fi) {
     m_chat->addNotice(excerptErrorText(path, QString()));
     return;
   }
-  const QString text = textx::decodeBytes(f.read(attachx::kInlineBytes));
+  const QByteArray head = f.read(attachx::kInlineBytes);
+  if (textx::looksBinary(head)) {
+    m_chat->addNotice(QStringLiteral(
+        "바이너리(텍스트 아님) 파일은 텍스트로 첨부할 수 없습니다: %1")
+                          .arg(fi.fileName()));
+    return;
+  }
+  const QString text = textx::decodeBytes(head);
   addPending(attachx::chipLabel(fi.fileName(), fi.size(), false), text);
 }

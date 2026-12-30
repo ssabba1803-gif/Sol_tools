@@ -16,7 +16,11 @@ bool canProbePost(int status, QNetworkReply::NetworkError err,
       err == QNetworkReply::TimeoutError ||
       err == QNetworkReply::OperationCanceledError ||
       err == QNetworkReply::HostNotFoundError ||
-      err == QNetworkReply::ConnectionRefusedError) {
+      err == QNetworkReply::ConnectionRefusedError ||
+      err == QNetworkReply::ProxyAuthenticationRequiredError ||
+      err == QNetworkReply::ProxyNotFoundError ||
+      err == QNetworkReply::ProxyConnectionRefusedError ||
+      err == QNetworkReply::ProxyTimeoutError) {
     return false;
   }
   return true;

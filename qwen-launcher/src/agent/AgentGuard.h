@@ -38,6 +38,8 @@ bool hasDangerousPattern(const QString& fullLower, QString* reason);
 // Shell-string patterns added by the second audit (find -delete etc).
 bool extendedShellPatterns(const QString& fullLower, QString* reason);
 // Strips leading wrappers (env/timeout/busybox) to the effective command.
+QStringList stripEnv(const QStringList& cur);
+QStringList stripTimeout(const QStringList& cur);
 QStringList unwrapWrappers(const QStringList& argv);
 // Auto-mode only: inline code flags (-c/-e) and in-place sed -i.
 bool autoModeInlineBlocked(const QStringList& eff, QString* reason);

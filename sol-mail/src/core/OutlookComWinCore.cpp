@@ -44,6 +44,9 @@ IDispatch* acquireApp(const CLSID& clsid) {
 }
 
 bool invokeV(IDispatch* obj, const wchar_t* name, WORD flags, VARIANT* out) {
+  if (out) {
+    VariantInit(out);
+  }
   if (!obj) {
     return false;
   }
@@ -52,12 +55,14 @@ bool invokeV(IDispatch* obj, const wchar_t* name, WORD flags, VARIANT* out) {
     return false;
   }
   DISPPARAMS dp = {nullptr, nullptr, 0, 0};
-  VariantInit(out);
   return SUCCEEDED(obj->Invoke(id, IID_NULL, LOCALE_USER_DEFAULT, flags, &dp,
                                out, nullptr, nullptr));
 }
 
 bool invoke1(IDispatch* obj, const wchar_t* name, VARIANT arg, VARIANT* out) {
+  if (out) {
+    VariantInit(out);
+  }
   if (!obj) {
     return false;
   }
@@ -66,7 +71,6 @@ bool invoke1(IDispatch* obj, const wchar_t* name, VARIANT arg, VARIANT* out) {
     return false;
   }
   DISPPARAMS dp = {&arg, nullptr, 1, 0};
-  VariantInit(out);
   return SUCCEEDED(obj->Invoke(id, IID_NULL, LOCALE_USER_DEFAULT,
                                DISPATCH_PROPERTYGET | DISPATCH_METHOD, &dp,
                                out, nullptr, nullptr));
@@ -78,7 +82,7 @@ QString propStr(IDispatch* o, const wchar_t* n) {
     return QString();
   }
   QString s;
-  if (v.vt == VT_BSTR) {
+  if (v.vt == VT_BSTR && v.bstrVal) {
     s = QString::fromWCharArray(v.bstrVal, SysStringLen(v.bstrVal));
   }
   VariantClear(&v);

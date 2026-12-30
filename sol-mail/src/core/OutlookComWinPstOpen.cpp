@@ -7,6 +7,7 @@
 
 #include "core/OutlookComWinPst.h"
 #include "core/OutlookComWinPriv.h"
+#include "core/PstPath.h"
 #include "core/PstTypes.h"
 
 using outlookcom::win::itemAt;
@@ -18,6 +19,7 @@ pstbackup::Error WinPstPort::ensureReady() {
   if (!supported()) {
     return pstbackup::makeNotRunningError();
   }
+  releaseAll();
   const HRESULT init = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
   if (SUCCEEDED(init)) {
     m_comInit = true;
@@ -67,8 +69,6 @@ IDispatch* WinPstPort::findStoreRoot(const QString& pstPath) const {
   if (!m_ns) {
     return nullptr;
   }
-  const QString target =
-      QDir::cleanPath(QFileInfo(pstPath).absoluteFilePath());
   IDispatch* folders = propObj(m_ns, L"Folders");
   if (!folders) {
     return nullptr;
@@ -86,9 +86,7 @@ IDispatch* WinPstPort::findStoreRoot(const QString& pstPath) const {
       fp = propStr(store, L"FilePath");
       store->Release();
     }
-    const QString norm = QDir::cleanPath(QFileInfo(fp).absoluteFilePath());
-    const bool same =
-        !fp.isEmpty() && norm.compare(target, Qt::CaseInsensitive) == 0;
+    const bool same = pstpath::samePstPath(fp, pstPath);
     if (!same) {
       root->Release();
       continue;

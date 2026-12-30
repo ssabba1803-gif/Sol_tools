@@ -1,7 +1,59 @@
 #include "agent/AgentGuard.h"
 
+#include <QProcess>
+
 namespace guard {
 namespace detail {
+
+QStringList stripEnv(const QStringList& cur) {
+  int i = 1;
+  while (i < cur.size()) {
+    const QString a = cur.at(i);
+    if (a == QLatin1String("--")) return cur.mid(i + 1);
+    const QString splitPrefix = QStringLiteral("--split-string=");
+    const bool shortOpt = a.startsWith('-') && !a.startsWith("--");
+    const int sPos = shortOpt ? int(a.indexOf(QLatin1Char('S'), 1)) : -1;
+    if (a == QLatin1String("-S") || a.startsWith(splitPrefix) || sPos > 0) {
+      const QString attached = a.startsWith(splitPrefix)
+          ? a.mid(int(splitPrefix.size()))
+          : (sPos > 0 ? a.mid(sPos + 1) : QString());
+      const bool inlineSpec = !attached.isEmpty() ||
+                              a.startsWith(splitPrefix);
+      const QString spec = inlineSpec ? attached
+          : (i + 1 < cur.size() ? cur.at(i + 1) : QString());
+      QStringList expanded = QProcess::splitCommand(spec);
+      expanded += cur.mid(inlineSpec ? i + 1 : i + 2);
+      return expanded;
+    }
+    if (!a.startsWith(QLatin1Char('-')) && !a.contains(QLatin1Char('='))) {
+      break;
+    }
+    const bool takesValue = a == QLatin1String("-u") ||
+                            a == QLatin1String("-C") ||
+                            a == QLatin1String("--unset") ||
+                            a == QLatin1String("--chdir");
+    i += takesValue ? 2 : 1;
+  }
+  return cur.mid(i);
+}
+
+QStringList stripTimeout(const QStringList& cur) {
+  int i = 1;
+  while (i < cur.size() && cur.at(i).startsWith(QLatin1Char('-'))) {
+    const QString a = cur.at(i);
+    if (a == QLatin1String("--")) {
+      ++i;
+      break;
+    }
+    const bool takesValue =
+        a == QLatin1String("-s") || a == QLatin1String("-k") ||
+        a == QLatin1String("--signal") || a == QLatin1String("--kill-after");
+    i += takesValue ? 2 : 1;
+  }
+  i += 1;  // duration argument
+  if (i < cur.size() && cur.at(i) == QLatin1String("--")) ++i;
+  return cur.mid(qMin(i, int(cur.size())));
+}
 
 namespace {
 
@@ -28,34 +80,6 @@ bool hasToken(const QStringList& args, const QString& token) {
     if (a.compare(token, Qt::CaseInsensitive) == 0) return true;
   }
   return false;
-}
-
-QStringList stripEnv(const QStringList& cur) {
-  int i = 1;
-  while (i < cur.size()) {
-    const QString a = cur.at(i);
-    if (a == QLatin1String("--")) return cur.mid(i + 1);
-    if (!a.startsWith('-') && !a.contains(QLatin1Char('='))) break;
-    const bool takesValue =
-        a == QLatin1String("-u") || a == QLatin1String("-C") ||
-        a == QLatin1String("-S") || a == QLatin1String("--unset") ||
-        a == QLatin1String("--chdir");
-    i += takesValue ? 2 : 1;
-  }
-  return cur.mid(i);
-}
-
-QStringList stripTimeout(const QStringList& cur) {
-  int i = 1;
-  while (i < cur.size() && cur.at(i).startsWith('-')) {
-    const QString a = cur.at(i);
-    const bool takesValue =
-        a == QLatin1String("-s") || a == QLatin1String("-k") ||
-        a == QLatin1String("--signal") || a == QLatin1String("--kill-after");
-    i += takesValue ? 2 : 1;
-  }
-  i += 1;  // duration argument
-  return cur.mid(qMin(i, int(cur.size())));
 }
 
 QString gitSub(const QStringList& args) {
@@ -96,18 +120,6 @@ bool xargsRemoves(const QStringList& args) {
 }
 
 }  // namespace
-
-QStringList unwrapWrappers(const QStringList& argv) {
-  QStringList cur = argv;
-  for (int n = 0; n < 4 && !cur.isEmpty(); ++n) {
-    const QString p = programName(cur.first());
-    if (p == QLatin1String("env")) cur = stripEnv(cur);
-    else if (p == QLatin1String("timeout")) cur = stripTimeout(cur);
-    else if (p == QLatin1String("busybox")) cur = cur.mid(1);
-    else break;
-  }
-  return cur;
-}
 
 bool destructiveExtended(const QStringList& eff, QString* reason) {
   if (eff.isEmpty()) return false;

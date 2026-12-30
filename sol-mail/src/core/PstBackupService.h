@@ -35,6 +35,10 @@ struct Report {
 // Default suggestion: <기본 백업 폴더>/SolMail_Archive_YYYY.pst
 QString defaultPstPath();
 
+// Request validation + final path resolution (adds .pst, creates folder).
+Error validateRequest(const Request& req, QString* outPath);
+qint64 requiredBytes(qint64 totalBytes);
+
 // Non-deleting .pst export: copies each source mail into a Unicode PST
 // store (Classic Outlook COM AddStoreEx + MailItem.Copy + Move), skipping
 // mails already copied (journal + destination key scan) and honoring

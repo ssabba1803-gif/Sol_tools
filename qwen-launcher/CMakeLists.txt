@@ -60,7 +60,7 @@ add_library(qwen_core STATIC
   "src/agent/AgentGuard.h" "src/agent/AgentGuardPath.cpp"
   "src/agent/AgentGuardCmd.cpp" "src/agent/AgentGuardScan.cpp"
   "src/agent/AgentGuardCmd2.cpp" "src/agent/AgentGuardInline.cpp"
-  "src/agent/AgentGuardArgv.cpp"
+  "src/agent/AgentGuardArgv.cpp" "src/agent/AgentGuardWrap.cpp"
   "src/agent/AgentProcUtil.h" "src/agent/AgentProcUtil.cpp"
   "src/agent/AgentProtocol.h" "src/agent/AgentProtocol.cpp"
   "src/agent/AgentCompress.cpp"
@@ -75,6 +75,7 @@ add_library(qwen_core STATIC
   "src/core/NetDiagnostics.h" "src/core/NetDiagnostics.cpp"
   "src/core/NetHints.cpp"
   "src/core/SmartExcerpt.h" "src/core/SmartExcerpt.cpp"
+  "src/core/SmartExcerptLabel.cpp"
   "src/core/ImagePayload.h" "src/core/ImagePayload.cpp"
 )
 target_include_directories(qwen_core PUBLIC src)

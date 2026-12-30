@@ -1,4 +1,5 @@
 #include <QApplication>
+#include <QFile>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -77,6 +78,33 @@ int main(int argc, char** argv) {
   CHECK(!imagex::isImagePending(QStringLiteral("plain text"), &back));
   CHECK(!imagex::chipIcon(pending).isNull());
   CHECK(imagex::chipIcon(QStringLiteral("plain text")).isNull());
+
+  // Only data:image URLs are accepted and at most kMaxImages are kept.
+  const QJsonValue mixed = imagex::userContent(
+      QStringLiteral("x"),
+      {QStringLiteral("https://evil/x.png"), url, url, url, url, url});
+  CHECK(mixed.isArray() && mixed.toArray().size() == 1 + imagex::kMaxImages);
+  const QJsonValue none = imagex::userContent(
+      QStringLiteral("plain"), {QStringLiteral("http://a/b.png")});
+  CHECK(none.isString() && none.toString() == QStringLiteral("plain"));
+  // encodeForChat caps the PNG size; corrupt/missing/huge files load null.
+  QTemporaryDir idir;
+  CHECK(idir.isValid());
+  const QByteArray enc = imagex::encodeForChat(img);
+  CHECK(!enc.isEmpty() && enc.size() <= imagex::kMaxEncodedBytes);
+  CHECK(imagex::encodeForChat(QImage()).isEmpty());
+  CHECK(imagex::loadImageFile(idir.path() + QStringLiteral("/no.png"))
+            .isNull());
+  QFile bad(idir.path() + QStringLiteral("/bad.png"));
+  CHECK(bad.open(QIODevice::WriteOnly));
+  bad.write("not a png");
+  bad.close();
+  CHECK(imagex::loadImageFile(bad.fileName()).isNull());
+  QFile huge(idir.path() + QStringLiteral("/huge.png"));
+  CHECK(huge.open(QIODevice::WriteOnly));
+  CHECK(huge.resize(imagex::kMaxSourceFileBytes + 1));
+  huge.close();
+  CHECK(imagex::loadImageFile(huge.fileName()).isNull());
 
   // ChatStore keeps image attachments across save/load.
   QTemporaryDir dir;

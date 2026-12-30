@@ -29,6 +29,9 @@ namespace pst {
 ComCall invokeNamed(IDispatch* obj, const wchar_t* name, WORD flags,
                     VARIANT* args, int argc, VARIANT* out) {
   ComCall r;
+  if (out) {
+    VariantInit(out);
+  }
   if (!obj) {
     return r;
   }
@@ -48,9 +51,6 @@ ComCall invokeNamed(IDispatch* obj, const wchar_t* name, WORD flags,
   dp.rgdispidNamedArgs = nullptr;
   dp.cArgs = static_cast<UINT>(count);
   dp.cNamedArgs = 0;
-  if (out) {
-    VariantInit(out);
-  }
   EXCEPINFO ex;
   std::memset(&ex, 0, sizeof(ex));
   r.hr = obj->Invoke(id, IID_NULL, LOCALE_USER_DEFAULT, flags, &dp, out,

@@ -4,6 +4,8 @@
 #include <QFileInfo>
 #include <QStringDecoder>
 
+#include "core/LegacyText.h"
+
 namespace {
 
 bool extIn(const QString& name, const QStringList& exts) {
@@ -85,9 +87,5 @@ QString readTextHead(const QString& absPath, int maxBytes, bool* truncated) {
   if (!utf8.hasError()) {
     return text;
   }
-  QStringDecoder cp949("CP949");
-  if (cp949.isValid()) {
-    return cp949(head);
-  }
-  return QString::fromLocal8Bit(head);
+  return legacytext::decodeCp949(head);
 }

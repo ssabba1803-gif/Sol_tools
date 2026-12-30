@@ -5,6 +5,8 @@
 #include <QStringDecoder>
 #include <QStringEncoder>
 
+#include "core/LegacyText.h"
+
 namespace eml {
 
 QString decodeCharset(const QByteArray& bytes, const QString& charsetIn) {
@@ -18,8 +20,7 @@ QString decodeCharset(const QByteArray& bytes, const QString& charsetIn) {
     return utf8Text;
   }
   if (asciiLike && cs.isEmpty()) {
-    QStringDecoder kr("EUC-KR");
-    return kr.isValid() ? kr(bytes) : QString::fromLatin1(bytes);
+    return legacytext::decodeCp949(bytes);
   }
   if (asciiLike) {
     return QString::fromLatin1(bytes);
@@ -28,12 +29,14 @@ QString decodeCharset(const QByteArray& bytes, const QString& charsetIn) {
       cs == QStringLiteral("latin1") || cs == QStringLiteral("latin-1")) {
     return QString::fromLatin1(bytes);
   }
-  const bool isKsc = cs == QStringLiteral("ks_c_5601-1987") ||
-                     cs == QStringLiteral("ksc5601");
-  const QByteArray csName =
-      isKsc ? QByteArray("EUC-KR") : charsetIn.trimmed().toUtf8();
-  QStringDecoder dec(csName.constData());
-  return dec.isValid() ? dec(bytes) : utf8Text;
+  if (legacytext::isKoreanLegacyCharset(cs)) {
+    return legacytext::decodeCp949(bytes);
+  }
+  QStringDecoder dec(charsetIn.trimmed().toUtf8().constData());
+  if (dec.isValid()) {
+    return dec(bytes);
+  }
+  return utf8Text;
 }
 
 QByteArray decodeQuotedPrintable(const QByteArray& in) {

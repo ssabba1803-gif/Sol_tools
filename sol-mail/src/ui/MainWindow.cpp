@@ -80,9 +80,13 @@ MainWindow::~MainWindow() {
   m_ai.cancelAll();
   if (m_backupThread) {
     m_backupThread->wait();
+    delete m_backupThread;
+    m_backupThread = nullptr;
   }
   if (m_outlookThread) {
     m_outlookThread->wait();
+    delete m_outlookThread;
+    m_outlookThread = nullptr;
   }
   m_db.close();
 }

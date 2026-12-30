@@ -21,6 +21,11 @@ QString describeFailure(const QString& url, int httpStatus,
                         const QString& errorString, bool allowSelfSigned,
                         bool bypassProxy);
 
+// Short actionable hint for a failed request (empty when none applies).
+QString failureHint(int httpStatus, QNetworkReply::NetworkError error,
+                    const QString& errorString, bool allowSelfSigned,
+                    bool bypassProxy);
+
 // Minimal POST /v1/chat/completions probe body (stream false, 1 token).
 QByteArray postProbeBody(const QString& modelId);
 

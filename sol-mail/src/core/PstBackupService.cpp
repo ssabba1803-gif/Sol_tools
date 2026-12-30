@@ -17,31 +17,6 @@ struct ScopeJob {
   ScanResult scan;
 };
 
-Error validateRequest(const Request& req, QString* outPath) {
-  *outPath = req.pstPath.trimmed();
-  if (outPath->isEmpty()) {
-    return makeBadPathError(QString());
-  }
-  if (!outPath->endsWith(QStringLiteral(".pst"), Qt::CaseInsensitive)) {
-    *outPath += QStringLiteral(".pst");
-  }
-  if (!req.inbox && !req.sent) {
-    return makeNoScopeError();
-  }
-  const QString dir = QFileInfo(*outPath).absolutePath();
-  if (!QDir().mkpath(dir)) {
-    return makeBadPathError(dir);
-  }
-  if (!QFileInfo(dir).isWritable()) {
-    return makePolicyError(QStringLiteral("폴더에 쓰기 권한이 없습니다"));
-  }
-  return Error();
-}
-
-qint64 requiredBytes(qint64 totalBytes) {
-  return totalBytes + qMax<qint64>(totalBytes / 10, 1024 * 1024);
-}
-
 }  // namespace
 
 QString Report::summary() const {
@@ -138,7 +113,8 @@ Report Service::run(const Request& req) {
     if (canceled) {
       break;
     }
-  }  m_port->closeStore(storeId, req.keepMounted);
+  }
+  m_port->closeStore(storeId, req.keepMounted);
   rep.canceled = canceled;
   rep.ok = abortErr.ok() && !canceled;
   rep.error = abortErr;
