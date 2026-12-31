@@ -61,7 +61,7 @@ int main(int argc, char** argv) {
   CHECK(db.countMails() == 9);
   // Cleanup only targets mails that are backed up (pinned=0 AND backed_up=1).
   db.markBackedUp({notifId, dupOld, dupNew, bigId, verIds.at(0),
-                   verIds.at(1), verIds.at(2), verIds.at(3), keepId}, now);
+                   verIds.at(1), verIds.at(2), verIds.at(3), keepId});
 
   CleanupService svc(db, store);
   const QVector<CleanupCandidate> cands = svc.scan(now);
@@ -137,7 +137,7 @@ int main(int argc, char** argv) {
   const qint64 notif2 = add(n2);
   db.updateClassification(
       notif2, Classification{Priority::Info, "점검", "", true}, 1);
-  db.markBackedUp({notif2}, now + 1000);
+  db.markBackedUp({notif2});
   svc.scanAndStore(now + 1000);
   const QVector<CleanupCandidate> again = db.pendingCandidates();
   CHECK(!again.isEmpty());

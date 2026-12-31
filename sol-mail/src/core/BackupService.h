@@ -53,8 +53,10 @@ class BackupService {
                      BackupReport* rep);
   bool writeSnapshot(const QString& backupDir, QString* snapshotPath,
                      QString* err);
+  bool commitCheckpoint(const QVector<qint64>& ids, qint64 lastBackupAt,
+                        BackupReport* rep);
   bool exportOne(const MailDetail& detail, const QString& backupDir,
-                 BackupReport* rep);
+                 BackupReport* rep, QString* why);
   static QString emlFileName(const MailDetail& detail);
   MailDatabase& m_db;
   AppSettings m_settings;

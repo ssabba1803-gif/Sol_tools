@@ -25,7 +25,7 @@ int runWindowCleanupChecks(const QString& dataDir) {
   AttachmentStore st2(apppaths::attachmentsDir());
   MailImporter imp2(db2, st2);
   const qint64 oldId = imp2.importMail(old, 0).mailId;
-  db2.markBackedUp({oldId}, 1);
+  db2.markBackedUp({oldId});
   db2.updateClassification(oldId,
                            Classification{Priority::Info, "공지", "", true},
                            1);
