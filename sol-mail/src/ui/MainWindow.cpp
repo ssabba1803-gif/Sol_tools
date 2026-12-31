@@ -37,7 +37,6 @@ MainWindow::MainWindow(const QString& dataDirOverride, QWidget* parent)
   setMinimumSize(1120, 680);
   m_settings = AppSettings::load(apppaths::settingsPath());
   m_store = std::make_unique<AttachmentStore>(apppaths::attachmentsDir());
-  m_creds = createCredentialStore();
   m_ai.setConfig(m_settings);
   m_nam = new QNetworkAccessManager(this);
   m_aiSearchTimer = new QTimer(this);
@@ -57,6 +56,7 @@ MainWindow::MainWindow(const QString& dataDirOverride, QWidget* parent)
   wireSignals();
   loadSettingsIntoDrawer();
   applySidebarOpen();
+  applySplitterState();
   updateListModeButtons();
   QString err;
   const bool opened = m_db.open(apppaths::dbPath(), &err);
@@ -69,7 +69,6 @@ MainWindow::MainWindow(const QString& dataDirOverride, QWidget* parent)
   refreshSidebar();
   reloadList();
   refreshBanner();
-  updatePwBanner();
   enqueueUnclassified();
 }
 

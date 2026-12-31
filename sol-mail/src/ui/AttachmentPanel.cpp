@@ -11,6 +11,7 @@
 #include <QVBoxLayout>
 
 #include "core/AttachmentKinds.h"
+#include "core/AttachmentVisibility.h"
 #include "core/TextUtil.h"
 
 AttachmentPanel::AttachmentPanel(QWidget* parent) : QWidget(parent) {
@@ -78,11 +79,12 @@ QString chipPrefix(AttachKind kind) {
 }
 
 void AttachmentPanel::setAttachments(const QVector<AttachmentRow>& atts,
-                                     const QString& root) {
+                                     const QString& root,
+                                     const QString& bodyHtml) {
   clearAttachments();
   m_root = root;
   for (const AttachmentRow& a : atts) {
-    if (a.isInline) {
+    if (!attachvis::isVisibleRow(a, bodyHtml)) {
       continue;
     }
     m_items.append(a);

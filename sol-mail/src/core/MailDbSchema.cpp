@@ -34,6 +34,7 @@ const char* kSchemaSql =
     " ai_state INTEGER NOT NULL DEFAULT 0,"
     " pinned INTEGER NOT NULL DEFAULT 0,"
     " backed_up INTEGER NOT NULL DEFAULT 0,"
+    " read_at INTEGER NOT NULL DEFAULT 0,"
     " imported_at INTEGER NOT NULL DEFAULT 0);"
     "CREATE TABLE IF NOT EXISTS blobs("
     " sha256 TEXT PRIMARY KEY,"
@@ -130,7 +131,10 @@ bool MailDatabase::runSchema() {
   }
   exec(QStringLiteral("PRAGMA synchronous=NORMAL;"));
   exec(QStringLiteral("PRAGMA temp_store=MEMORY;"));
-  return exec(QString::fromLatin1(kSchemaSql));
+  if (!exec(QString::fromLatin1(kSchemaSql))) {
+    return false;
+  }
+  return migrateReadState();
 }
 
 bool MailDatabase::begin() {

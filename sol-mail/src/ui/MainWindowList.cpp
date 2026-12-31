@@ -15,7 +15,6 @@
 #include "ui/MainWindow.h"
 #include "ui/SettingsDrawer.h"
 
-
 QVector<qint64> MainWindow::cleanupCandidateMailIds() const {
   QVector<qint64> ids;
   for (const CleanupCandidate& c : m_db.pendingCandidates()) {
@@ -73,6 +72,7 @@ void MainWindow::refreshSidebar() {
   c.folders = m_db.folderCounts();
   c.inbox = c.folders.value(QStringLiteral("INBOX"));
   c.sent = c.folders.value(QStringLiteral("Sent"));
+  c.deleted = c.folders.value(QStringLiteral("Deleted"));
   const QHash<int, int> pc = m_db.priorityCounts();
   c.now = pc.value(int(Priority::Now));
   c.waiting = pc.value(int(Priority::Waiting));
@@ -100,4 +100,3 @@ void MainWindow::onAttachChip(bool on) {
   m_attachOnly = on;
   reloadList();
 }
-

@@ -114,14 +114,15 @@ void SettingsDrawer::onFetchModels() {
   emit fetchModelsRequested(m_baseUrl->text().trimmed(), m_apiKey->text());
 }
 
-void SettingsDrawer::onSavePassword() {
-  const QString pw = m_pwField->text();
-  if (pw.isEmpty()) {
-    setAccountStatus(false, QStringLiteral("새 비밀번호를 입력하세요."));
+void SettingsDrawer::onChatSend() {
+  if (m_chatBusy) {
     return;
   }
-  emit passwordChangeRequested(pw);
-  m_pwField->clear();
+  const QString question = m_chatInput->text().trimmed();
+  if (question.isEmpty()) {
+    return;
+  }
+  emit chatTestRequested(question);
 }
 
 void SettingsDrawer::onKindChanged() {
@@ -131,15 +132,10 @@ void SettingsDrawer::onKindChanged() {
 void SettingsDrawer::updateKindFields() {
   const QString kind = m_kind->currentData().toString();
   m_emlBox->setVisible(kind == QStringLiteral("eml"));
-  m_imapBox->setVisible(kind == QStringLiteral("imap"));
   if (kind == QStringLiteral("com")) {
     m_kindHint->setText(QStringLiteral(
         "Outlook 로그인 세션을 그대로 사용합니다. 비밀번호를 저장하지 않으며 "
         "매달 변경해도 다시 입력할 필요가 없습니다."));
-  }
-  if (kind == QStringLiteral("imap")) {
-    m_kindHint->setText(QStringLiteral(
-        "인증 실패 시 1회만 시도하고 즉시 중단합니다(계정 잠김 방지)."));
   }
   if (kind == QStringLiteral("eml")) {
     m_kindHint->setText(QStringLiteral(

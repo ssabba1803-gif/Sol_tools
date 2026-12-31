@@ -4,12 +4,12 @@
 #include <QString>
 #include <memory>
 
-// Secret storage abstraction. Passwords are never written to settings.ini,
-// logs or source: Windows uses DPAPI (current-user), Linux/tests use an
-// in-memory-only stub.
-class CredentialStore {
+// Secret storage for the local LLM API key. The key is never written to
+// settings.ini, logs or source: Windows uses DPAPI (current-user),
+// Linux/tests keep it in an in-memory-only store.
+class SecretStore {
  public:
-  virtual ~CredentialStore() = default;
+  virtual ~SecretStore() = default;
   virtual QString backendName() const = 0;
   virtual bool store(const QString& key, const QString& secret,
                      QString* err) = 0;
@@ -17,7 +17,7 @@ class CredentialStore {
   virtual bool remove(const QString& key, QString* err) = 0;
 };
 
-class MemoryCredentialStore : public CredentialStore {
+class MemorySecretStore : public SecretStore {
  public:
   QString backendName() const override { return QStringLiteral("memory"); }
   bool store(const QString& key, const QString& secret,
@@ -30,15 +30,14 @@ class MemoryCredentialStore : public CredentialStore {
   QHash<QString, QString> m_map;
 };
 
-std::unique_ptr<CredentialStore> createCredentialStore();
+std::unique_ptr<SecretStore> createSecretStore();
 #ifdef Q_OS_WIN
-std::unique_ptr<CredentialStore> createWindowsCredentialStore();
+std::unique_ptr<SecretStore> createWindowsSecretStore();
 #endif
 
-QString imapCredentialKey(const QString& host, const QString& user);
+// Process-wide store used by AppSettings load/save (Windows DPAPI-backed,
+// in-memory elsewhere) so a saved key round-trips within the run.
+SecretStore* sharedSecretStore();
+
 // Key under which the local LLM API key is kept (never in settings.ini).
 QString llmApiKeyKey();
-
-// Password age reminder (28~30 day cycle). Invalid/empty date -> not due.
-bool passwordRefreshDue(const QString& changedAtYmd, qint64 nowMs,
-                        int days = 28);

@@ -34,7 +34,6 @@ class MailPreview : public QWidget {
 
  signals:
   void showImagesRequested(const QStringList& urls);
-  void openInOutlookRequested();
   void modeToggled(bool dark);
 
  private slots:
@@ -61,7 +60,6 @@ class MailPreview : public QWidget {
   QLabel* m_summary = nullptr;
   QPushButton* m_modeBtn = nullptr;
   QPushButton* m_imageBtn = nullptr;
-  QPushButton* m_outlookBtn = nullptr;
   MailTextBrowser* m_browser = nullptr;
   AttachmentPanel* m_attach = nullptr;
 };

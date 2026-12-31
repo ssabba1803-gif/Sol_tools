@@ -45,6 +45,10 @@ void AiClient::emitFailure(Kind kind, qint64 mailId, const QString& question,
     emit modelsError(error);
     return;
   }
+  if (kind == Chat) {
+    emit chatFinished(false, 0, error);
+    return;
+  }
   emit testFinished(false, 0, error);
 }
 

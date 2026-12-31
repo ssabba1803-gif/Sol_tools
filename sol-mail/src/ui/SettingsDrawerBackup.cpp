@@ -8,6 +8,7 @@
 #include <QTimeEdit>
 #include <QVBoxLayout>
 
+#include "core/PstImportPort.h"
 #include "core/PstPort.h"
 #include "ui/ToggleSwitch.h"
 
@@ -61,6 +62,25 @@ QWidget* SettingsDrawer::buildBackupPage() {
   m_schedBtn->setCursor(Qt::PointingHandCursor);
   btnRow->addWidget(m_schedBtn);
   v->addLayout(btnRow);
+  auto* div = new QFrame(page);
+  div->setFixedHeight(1);
+  div->setStyleSheet(QStringLiteral("background:#26262E;"));
+  v->addWidget(div);
+  m_pstImportBtn = new QPushButton(QStringLiteral("PST 불러오기…"), page);
+  m_pstImportBtn->setObjectName(QStringLiteral("primaryBtn"));
+  m_pstImportBtn->setCursor(Qt::PointingHandCursor);
+  m_pstImportBtn->setEnabled(pstimport::pstImportSupported());
+  v->addWidget(m_pstImportBtn);
+  m_pstImportHint = makeHint(QStringLiteral(""), page);
+  m_pstImportHint->setText(
+      pstimport::pstImportSupported()
+          ? QStringLiteral("기존 .pst 파일의 메일을 로컬 DB로 가져옵니다. 원본 "
+                           "파일은 그대로이며(임시 복사본만 읽음) 이미 가져온 "
+                           "메일은 건너뜁니다. 사이드바 `PST 편지함`에 "
+                           "표시됩니다.")
+          : QStringLiteral("Classic Outlook(Windows) 전용 기능 — 이 환경에서는 "
+                           "사용할 수 없습니다."));
+  v->addWidget(m_pstImportHint);
   m_pstBtn = new QPushButton(QStringLiteral("PST로 백업…"), page);
   m_pstBtn->setObjectName(QStringLiteral("secondaryBtn"));
   m_pstBtn->setCursor(Qt::PointingHandCursor);
@@ -78,10 +98,10 @@ QWidget* SettingsDrawer::buildBackupPage() {
         "없습니다."));
   }
   v->addWidget(m_pstHint);
-  auto* div = new QFrame(page);
-  div->setFixedHeight(1);
-  div->setStyleSheet(QStringLiteral("background:#26262E;"));
-  v->addWidget(div);
+  auto* div2 = new QFrame(page);
+  div2->setFixedHeight(1);
+  div2->setStyleSheet(QStringLiteral("background:#26262E;"));
+  v->addWidget(div2);
   auto* toastRow = new QHBoxLayout();
   toastRow->setSpacing(10);
   m_toast = new ToggleSwitch(page);
@@ -107,5 +127,7 @@ QWidget* SettingsDrawer::buildBackupPage() {
           &SettingsDrawer::installScheduleRequested);
   connect(m_pstBtn, &QPushButton::clicked, this,
           &SettingsDrawer::pstBackupRequested);
+  connect(m_pstImportBtn, &QPushButton::clicked, this,
+          &SettingsDrawer::pstImportRequested);
   return page;
 }

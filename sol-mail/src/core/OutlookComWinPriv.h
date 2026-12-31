@@ -24,6 +24,9 @@ bool sortReceivedDesc(IDispatch* items);
 IDispatch* acquireApp(const CLSID& clsid);
 QVector<RawMail> readOutlookItem(IDispatch* item, const QString& folder,
                                  const QString& prefix, qint64 sinceMs);
+// Reads one item's attachments into mail->attachments (shared by the sync and
+// PST-import readers).
+void readAttachments(IDispatch* item, const QString& tmpDir, RawMail* mail);
 
 }  // namespace win
 }  // namespace outlookcom

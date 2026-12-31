@@ -46,6 +46,17 @@ QString canonicalFolderName(const QString& rawFolder) {
   if (isSent) {
     return QStringLiteral("Sent");
   }
+  const bool isDeleted =
+      lower == QStringLiteral("deleted items") ||
+      lower == QStringLiteral("deleted") ||
+      lower == QStringLiteral("trash") ||
+      first.contains(QStringLiteral("지운편지함")) ||
+      first.contains(QStringLiteral("지운 편지함")) ||
+      first.contains(QStringLiteral("삭제된 항목")) ||
+      first.contains(QStringLiteral("삭제 항목"));
+  if (isDeleted) {
+    return QStringLiteral("Deleted");
+  }
   return raw;
 }
 
@@ -69,6 +80,9 @@ bool folderIncluded(const FolderPolicy& policy, const QString& folder) {
   if (c == QStringLiteral("Sent")) {
     return policy.sent;
   }
+  if (c == QStringLiteral("Deleted")) {
+    return policy.deleted;
+  }
   for (const QString& e : policy.extra) {
     const QString want = canonicalFolderName(e);
     if (want == QStringLiteral("*")) {
@@ -88,6 +102,7 @@ FolderPolicy folderPolicyFromSettings(const AppSettings& s) {
   FolderPolicy p;
   p.inbox = s.syncInbox;
   p.sent = s.syncSent;
+  p.deleted = s.syncDeleted;
   p.extra = parseFolderList(s.syncFolders);
   return p;
 }

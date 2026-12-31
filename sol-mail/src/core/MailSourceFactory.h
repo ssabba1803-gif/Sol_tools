@@ -3,10 +3,8 @@
 #include <memory>
 
 #include "core/AppSettings.h"
-#include "core/CredentialStore.h"
 #include "core/MailSource.h"
 
-std::unique_ptr<IMailSource> createMailSource(const AppSettings& s,
-                                              CredentialStore* store = nullptr);
-// Classic Outlook COM kind ("com"; "outlook_com" accepted as an alias).
+// Classic Outlook COM ("com", "outlook_com" alias) or .eml folder only.
+std::unique_ptr<IMailSource> createMailSource(const AppSettings& s);
 bool isOutlookComKind(const QString& kind);

@@ -1,4 +1,5 @@
 #include <QDateTime>
+#include <QLabel>
 #include <QMetaObject>
 #include <QThread>
 
@@ -29,6 +30,15 @@ void importFetched(MailDatabase& db, AttachmentStore& store,
 constexpr qint64 kSyncOverlapMs = 5 * 60 * 1000;
 
 }  // namespace
+
+void MainWindow::setStatus(const QString& text) {
+  if (!m_statusBadge) {
+    return;
+  }
+  const QString t = text.trimmed();
+  m_statusBadge->setText(t);
+  m_statusBadge->setVisible(!t.isEmpty());
+}
 
 // App start: .eml folders import synchronously (local disk, fast), while
 // Classic Outlook COM syncs in a background thread so the window stays live.
@@ -68,6 +78,9 @@ void MainWindow::syncFromOutlookAsync(const AppSettings& s) {
   if (since > 0) {
     since = qMax<qint64>(0, since - kSyncOverlapMs);
   }
+  const QString start = QStringLiteral("Outlook 동기화 시작…");
+  setStatus(start);
+  m_drawer->setAccountStatus(true, start);
   QThread* th = QThread::create([this, s, policy, since]() {
     std::unique_ptr<IMailSource> src = createMailSource(s);
     src->setProgress([this](const QString& msg) {
@@ -91,16 +104,28 @@ void MainWindow::syncFromOutlookAsync(const AppSettings& s) {
 void MainWindow::onOutlookFetchDone(const FetchResult& fr) {
   m_outlookSyncing = false;
   if (!fr.ok() && !fr.error.trimmed().isEmpty()) {
+    const QString msg = QStringLiteral("Outlook 동기화 실패 — ") + fr.error;
+    setStatus(msg);
+    m_drawer->setAccountStatus(false, msg);
     m_drawer->setBackupStatus(false, fr.error);
+    return;
   }
-  if (fr.ok() && !fr.mails.isEmpty()) {
+  if (!fr.mails.isEmpty()) {
     importFetched(m_db, *m_store, fr.mails);
     m_db.setMeta(QStringLiteral("outlook_last_sync_at"),
                  QString::number(QDateTime::currentMSecsSinceEpoch()));
     refreshSidebar();
     reloadList();
     enqueueUnclassified();
+    const QString msg = QStringLiteral("Outlook 동기화 완료 — %1통 가져옴")
+                            .arg(fr.mails.size());
+    setStatus(msg);
+    m_drawer->setAccountStatus(true, msg);
     return;
   }
+  const QString msg =
+      QStringLiteral("Outlook 동기화 완료 — 새 메일 0통 (이미 최신)");
+  setStatus(msg);
+  m_drawer->setAccountStatus(true, msg);
   reloadList();
 }

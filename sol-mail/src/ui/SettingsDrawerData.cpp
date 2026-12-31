@@ -14,15 +14,14 @@
 
 void SettingsDrawer::load(const AppSettings& s) {
   const QSignalBlocker kindBlock(m_kind);
-  const int k = m_kind->findData(s.sourceKind);
-  m_kind->setCurrentIndex(k >= 0 ? k : m_kind->findData(QStringLiteral("eml")));
+  // v1.3: only Classic Outlook COM and .eml folders remain; a legacy "imap"
+  // value (already normalized on load) falls back to COM.
+  int k = m_kind->findData(s.sourceKind);
+  if (k < 0) {
+    k = m_kind->findData(QStringLiteral("com"));
+  }
+  m_kind->setCurrentIndex(k >= 0 ? k : 0);
   m_emlFolder->setText(s.emlFolder);
-  m_imapHost->setText(s.imapHost);
-  m_imapPort->setValue(s.imapPort);
-  const int sec = m_imapSec->findData(s.imapSecurity);
-  m_imapSec->setCurrentIndex(sec >= 0 ? sec : 0);
-  m_imapUser->setText(s.imapUser);
-  m_pwChanged->setText(s.imapPwChangedAt);
   m_syncInbox->setChecked(s.syncInbox);
   m_syncSent->setChecked(s.syncSent);
   m_syncFolders->setText(s.syncFolders);
@@ -47,13 +46,9 @@ AppSettings SettingsDrawer::collect() const {
   AppSettings a;
   a.sourceKind = m_kind->currentData().toString();
   a.emlFolder = m_emlFolder->text().trimmed();
-  a.imapHost = m_imapHost->text().trimmed();
-  a.imapPort = m_imapPort->value();
-  a.imapSecurity = m_imapSec->currentData().toString();
-  a.imapUser = m_imapUser->text().trimmed();
-  a.imapPwChangedAt = m_pwChanged->text().trimmed();
   a.syncInbox = m_syncInbox->isChecked();
   a.syncSent = m_syncSent->isChecked();
+  a.syncDeleted = true;  // 지운편지함은 항상 서버 메일함에 표시
   a.syncFolders = m_syncFolders->text().trimmed();
   a.baseUrl = m_baseUrl->text().trimmed();
   a.apiKey = m_apiKey->text();
@@ -116,27 +111,10 @@ void SettingsDrawer::setBackupStatus(bool ok, const QString& msg) {
   setStatus(m_backupStatus, ok, msg);
 }
 
-void SettingsDrawer::setPwAgeHint(const QString& msg, bool warn) {
-  m_pwAgeHint->setText(msg);
-  m_pwAgeHint->setStyleSheet(warn ? QStringLiteral("color:#FBBF24;")
-                                  : QStringLiteral("color:#77778A;"));
-}
-
-void SettingsDrawer::focusPasswordField() {
-  setTab(0);
-  const bool isImap = m_kind->currentData().toString() ==
-                      QStringLiteral("imap");
-  if (!isImap) {
-    m_kind->setFocus();
-    return;
-  }
-  m_pwField->setFocus();
-}
-
 void SettingsDrawer::setBusy(bool busy) {
   const bool on = !busy;
   QPushButton* buttons[] = {m_testAccountBtn, m_backupBtn, m_scanBtn,
-                            m_schedBtn};
+                            m_schedBtn, m_pstImportBtn};
   for (QPushButton* b : buttons) {
     if (b) {
       b->setEnabled(on);

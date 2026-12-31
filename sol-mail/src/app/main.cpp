@@ -12,7 +12,7 @@
 int main(int argc, char** argv) {
   const CliOptions cli = parseCli(argc, argv);
   if (cli.version) {
-    std::cout << "Sol Mail 1.0.0\n";
+    std::cout << "Sol Mail 1.3.0\n";
     return 0;
   }
   if (cli.help) {
@@ -37,7 +37,7 @@ int main(int argc, char** argv) {
   QApplication app(argc, argv);
   app.setOrganizationName(QStringLiteral("SolMail"));
   app.setApplicationName(QStringLiteral("SolMail"));
-  app.setApplicationVersion(QStringLiteral("1.0.0"));
+  app.setApplicationVersion(QStringLiteral("1.3.0"));
   QFont font = app.font();
   font.setFamilies({QStringLiteral("Arial Narrow"),
                     QStringLiteral("Pretendard"),

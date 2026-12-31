@@ -16,9 +16,10 @@ BANNED_TOKENS = (
 )
 REQUIRED_TARGETS = (
     "sol_core", "sol_ui", "sol-mail", "sol_eml_tests", "sol_store_tests",
-    "sol_backup_tests", "sol_cleanup_tests", "sol_ai_tests", "sol_imap_tests",
+    "sol_backup_tests", "sol_cleanup_tests", "sol_ai_tests", "sol_attach_tests",
     "sol_list_tests", "sol_schedule_tests", "sol_notify_tests",
-    "sol_ui_tests", "sol_window_tests", "sol_mail_smoke",
+    "sol_ui_tests", "sol_window_tests", "sol_pst_import_tests",
+    "sol_chat_tests", "sol_mail_smoke",
 )
 REQUIRED_FILES = (
     ".github/workflows/linux-tests.yml",

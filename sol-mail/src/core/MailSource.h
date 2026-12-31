@@ -10,10 +10,12 @@
 
 using ProgressCallback = std::function<void(const QString&)>;
 
-// Which mail folders are synced (INBOX + Sent default, plus user folders).
+// Which mail folders are synced (INBOX + Sent + Deleted Items by default,
+// plus user folders).
 struct FolderPolicy {
   bool inbox = true;
   bool sent = true;
+  bool deleted = true;
   QStringList extra;
 };
 

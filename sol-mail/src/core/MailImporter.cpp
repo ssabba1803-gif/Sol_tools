@@ -1,5 +1,6 @@
 #include "core/MailImporter.h"
 
+#include "core/AttachmentVisibility.h"
 #include "core/Sha256.h"
 
 MailImporter::MailImporter(MailDatabase& db, AttachmentStore& store)
@@ -14,8 +15,11 @@ ImportStats MailImporter::importMail(const RawMail& raw, qint64 nowMs) {
   // One mail = one SAVEPOINT: any partial failure rolls the whole mail back
   // so the source key is not recorded and the next run can retry it.
   m_db.exec(QStringLiteral("SAVEPOINT import_mail;"));
-  const qint64 id =
-      m_db.insertMail(raw, int(raw.attachments.size()), nowMs);
+  // has_attach counts only real attachments: inline cid: body images
+  // (signature / business card / screenshot) are not attachments.
+  const int attachCount =
+      attachvis::visibleCount(raw.attachments, raw.bodyHtml);
+  const qint64 id = m_db.insertMail(raw, attachCount, nowMs);
   if (id < 0) {
     m_db.exec(QStringLiteral("ROLLBACK TO import_mail; RELEASE import_mail;"));
     return st;

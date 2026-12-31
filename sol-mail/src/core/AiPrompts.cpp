@@ -69,4 +69,10 @@ QString searchUser(const QString& question, qint64 nowMs) {
   return QStringLiteral("오늘 날짜: %1\n질문: %2").arg(today, question);
 }
 
+QString chatSystem() {
+  return QStringLiteral(
+      "당신은 사내 로컬 Qwen입니다. Sol Mail의 연결 테스트 대화 상대로, "
+      "사용자의 한 줄 질문에 한국어로 두세 문장 이내로 짧게 답하세요.");
+}
+
 }  // namespace aiprompts

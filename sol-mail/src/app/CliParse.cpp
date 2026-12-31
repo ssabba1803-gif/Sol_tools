@@ -74,7 +74,7 @@ bool isHeadless(const CliOptions& c) {
 
 void printHelp() {
   std::cout
-      << "Sol Mail 1.0.0 — lightweight local AI mail assistant\n"
+      << "Sol Mail 1.3.0 — lightweight local AI mail assistant\n"
          "Usage: sol-mail [options]\n"
          "  --version                  print version\n"
          "  --self-test                run built-in self test\n"

@@ -3,35 +3,9 @@
 #include <QDateTime>
 
 #include "core/TextUtil.h"
+#include "ui/MailListText.h"
 #include "ui/MailListDelegate.h"
 
-namespace {
-QString timeText(qint64 sentAt, const QDate& today) {
-  const QDateTime dt = QDateTime::fromMSecsSinceEpoch(sentAt);
-  return dt.date() == today ? dt.toString(QStringLiteral("HH:mm"))
-                            : dt.toString(QStringLiteral("MM-dd"));
-}
-
-QString senderText(const MailRow& r) {
-  if (r.folder.compare(QStringLiteral("Sent"), Qt::CaseInsensitive) == 0) {
-    const QString to = r.toAddrs.section(QLatin1Char(','), 0, 0).trimmed();
-    return to.isEmpty() ? QStringLiteral("보냄")
-                        : QStringLiteral("보냄 · ") + to;
-  }
-  return r.fromName.trimmed().isEmpty() ? r.fromAddr : r.fromName;
-}
-
-QString summaryText(const MailRow& r) {
-  if (!r.aiSummary.trimmed().isEmpty()) {
-    return r.aiSummary;
-  }
-  if (!r.projectTag.trimmed().isEmpty()) {
-    return QStringLiteral("#") + r.projectTag;
-  }
-  return priorityShort(r.priority);
-}
-
-}  // namespace
 MailListView::MailListView(QWidget* parent) : QListWidget(parent) {
   setObjectName(QStringLiteral("mailList"));
   setItemDelegate(new MailListDelegate(this));
@@ -40,6 +14,8 @@ MailListView::MailListView(QWidget* parent) : QListWidget(parent) {
   setMouseTracking(true);
   connect(this, &QListWidget::currentItemChanged, this,
           &MailListView::onCurrentChanged);
+  connect(this, &QListWidget::itemDoubleClicked, this,
+          &MailListView::onItemDoubleClicked);
 }
 
 void MailListView::clearGroups() {
@@ -52,7 +28,6 @@ void MailListView::setGroups(const QVector<MailGroup>& groups) {
   m_syncing = true;
   const qint64 keep = currentMailId();
   clear();
-  const QDate today = QDate::currentDate();
   for (const MailGroup& g : groups) {
     auto* head = new QListWidgetItem(this);
     head->setData(listroles::HeaderRole, true);
@@ -63,12 +38,13 @@ void MailListView::setGroups(const QVector<MailGroup>& groups) {
       auto* item = new QListWidgetItem(this);
       item->setData(listroles::IdRole, r.id);
       item->setData(listroles::PriorityRole, int(r.priority));
-      item->setData(listroles::SenderRole, senderText(r));
+      item->setData(listroles::SenderRole, listtext::senderText(r));
       item->setData(listroles::SubjectRole, r.subject);
-      item->setData(listroles::SummaryRole, summaryText(r));
-      item->setData(listroles::TimeRole, timeText(r.sentAt, today));
+      item->setData(listroles::SummaryRole, listtext::summaryText(r));
+      item->setData(listroles::TimeRole, listtext::timeText(r.sentAt));
       item->setData(listroles::AttachRole, r.hasAttach);
       item->setData(listroles::PinRole, r.pinned);
+      item->setData(listroles::ReadRole, r.isRead);
       item->setSizeHint(QSize(0, 68));
     }
   }
@@ -101,6 +77,21 @@ void MailListView::selectMail(qint64 id) {
     }
   }
   if (id <= 0) emit mailSelected(0);
+}
+
+void MailListView::setReadState(qint64 id, bool read) {
+  for (int i = 0; i < count(); ++i) {
+    QListWidgetItem* it = item(i);
+    if (it->data(listroles::HeaderRole).toBool()) {
+      continue;
+    }
+    if (it->data(listroles::IdRole).toLongLong() != id) {
+      continue;
+    }
+    it->setData(listroles::ReadRole, read);
+    viewport()->update();
+    return;
+  }
 }
 
 qint64 MailListView::currentMailId() const {
@@ -138,4 +129,14 @@ void MailListView::onCurrentChanged(QListWidgetItem* cur,
   if (m_syncing || !cur) return;
   if (cur->data(listroles::HeaderRole).toBool()) return;
   emit mailSelected(cur->data(listroles::IdRole).toLongLong());
+}
+
+void MailListView::onItemDoubleClicked(QListWidgetItem* item) {
+  if (!item || item->data(listroles::HeaderRole).toBool()) {
+    return;
+  }
+  const qint64 id = item->data(listroles::IdRole).toLongLong();
+  if (id > 0) {
+    emit mailActivated(id);
+  }
 }

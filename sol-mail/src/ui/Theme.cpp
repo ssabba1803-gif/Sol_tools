@@ -34,6 +34,11 @@ QPushButton#chipBtn:hover { background:#2A2A38; }
 QPushButton#chipBtn:checked { background:#3A2C6E; border-color:#8B5CF6;
   color:#FFFFFF; }
 #pwBanner { background:#2B2214; border-bottom:1px solid #4A3A1A; }
+QLabel#statusBadge { background:#1E1E28; border:1px solid #34344A;
+  border-radius:10px; color:#B9B9CA; font-size:11px; padding:3px 10px; }
+QSplitter#mainSplitter::handle { background:#1B1B22; }
+QSplitter#mainSplitter::handle:hover { background:#8B5CF6; }
+QSplitter#mainSplitter::handle:pressed { background:#A78BFA; }
 QPushButton#pwBannerBtn { background:transparent; border:none;
   color:#FBBF24; font-size:12px; text-align:left; padding:5px 8px; }
 QPushButton#pwBannerBtn:hover { color:#FDE68A; }
