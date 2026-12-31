@@ -1,0 +1,13 @@
+#pragma once
+
+class MainWindow;
+class QString;
+
+namespace smokeutil {
+
+// Extra v1.3 captures: 3-group sidebar, read/unread rows, attachments above
+// the body, the double-click mail window, the AI test chat and the account
+// tab without IMAP. Returns the number of failed checks.
+int extendedShots(MainWindow& w, qint64 importantId, const QString& outDir);
+
+}  // namespace smokeutil

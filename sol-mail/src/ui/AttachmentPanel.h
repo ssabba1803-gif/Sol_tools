@@ -16,7 +16,10 @@ class AttachmentPanel : public QWidget {
   Q_OBJECT
  public:
   explicit AttachmentPanel(QWidget* parent = nullptr);
-  void setAttachments(const QVector<AttachmentRow>& atts, const QString& root);
+  // Inline cid: body images (signature / business card / screenshot) are not
+  // listed; only real attachments show up.
+  void setAttachments(const QVector<AttachmentRow>& atts, const QString& root,
+                      const QString& bodyHtml = QString());
   void clearAttachments();
   int chipCount() const { return int(m_chips.size()); }
   QPushButton* chipAt(int i) const { return m_chips.value(i, nullptr); }

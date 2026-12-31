@@ -3,6 +3,7 @@
 #include <QFontMetrics>
 #include <QPainter>
 
+#include "ui/MailListColors.h"
 #include "ui/MailListView.h"
 
 namespace {
@@ -48,6 +49,7 @@ void MailListDelegate::paint(QPainter* p, const QStyleOptionViewItem& opt,
   }
   const bool sel = (opt.state & QStyle::State_Selected) != 0;
   const bool hover = (opt.state & QStyle::State_MouseOver) != 0;
+  const bool read = idx.data(listroles::ReadRole).toBool();
   const QRect box = r.adjusted(2, 2, -2, -2);
   if (sel) {
     p->setPen(QPen(QColor(QStringLiteral("#8B5CF6")), 1));
@@ -57,16 +59,21 @@ void MailListDelegate::paint(QPainter* p, const QStyleOptionViewItem& opt,
     p->setBrush(QColor(QStringLiteral("#1F1F29")));
   } else {
     p->setPen(Qt::NoPen);
-    p->setBrush(Qt::NoBrush);
+    p->setBrush(read ? QColor(QStringLiteral("#141418")) : Qt::NoBrush);
   }
   p->drawRoundedRect(box, 10, 10);
+  const MailRowColors col = mailRowColors(read, sel);
+  QColor dot = dotColor(idx.data(listroles::PriorityRole).toInt());
+  if (read && !sel) {
+    dot = dot.darker(150);
+  }
   p->setPen(Qt::NoPen);
-  p->setBrush(dotColor(idx.data(listroles::PriorityRole).toInt()));
+  p->setBrush(dot);
   p->drawEllipse(QPointF(box.left() + 15, box.top() + 17), 4, 4);
 
   QFont sf = opt.font;
   sf.setPixelSize(13);
-  sf.setBold(true);
+  sf.setBold(col.boldSender);
   const QFontMetrics fmS(sf);
   QFont tf = opt.font;
   tf.setPixelSize(10);
@@ -76,13 +83,12 @@ void MailListDelegate::paint(QPainter* p, const QStyleOptionViewItem& opt,
   const QRect l1(box.left() + 27, box.top() + 6,
                  box.width() - 27 - timeW - 16, 20);
   p->setFont(sf);
-  p->setPen(sel ? QColor(QStringLiteral("#FFFFFF"))
-                : QColor(QStringLiteral("#E4E4EE")));
+  p->setPen(col.sender);
   p->drawText(l1, Qt::AlignLeft | Qt::AlignVCenter,
               fmS.elidedText(idx.data(listroles::SenderRole).toString(),
                              Qt::ElideRight, l1.width()));
   p->setFont(tf);
-  p->setPen(QColor(QStringLiteral("#8A8A9C")));
+  p->setPen(col.time);
   p->drawText(QRect(box.right() - timeW - 12, box.top() + 6, timeW, 20),
               Qt::AlignRight | Qt::AlignVCenter, time);
 
@@ -90,8 +96,7 @@ void MailListDelegate::paint(QPainter* p, const QStyleOptionViewItem& opt,
   subf.setPixelSize(12);
   const QFontMetrics fmSub(subf);
   p->setFont(subf);
-  p->setPen(sel ? QColor(QStringLiteral("#F5F3FF"))
-                : QColor(QStringLiteral("#D9D9E6")));
+  p->setPen(col.subject);
   const QRect l2(box.left() + 12, box.top() + 26, box.width() - 24, 18);
   p->drawText(l2, Qt::AlignLeft | Qt::AlignVCenter,
               fmSub.elidedText(idx.data(listroles::SubjectRole).toString(),
@@ -101,7 +106,7 @@ void MailListDelegate::paint(QPainter* p, const QStyleOptionViewItem& opt,
   xf.setPixelSize(11);
   const QFontMetrics fmX(xf);
   p->setFont(xf);
-  p->setPen(QColor(QStringLiteral("#8E8EA2")));
+  p->setPen(col.summary);
   QString line3 = idx.data(listroles::SummaryRole).toString();
   if (idx.data(listroles::PinRole).toBool()) {
     line3 = QStringLiteral("📌 ") + line3;

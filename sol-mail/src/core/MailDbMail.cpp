@@ -105,8 +105,8 @@ MailDetail MailDatabase::getMail(qint64 id) const {
   sqlite3_bind_int64(st, 1, id);
   if (sqlite3_step(st) == SQLITE_ROW) {
     d.row = mailRowFromStmt(st);
-    d.bodyHtml = dbColText(st, 18);
-    d.bodyText = dbColText(st, 19);
+    d.bodyHtml = dbColText(st, 19);
+    d.bodyText = dbColText(st, 20);
     d.attachments = attachmentsFor(id);
   }
   sqlite3_finalize(st);

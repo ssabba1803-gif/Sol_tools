@@ -70,10 +70,6 @@ MailPreview::MailPreview(QWidget* parent) : QWidget(parent) {
   m_imageBtn->setObjectName(QStringLiteral("ghostBtn"));
   m_imageBtn->setCursor(Qt::PointingHandCursor);
   act->addWidget(m_imageBtn);
-  m_outlookBtn = new QPushButton(QStringLiteral("Outlook에서 열기"), m_header);
-  m_outlookBtn->setObjectName(QStringLiteral("ghostBtn"));
-  m_outlookBtn->setCursor(Qt::PointingHandCursor);
-  act->addWidget(m_outlookBtn);
   hv->addLayout(act);
   m_summaryBox = new QFrame(m_header);
   m_summaryBox->setObjectName(QStringLiteral("summaryBox"));
@@ -85,16 +81,15 @@ MailPreview::MailPreview(QWidget* parent) : QWidget(parent) {
   sl->addWidget(m_summary);
   hv->addWidget(m_summaryBox);
   main->addWidget(m_header);
-  m_browser = new MailTextBrowser(this);
-  main->addWidget(m_browser, 1);
+  // Attachments sit above the body (the user reads the attachment list first).
   m_attach = new AttachmentPanel(this);
   main->addWidget(m_attach, 0);
+  m_browser = new MailTextBrowser(this);
+  main->addWidget(m_browser, 1);
   connect(m_modeBtn, &QPushButton::clicked, this,
           &MailPreview::onModeClicked);
   connect(m_imageBtn, &QPushButton::clicked, this,
           &MailPreview::onImageClicked);
-  connect(m_outlookBtn, &QPushButton::clicked, this,
-          &MailPreview::openInOutlookRequested);
   clearMail();
 }
 

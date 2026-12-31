@@ -95,6 +95,10 @@ class MailDatabase {
 
   bool vacuumInto(const QString& destPath, QString* err = nullptr);
 
+  // v1.3 read/unread state (읽은 메일 어둡게). Returns true if it flipped.
+  bool markRead(qint64 id, qint64 nowMs = 0);
+  bool migrateReadState();
+
  private:
   bool runSchema();
   void setErr(const QString& msg) const;

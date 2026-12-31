@@ -10,25 +10,15 @@
 #include "core/AiClient.h"
 #include "core/AiQueue.h"
 #include "core/AppSettings.h"
-#include "core/CredentialStore.h"
 #include "core/MailDatabase.h"
 #include "core/MailTypes.h"
 
-class AttachmentStore;
-class CleanupDialog;
-class FolderSidebar;
-class MailListView;
-class MailPreview;
-class PstBackupDialog;
-class SettingsDrawer;
-class QFrame;
-class QLabel;
-class QLineEdit;
-class QNetworkAccessManager;
-class QPushButton;
-class QSystemTrayIcon;
-class QThread; class QTimer;
-class QToolButton;
+class AttachmentStore; class CleanupDialog; class FolderSidebar;
+class MailListView; class MailPopupWindow; class MailPreview;
+class PstBackupDialog; class PstImportDialog; class SettingsDrawer;
+class QFrame; class QLabel; class QLineEdit; class QNetworkAccessManager;
+class QPushButton; class QSplitter; class QSystemTrayIcon;
+class QThread; class QTimer; class QToolButton;
 struct BackupReport; struct FetchResult;
 
 class MainWindow : public QMainWindow {
@@ -41,6 +31,9 @@ class MainWindow : public QMainWindow {
   SettingsDrawer* drawer() const { return m_drawer; }
   MailListView* listView() const { return m_list; }
   FolderSidebar* sidebar() const { return m_sidebar; }
+  QSplitter* splitter() const { return m_splitter; }
+  QLabel* statusBadge() const { return m_statusBadge; }
+  MailPopupWindow* popup() const { return m_popup; }
   AppSettings settings() const { return m_settings; }
   MailDatabase* db() { return &m_db; }
   ListMode listMode() const { return m_listMode; }
@@ -50,7 +43,7 @@ class MainWindow : public QMainWindow {
   void showDrawer(bool on); void setListMode(ListMode mode);
   void setSidebarOpen(bool open); void selectSidebarKey(const QString& key);
   void notifyImportantMail(qint64 mailId, const QString& subject);
-  void clearBadge();
+  void clearBadge(); void openMailPopup(qint64 id);
 
  signals:
   void badgeChanged(bool on);
@@ -62,49 +55,43 @@ class MainWindow : public QMainWindow {
   void onSearchChanged(); void onAiSearchTimer();
   void onAiSearchParsed(const AiSearchIntent& intent, bool ok,
                         const QString& error, const QString& question);
-  void onFromChip(bool on);
-  void onToChip(bool on);
-  void onAttachChip(bool on);
-  void onMailSelected(qint64 id);
+  void onFromChip(bool on); void onToChip(bool on); void onAttachChip(bool on);
+  void onMailSelected(qint64 id); void onMailActivated(qint64 id);
   void onSidebarActivated(const QString& key);
-  void onShowImages(const QStringList& urls); void onOpenInOutlook();
-  void onDrawerSave(const AppSettings& s);
-  void onDrawerClose(); void onTestAccount();
-  void onPasswordChange(const QString& password);
+  void onShowImages(const QStringList& urls);
+  void onDrawerSave(const AppSettings& s); void onDrawerClose();
+  void onTestAccount();
   void onTestLlm(const QString& baseUrl, const QString& apiKey);
   void onFetchModels(const QString& baseUrl, const QString& apiKey);
-  void onLlmModels(const QStringList& ids);
-  void onLlmModelsError(const QString& msg);
+  void onChatTest(const QString& question);
+  void onChatReply(bool ok, int ms, const QString& msg);
+  void onLlmModels(const QStringList& ids); void onLlmModelsError(
+      const QString& msg);
   void onLlmTestFinished(bool ok, int ms, const QString& msg);
-  void onBackupNow();
-  void onPstBackup();
-  void onInstallSchedule(); void onCleanupScan();
-  void onCleanupBanner(); void onCleanupApply(qint64 id);
-  void onCleanupDismiss(qint64 id);
+  void onBackupNow(); void onPstBackup(); void onPstImport();
+  void onInstallSchedule(); void onCleanupScan(); void onCleanupBanner();
+  void onCleanupApply(qint64 id); void onCleanupDismiss(qint64 id);
   void onMailClassified(qint64 id, const Classification& c, bool ok);
   void onAiDrained();
   void onSidebarToggled(bool open);
   void onWinMaximize(); void onWinMinimize(); void onWinClose();
 
  private:
-  void buildUi();
+  void buildUi(); void buildTopBar(QWidget* root);
   void wireSignals();
   void reloadList();
   MailQuery buildQuery() const;
   QVector<qint64> cleanupCandidateMailIds() const;
-  void refreshSidebar();
-  void refreshBanner(); void updatePwBanner();
-  void updateListModeButtons();
-  void applySidebarOpen();
+  void refreshSidebar(); void refreshBanner(); void updateListModeButtons();
+  void applySidebarOpen(); void applySplitterState(); void saveSplitterState();
   void initialImport();
   void syncFromOutlookAsync(const AppSettings& s);
   void onOutlookFetchDone(const FetchResult& fr);
   void onSyncProgress(const QString& msg);
+  void setStatus(const QString& text);
   void onBackupDone(const BackupReport& rep);
-  void enqueueUnclassified();
-  void loadSettingsIntoDrawer();
-  void markMailRead(qint64 id);
-  void setBadge(bool on);
+  void enqueueUnclassified(); void loadSettingsIntoDrawer();
+  void markMailRead(qint64 id); void setBadge(bool on);
   void showTrayToast(const QString& subject);
   void fetchRemoteImage(const QString& url);
   void onRemoteImageDone(const QString& url);
@@ -114,7 +101,6 @@ class MainWindow : public QMainWindow {
   MailDatabase m_db;
   AppSettings m_settings;
   std::unique_ptr<AttachmentStore> m_store;
-  std::unique_ptr<CredentialStore> m_creds;
   AiClient m_ai;
   std::unique_ptr<AiQueue> m_aiQueue;
   QNetworkAccessManager* m_nam = nullptr; QTimer* m_aiSearchTimer = nullptr;
@@ -130,17 +116,21 @@ class MainWindow : public QMainWindow {
   qint64 m_aiAfterMs = 0, m_aiBeforeMs = 0;
   CleanupDialog* m_cleanupDialog = nullptr; QSystemTrayIcon* m_tray = nullptr;
   PstBackupDialog* m_pstDialog = nullptr;
+  PstImportDialog* m_pstImportDialog = nullptr;
+  MailPopupWindow* m_popup = nullptr;
   QThread *m_outlookThread = nullptr, *m_backupThread = nullptr;
   bool m_outlookSyncing = false;
   QWidget* m_topBar = nullptr;
   QLabel *m_iconLabel = nullptr, *m_countLabel = nullptr;
+  QLabel* m_statusBadge = nullptr;
   QToolButton *m_sidebarToggle = nullptr, *m_settingsBtn = nullptr;
   QToolButton *m_minBtn = nullptr, *m_maxBtn = nullptr, *m_closeBtn = nullptr;
   QLineEdit* m_search = nullptr;
   QPushButton *m_fromChip = nullptr, *m_toChip = nullptr;
-  QPushButton *m_attachChip = nullptr, *m_pwBannerBtn = nullptr;
-  QFrame* m_pwBanner = nullptr;
-  QWidget *m_body = nullptr, *m_listPane = nullptr;
+  QPushButton *m_attachChip = nullptr;
+  QWidget *m_body = nullptr;
+  QSplitter* m_splitter = nullptr;
+  QWidget* m_listPane = nullptr;
   FolderSidebar* m_sidebar = nullptr;
   QPushButton *m_modeDateBtn = nullptr, *m_modeSenderBtn = nullptr;
   QPushButton *m_modeAiBtn = nullptr;

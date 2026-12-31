@@ -5,33 +5,13 @@
 #include <QSignalSpy>
 
 #include "Check.h"
+#include "MockReplies.h"
 #include "MockServer.h"
 #include "core/AiClient.h"
 
 namespace {
 
-QByteArray chatResponse(const QString& content) {
-  QJsonObject msg;
-  msg.insert(QStringLiteral("role"), QStringLiteral("assistant"));
-  msg.insert(QStringLiteral("content"), content);
-  QJsonObject choice;
-  choice.insert(QStringLiteral("message"), msg);
-  QJsonArray choices;
-  choices.append(choice);
-  QJsonObject root;
-  root.insert(QStringLiteral("choices"), choices);
-  return QJsonDocument(root).toJson(QJsonDocument::Compact);
-}
 
-void replyJson(QTcpSocket* s, int status, const QByteArray& body) {
-  const QByteArray head =
-      "HTTP/1.1 " + QByteArray::number(status) + " X\r\n"
-      "Content-Type: application/json\r\nContent-Length: " +
-      QByteArray::number(body.size()) + "\r\nConnection: close\r\n\r\n";
-  s->write(head + body);
-  s->flush();
-  s->disconnectFromHost();
-}
 
 MailDetail sampleDetail() {
   MailDetail d;

@@ -38,6 +38,13 @@ QPlainTextEdit#attachText { background:#121217; color:#CFCFDB; border:none;
   border-radius:8px; padding:6px; font-size:11px;
   font-family:"Consolas","Noto Sans Mono CJK KR",monospace; }
 QLabel#attachImage { background:#121217; border-radius:8px; }
+#mailPopup { background:#141418; }
+#popupBar { background:#18181C; border-bottom:1px solid #23232C; }
+QLabel#popupTitle { color:#E4E4EE; font-size:12px; font-weight:600;
+  background:transparent; }
+QPlainTextEdit#chatLog { background:#121217; color:#DDD6FE; border:none;
+  border-radius:8px; padding:6px; font-size:11px;
+  font-family:"Arial Narrow","Pretendard","Malgun Gothic",sans-serif; }
 QDialog { background:#18181B; }
 QListWidget { background:transparent; border:none; }
 )QSS");

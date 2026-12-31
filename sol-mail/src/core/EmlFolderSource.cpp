@@ -68,7 +68,8 @@ FetchResult EmlFolderSource::fetchSince(qint64 sinceMs,
       const QString cfirst =
           canonicalFolderName(dirRel.section(QLatin1Char('/'), 0, 0));
       const bool special = cfirst == QStringLiteral("INBOX") ||
-                           cfirst == QStringLiteral("Sent");
+                           cfirst == QStringLiteral("Sent") ||
+                           cfirst == QStringLiteral("Deleted");
       folder = special ? cfirst : canonicalFolderName(dirRel);
     }
     if (!folderIncluded(policy, folder)) {

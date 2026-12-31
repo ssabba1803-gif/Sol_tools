@@ -9,6 +9,7 @@ class QCheckBox;
 class QComboBox;
 class QLabel;
 class QLineEdit;
+class QPlainTextEdit;
 class QPushButton;
 class QSpinBox;
 class QStackedWidget;
@@ -29,14 +30,21 @@ class SettingsDrawer : public QFrame {
   void setModels(const QStringList& ids);
   void setModelsStatus(const QString& msg, bool ok);
   void setBackupStatus(bool ok, const QString& msg);
-  void setPwAgeHint(const QString& msg, bool warn);
-  void focusPasswordField();
   void setBusy(bool busy);
-  QLineEdit* passwordField() const { return m_pwField; }
+  // Chat transcript line ("나", "AI", "·" for latency notes).
+  void appendChatLine(const QString& who, const QString& text);
+  void setChatBusy(bool busy);
   QPushButton* tabButton(int i) const { return m_tabBtn[i]; }
   QComboBox* kindCombo() const { return m_kind; }
+  QLabel* accountStatusLabel() const { return m_accountStatus; }
+  QLabel* backupStatusLabel() const { return m_backupStatus; }
   QPushButton* pstButton() const { return m_pstBtn; }
   QLabel* pstHint() const { return m_pstHint; }
+  QPushButton* pstImportButton() const { return m_pstImportBtn; }
+  QLabel* pstImportHint() const { return m_pstImportHint; }
+  QPlainTextEdit* chatLog() const { return m_chatLog; }
+  QLineEdit* chatInput() const { return m_chatInput; }
+  QPushButton* chatSendButton() const { return m_chatSend; }
 
  signals:
   void saveRequested(const AppSettings& s);
@@ -44,18 +52,19 @@ class SettingsDrawer : public QFrame {
   void testAccountRequested(const AppSettings& s);
   void testLlmRequested(const QString& baseUrl, const QString& apiKey);
   void fetchModelsRequested(const QString& baseUrl, const QString& apiKey);
-  void passwordChangeRequested(const QString& password);
+  void chatTestRequested(const QString& question);
   void backupNowRequested();
   void installScheduleRequested();
   void cleanupScanRequested();
   void pstBackupRequested();
+  void pstImportRequested();
 
  private slots:
   void onSave();
   void onTestAccount();
   void onTestLlm();
   void onFetchModels();
-  void onSavePassword();
+  void onChatSend();
   void onKindChanged();
 
  private:
@@ -74,15 +83,7 @@ class SettingsDrawer : public QFrame {
   QComboBox* m_kind = nullptr;
   QLabel* m_kindHint = nullptr;
   QWidget* m_emlBox = nullptr;
-  QWidget* m_imapBox = nullptr;
   QLineEdit* m_emlFolder = nullptr;
-  QLineEdit* m_imapHost = nullptr;
-  QSpinBox* m_imapPort = nullptr;
-  QComboBox* m_imapSec = nullptr;
-  QLineEdit* m_imapUser = nullptr;
-  QLineEdit* m_pwField = nullptr;
-  QLineEdit* m_pwChanged = nullptr;
-  QLabel* m_pwAgeHint = nullptr;
   QCheckBox* m_syncInbox = nullptr;
   QCheckBox* m_syncSent = nullptr;
   QLineEdit* m_syncFolders = nullptr;
@@ -97,6 +98,10 @@ class SettingsDrawer : public QFrame {
   ToggleSwitch* m_thinking = nullptr;
   QSpinBox* m_timeout = nullptr;
   QLabel* m_llmStatus = nullptr;
+  QPlainTextEdit* m_chatLog = nullptr;
+  QLineEdit* m_chatInput = nullptr;
+  QPushButton* m_chatSend = nullptr;
+  bool m_chatBusy = false;
   // backup
   QLineEdit* m_backupDir = nullptr;
   QComboBox* m_period = nullptr;
@@ -109,5 +114,7 @@ class SettingsDrawer : public QFrame {
   QPushButton* m_schedBtn = nullptr;
   QPushButton* m_pstBtn = nullptr;
   QLabel* m_pstHint = nullptr;
+  QPushButton* m_pstImportBtn = nullptr;
+  QLabel* m_pstImportHint = nullptr;
   bool m_pstAvailable = false;
 };

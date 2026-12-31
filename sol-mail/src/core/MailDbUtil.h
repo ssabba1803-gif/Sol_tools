@@ -10,7 +10,7 @@ inline const char* kMailSelectCols =
     "m.id, m.message_id, m.subject, m.from_name, m.from_addr, m.to_addrs, "
     "m.cc_addrs, m.sent_at, m.size_bytes, m.has_attach, m.priority, "
     "m.ai_summary, m.project_tag, m.ai_state, m.pinned, m.folder, "
-    "m.source_key, m.entry_id";
+    "m.source_key, m.entry_id, m.read_at";
 
 inline QString dbColText(sqlite3_stmt* st, int c) {
   const unsigned char* p = sqlite3_column_text(st, c);
@@ -46,5 +46,6 @@ inline MailRow mailRowFromStmt(sqlite3_stmt* st) {
   r.folder = dbColText(st, 15);
   r.sourceKey = dbColText(st, 16);
   r.entryId = dbColText(st, 17);
+  r.isRead = sqlite3_column_int64(st, 18) != 0;
   return r;
 }

@@ -1,0 +1,69 @@
+#pragma once
+
+#include <QString>
+#include <QStringList>
+#include <QVector>
+
+#include <memory>
+
+#include "core/MailTypes.h"
+#include "core/PstTypes.h"
+
+// Read side of Classic Outlook (.pst) used by "PST 불러오기" (Sol Mail v1.3):
+// opens a copy of an existing .pst in Outlook and reads mails into the local
+// SQLite cache. The original file is never modified.
+namespace pstimport {
+
+struct MailRef {
+  QString entryId;
+  qint64 receivedMs = 0;
+  QString subject;
+  qint64 sizeBytes = 0;
+};
+
+struct FolderInfo {
+  QString path;  // display path, e.g. "받은편지함" or "받은편지함/2024"
+  int mailCount = 0;
+};
+
+struct Progress {
+  QString label;   // folder label shown in the UI
+  int foldersDone = 0;
+  int foldersTotal = 0;
+  int imported = 0;
+  int skipped = 0;
+  int failed = 0;
+  qint64 bytes = 0;  // copied .pst bytes (file copy stage)
+
+  QString text() const;
+};
+
+// Abstract COM bridge; Windows implements it, other platforms fail safely.
+class PstReadPort {
+ public:
+  virtual ~PstReadPort() = default;
+  virtual bool supported() const = 0;
+  virtual pstbackup::Error ensureReady() = 0;
+  virtual pstbackup::Error openStore(const QString& pstPath,
+                                     QString* storeId) = 0;
+  virtual pstbackup::Error listFolders(const QString& storeId,
+                                       QVector<FolderInfo>* out) = 0;
+  virtual pstbackup::Error readMails(const QString& storeId,
+                                     const QString& folderPath,
+                                     QVector<MailRef>* out) = 0;
+  virtual pstbackup::Error readMail(const QString& storeId,
+                                    const MailRef& ref, RawMail* out) = 0;
+  virtual void closeStore(const QString& storeId) = 0;
+};
+
+bool pstImportSupported();
+std::unique_ptr<PstReadPort> createReadPort();
+
+// "C:\Mail\Old.pst" -> "Old" (display label for the PST group in the sidebar)
+QString pstStem(const QString& pstPath);
+// Folder stored in the DB: "PST/<stem>/<pstFolderPath>" (no trailing '/').
+QString storeFolder(const QString& stem, const QString& pstFolderPath);
+// Every PST folder path ("PST/<stem>") used by the sidebar group.
+bool isPstFolder(const QString& folder);
+
+}  // namespace pstimport

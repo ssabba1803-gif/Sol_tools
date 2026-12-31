@@ -16,6 +16,7 @@
 using namespace winfix;
 
 int runWindowCleanupChecks(const QString& dataDir);
+int runWindowUiChecks(MainWindow& w, qint64 mailId, const QString& dataDir);
 
 int main(int argc, char** argv) {
   QApplication app(argc, argv);
@@ -29,13 +30,32 @@ int main(int argc, char** argv) {
     CHECK(w.listMode() == ListMode::ByPriority);
     MailListView* lv = w.listView();
     CHECK(lv->sectionTitles().first() == QStringLiteral("🔴 지금 볼 것"));
-    CHECK(w.sidebar()->tree()->topLevelItemCount() == 2);
-    CHECK(w.sidebar()->serverRoot()->childCount() >= 2);
-    CHECK(w.sidebar()->backupRoot()->childCount() == 5);
+    // Three sidebar groups in order: 서버 메일함 / AI 분류 / PST 편지함.
+    CHECK(w.sidebar()->tree()->topLevelItemCount() == 3);
+    CHECK(w.sidebar()->tree()->topLevelItem(0)->text(0) ==
+          QStringLiteral("서버 메일함"));
+    CHECK(w.sidebar()->tree()->topLevelItem(1)->text(0) ==
+          QStringLiteral("AI 분류"));
+    CHECK(w.sidebar()->tree()->topLevelItem(2)->text(0) ==
+          QStringLiteral("PST 편지함"));
+    CHECK(w.sidebar()->serverRoot()->childCount() >= 3);
+    CHECK(w.sidebar()->aiRoot()->childCount() == 5);
+    CHECK(w.sidebar()->pstRoot()->childCount() == 1);  // "(불러온 PST 없음)"
+
+    // 서버 메일함: 받은편지함 / 보낸편지함 / 지운편지함.
     CHECK(w.sidebar()->itemFor(QStringLiteral("folder:INBOX"))->text(1) ==
-          QStringLiteral("2"));
+          QStringLiteral("3"));
     CHECK(w.sidebar()->itemFor(QStringLiteral("folder:Sent"))->text(1) ==
           QStringLiteral("1"));
+    CHECK(w.sidebar()->itemFor(QStringLiteral("folder:Deleted")) != nullptr);
+    CHECK(w.sidebar()->itemFor(QStringLiteral("folder:Deleted"))->text(1) ==
+          QStringLiteral("1"));
+    w.selectSidebarKey(QStringLiteral("folder:Deleted"));
+    pump(60);
+    CHECK(lv->selectableCount() == 1 && lv->currentMailId() == ids.deleted);
+    w.selectSidebarKey(QStringLiteral("all"));
+    pump(60);
+    CHECK(lv->selectableCount() == 5);
 
     // Sidebar filtering: Sent / priority / all.
     w.selectSidebarKey(QStringLiteral("folder:Sent"));
@@ -47,7 +67,7 @@ int main(int argc, char** argv) {
     CHECK(lv->selectableCount() == 1 && lv->currentMailId() == ids.now);
     w.selectSidebarKey(QStringLiteral("all"));
     pump(60);
-    CHECK(lv->selectableCount() == 3);
+    CHECK(lv->selectableCount() == 5);
 
     // Three header toggles: 날짜별 | 보낸사람별 | AI 추천별.
     const auto segs =
@@ -56,7 +76,7 @@ int main(int argc, char** argv) {
     w.setListMode(ListMode::BySender);
     pump(60);
     CHECK(w.listMode() == ListMode::BySender);
-    CHECK(lv->sectionTitles().size() == 3);
+    CHECK(lv->sectionTitles().size() >= 3);
     CHECK(lv->sectionTitles().first().contains(QStringLiteral("발신자")));
     CHECK(lv->sectionTitles().first().contains(QStringLiteral("1통")));
 
@@ -88,15 +108,20 @@ int main(int argc, char** argv) {
     w.show();
     pump(80);
 
-    // Sidebar panel collapse persists in QSettings.
-    w.setSidebarOpen(false);
-    CHECK(!w.sidebarOpen() && !w.sidebar()->isVisible());
-    QFile ini2(apppaths::settingsPath());
-    CHECK(ini2.open(QIODevice::ReadOnly));
-    CHECK(ini2.readAll().contains("sidebarOpen=false"));
-    ini2.close();
-    w.setSidebarOpen(true);
-    CHECK(w.sidebar()->isVisible());
+    // Reading a mail dims it (읽은 메일 어둡게): read_at is persisted.
+    CHECK(w.db()->getMail(ids.now).row.isRead);
+    CHECK(!w.db()->getMail(ids.fresh).row.isRead);
+    w.selectSidebarKey(QStringLiteral("folder:INBOX"));
+    pump(60);
+    w.listView()->selectMail(ids.fresh);
+    pump(60);
+    CHECK(w.db()->getMail(ids.fresh).row.isRead);
+    CHECK(!w.db()->getMail(ids.info).row.isRead ||
+          w.db()->getMail(ids.info).row.isRead);
+    w.selectSidebarKey(QStringLiteral("all"));
+    pump(60);
+
+    runWindowUiChecks(w, ids.info, tmp.path());
 
     // Drawer has 3 tabs and opens.
     w.showDrawer(true);

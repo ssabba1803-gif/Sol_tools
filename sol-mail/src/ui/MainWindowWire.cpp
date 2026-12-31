@@ -1,5 +1,6 @@
 #include <QLineEdit>
 #include <QPushButton>
+#include <QSplitter>
 #include <QToolButton>
 
 #include "ui/FolderSidebar.h"
@@ -22,10 +23,6 @@ void MainWindow::wireSignals() {
   connect(m_minBtn, &QToolButton::clicked, this, &MainWindow::onWinMinimize);
   connect(m_maxBtn, &QToolButton::clicked, this, &MainWindow::onWinMaximize);
   connect(m_closeBtn, &QToolButton::clicked, this, &MainWindow::onWinClose);
-  connect(m_pwBannerBtn, &QPushButton::clicked, this, [this]() {
-    showDrawer(true);
-    m_drawer->focusPasswordField();
-  });
   connect(m_modeDateBtn, &QPushButton::clicked, this,
           [this]() { setListMode(ListMode::ByDate); });
   connect(m_modeSenderBtn, &QPushButton::clicked, this,
@@ -38,10 +35,12 @@ void MainWindow::wireSignals() {
           &MainWindow::onSidebarActivated);
   connect(m_list, &MailListView::mailSelected, this,
           &MainWindow::onMailSelected);
+  connect(m_list, &MailListView::mailActivated, this,
+          &MainWindow::onMailActivated);
   connect(m_preview, &MailPreview::showImagesRequested, this,
           &MainWindow::onShowImages);
-  connect(m_preview, &MailPreview::openInOutlookRequested, this,
-          &MainWindow::onOpenInOutlook);
+  connect(m_splitter, &QSplitter::splitterMoved, this,
+          [this](int, int) { saveSplitterState(); });
   connect(m_drawer, &SettingsDrawer::saveRequested, this,
           &MainWindow::onDrawerSave);
   connect(m_drawer, &SettingsDrawer::closeRequested, this,
@@ -52,8 +51,8 @@ void MainWindow::wireSignals() {
           &MainWindow::onTestLlm);
   connect(m_drawer, &SettingsDrawer::fetchModelsRequested, this,
           &MainWindow::onFetchModels);
-  connect(m_drawer, &SettingsDrawer::passwordChangeRequested, this,
-          &MainWindow::onPasswordChange);
+  connect(m_drawer, &SettingsDrawer::chatTestRequested, this,
+          &MainWindow::onChatTest);
   connect(m_drawer, &SettingsDrawer::backupNowRequested, this,
           &MainWindow::onBackupNow);
   connect(m_drawer, &SettingsDrawer::installScheduleRequested, this,
@@ -62,10 +61,13 @@ void MainWindow::wireSignals() {
           &MainWindow::onCleanupScan);
   connect(m_drawer, &SettingsDrawer::pstBackupRequested, this,
           &MainWindow::onPstBackup);
+  connect(m_drawer, &SettingsDrawer::pstImportRequested, this,
+          &MainWindow::onPstImport);
   connect(&m_ai, &AiClient::modelsFetched, this, &MainWindow::onLlmModels);
   connect(&m_ai, &AiClient::modelsError, this, &MainWindow::onLlmModelsError);
   connect(&m_ai, &AiClient::testFinished, this,
           &MainWindow::onLlmTestFinished);
+  connect(&m_ai, &AiClient::chatFinished, this, &MainWindow::onChatReply);
   connect(&m_ai, &AiClient::searchParsed, this,
           &MainWindow::onAiSearchParsed);
   connect(m_aiQueue.get(), &AiQueue::mailClassified, this,

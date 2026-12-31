@@ -6,7 +6,7 @@
 
 FolderSidebar::FolderSidebar(QWidget* parent) : QWidget(parent) {
   setObjectName(QStringLiteral("sidebarPane"));
-  setFixedWidth(214);
+  setMinimumWidth(150);
   auto* outer = new QVBoxLayout(this);
   outer->setContentsMargins(8, 10, 4, 8);
   outer->setSpacing(0);
@@ -57,9 +57,11 @@ QTreeWidgetItem* FolderSidebar::itemFor(const QString& key) const {
 
 void FolderSidebar::applyExpansion() {
   const bool srv = !m_collapsed.contains(QStringLiteral("server"));
-  const bool bkp = !m_collapsed.contains(QStringLiteral("backup"));
+  const bool ai = !m_collapsed.contains(QStringLiteral("ai"));
+  const bool pst = !m_collapsed.contains(QStringLiteral("pst"));
   m_serverRoot->setExpanded(srv);
-  m_backupRoot->setExpanded(bkp);
+  m_aiRoot->setExpanded(ai);
+  m_pstRoot->setExpanded(pst);
   for (auto it = m_items.constBegin(); it != m_items.constEnd(); ++it) {
     if (!m_collapsed.contains(it.key())) {
       it.value()->setExpanded(true);
@@ -84,7 +86,8 @@ void FolderSidebar::onItemClicked(QTreeWidgetItem* item, int col) {
     return;
   }
   const QString key = item->data(0, Qt::UserRole).toString();
-  if (key == QStringLiteral("server") || key == QStringLiteral("backup")) {
+  if (key == QStringLiteral("server") || key == QStringLiteral("ai") ||
+      key == QStringLiteral("pst")) {
     item->setExpanded(!item->isExpanded());
     return;
   }

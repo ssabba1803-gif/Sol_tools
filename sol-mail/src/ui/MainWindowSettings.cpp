@@ -8,12 +8,13 @@ AppSettings MainWindow::mergedSettings(const AppSettings& s) const {
   AppSettings m = s;
   m.listMode = m_settings.listMode;
   m.sidebarOpen = m_settings.sidebarOpen;
+  m.sidebarWidth = m_settings.sidebarWidth;
+  m.listWidth = m_settings.listWidth;
   return m;
 }
 
 void MainWindow::loadSettingsIntoDrawer() {
   m_drawer->load(m_settings);
-  updatePwBanner();
 }
 
 void MainWindow::onDrawerSave(const AppSettings& s) {
@@ -21,7 +22,6 @@ void MainWindow::onDrawerSave(const AppSettings& s) {
   m_settings.save(apppaths::settingsPath());
   m_ai.setConfig(m_settings);
   m_drawer->load(m_settings);
-  updatePwBanner();
   refreshSidebar();
   reloadList();
   refreshBanner();
@@ -32,6 +32,7 @@ void MainWindow::onDrawerSave(const AppSettings& s) {
     enqueueUnclassified();
   }
   m_drawer->setBackupStatus(true, QStringLiteral("저장했습니다."));
+  setStatus(QStringLiteral("설정을 저장했습니다."));
   if (isOutlookComKind(m_settings.sourceKind)) {
     syncFromOutlookAsync(m_settings);
   }

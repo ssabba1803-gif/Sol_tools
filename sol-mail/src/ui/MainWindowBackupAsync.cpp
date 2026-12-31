@@ -1,4 +1,4 @@
-#include <QLabel>
+#include <QDateTime>
 #include <QMetaObject>
 #include <QThread>
 
@@ -25,7 +25,8 @@ void MainWindow::onBackupNow() {
   m_settings.save(apppaths::settingsPath());
   m_ai.setConfig(m_settings);
   m_drawer->setBackupStatus(true, QStringLiteral("백업 중…"));
-  onSyncProgress(QStringLiteral("백업 중…"));
+  setStatus(QStringLiteral("백업 중…"));
+  onSyncProgress(QStringLiteral("백업 준비 중…"));
   const AppSettings s = m_settings;
   const QString dataDir = apppaths::dataDir();
   const QString dbPath = apppaths::dbPath();
@@ -57,20 +58,23 @@ void MainWindow::onBackupNow() {
 }
 
 void MainWindow::onSyncProgress(const QString& msg) {
-  m_countLabel->setText(msg);
+  setStatus(msg);
   m_drawer->setBackupStatus(true, msg);
 }
 
 void MainWindow::onBackupDone(const BackupReport& rep) {
   if (rep.ok) {
-    m_drawer->setBackupStatus(
-        true, QStringLiteral("백업 완료: 메일 %1통 내보냄 · 신규 첨부 %2 · "
-                             "재사용 %3 · 스냅샷 저장")
-                  .arg(rep.exportedMails)
-                  .arg(rep.exportedAttachments)
-                  .arg(rep.reusedAttachments));
+    const QString msg =
+        QStringLiteral("백업 완료: 메일 %1통 내보냄 · 신규 첨부 %2 · "
+                       "재사용 %3")
+            .arg(rep.exportedMails)
+            .arg(rep.exportedAttachments)
+            .arg(rep.reusedAttachments);
+    m_drawer->setBackupStatus(true, msg);
+    setStatus(msg);
   } else {
     m_drawer->setBackupStatus(false, rep.summary());
+    setStatus(QStringLiteral("백업 실패 — ") + rep.summary());
   }
   refreshSidebar();
   reloadList();

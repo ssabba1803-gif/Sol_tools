@@ -8,6 +8,7 @@
 #include <iostream>
 
 #include "Check.h"
+#include "SmokeShots.h"
 #include "SmokeUtil.h"
 #include "core/AppPaths.h"
 #include "core/MailDatabase.h"
@@ -33,11 +34,11 @@ int main(int argc, char** argv) {
   font.setPointSize(10);
   app.setFont(font);
   app.setStyleSheet(theme::appStyle());
-  const QString outDir =
-      argc > 1 ? QString::fromLocal8Bit(argv[1])
-               : QDir(QDir(QStringLiteral(SOL_SOURCE_DIR))
-                          .filePath(QStringLiteral("..")))
-                     .filePath(QStringLiteral("scratch/sol_mail/smoke"));
+  const QString outDir = argc > 1
+                             ? QString::fromLocal8Bit(argv[1])
+                             : QDir(QStringLiteral(SOL_SOURCE_DIR))
+                                   .filePath(QStringLiteral(
+                                       "../scratch/sol_mail/smoke"));
   QDir().mkpath(outDir);
   int failures = 0;
   auto check = [&failures](bool c, const char* what) {
@@ -58,9 +59,9 @@ int main(int argc, char** argv) {
   w.show();
   pump(300);
   check(w.listMode() == ListMode::ByPriority, "default list mode ai");
-  check(w.sidebar()->tree()->topLevelItemCount() == 2, "sidebar 2 sections");
+  check(w.sidebar()->tree()->topLevelItemCount() == 3, "sidebar 3 groups");
   check(w.sidebar()->serverRoot()->childCount() >= 2, "server folders");
-  check(w.sidebar()->backupRoot()->childCount() == 5, "backup ai folders");
+  check(w.sidebar()->aiRoot()->childCount() == 5, "ai folders");
   const QStringList ai = w.listView()->sectionTitles();
   std::cout << "ai sections: " << ai.join(" | ").toStdString() << "\n";
   check(ai.contains(QStringLiteral("🔴 지금 볼 것")), "ai section now");
@@ -136,14 +137,11 @@ int main(int argc, char** argv) {
   w.showDrawer(false);
   pump(100);
 
-  std::cout << "smoke: failures=" << failures
-            << " qt_warnings=" << g_qtWarnings.size() << "\n";
+  w.setListMode(ListMode::ByPriority);
+  pump(120);
+  failures += extendedShots(w, idImportant, outDir);
+  std::cout << "smoke: failures=" << failures << " qt_warnings="
+            << g_qtWarnings.size() << "\n";
   check(g_qtWarnings.isEmpty(), "zero Qt warnings");
-  for (const QString& s2 : {QStringLiteral("01_main_dark_preview.png"),
-                            QStringLiteral("02_light_original_toggle.png"),
-                            QStringLiteral("03_settings_3tabs.png"),
-                            QStringLiteral("04_date_group_mode.png")}) {
-    std::cout << "shot: " << (outDir + "/" + s2).toStdString() << "\n";
-  }
   return failures == 0 ? 0 : 1;
 }

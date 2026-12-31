@@ -63,6 +63,7 @@ struct MailRow {
   QString projectTag;
   int aiState = 0;
   bool pinned = false;
+  bool isRead = false;
   QString folder;
   QString sourceKey;
   QString entryId;

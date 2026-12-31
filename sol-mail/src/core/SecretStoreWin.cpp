@@ -11,7 +11,7 @@
 
 #include "core/AppPaths.h"
 #include "core/ErrorUtil.h"
-#include "core/CredentialStore.h"
+#include "core/SecretStore.h"
 
 namespace {
 
@@ -53,7 +53,7 @@ bool unprotect(const QByteArray& enc, QByteArray* out) {
   return true;
 }
 
-class WindowsCredentialStore : public CredentialStore {
+class WindowsSecretStore : public SecretStore {
  public:
   QString backendName() const override {
     return QStringLiteral("windows-dpapi");
@@ -102,7 +102,7 @@ class WindowsCredentialStore : public CredentialStore {
 
 }  // namespace
 
-std::unique_ptr<CredentialStore> createWindowsCredentialStore() {
-  return std::make_unique<WindowsCredentialStore>();
+std::unique_ptr<SecretStore> createWindowsSecretStore() {
+  return std::make_unique<WindowsSecretStore>();
 }
 #endif

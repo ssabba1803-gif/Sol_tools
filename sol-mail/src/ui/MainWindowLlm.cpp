@@ -19,6 +19,37 @@ void MainWindow::onFetchModels(const QString& baseUrl, const QString& apiKey) {
   m_ai.fetchModels();
 }
 
+// Mini test chat in ⚙ → AI (LLM): real POST /v1/chat/completions so the user
+// sees an actual reply, its latency and the reason of any failure.
+void MainWindow::onChatTest(const QString& question) {
+  const QString q = question.trimmed();
+  if (q.isEmpty()) {
+    return;
+  }
+  AppSettings cfg = mergedSettings(m_drawer->collect());
+  m_ai.setConfig(cfg);
+  m_drawer->appendChatLine(QStringLiteral("나"), q);
+  m_drawer->setChatBusy(true);
+  m_ai.chatTest(q);
+}
+
+void MainWindow::onChatReply(bool ok, int ms, const QString& msg) {
+  m_drawer->setChatBusy(false);
+  const QString latency = ms >= 1000
+                              ? QStringLiteral("%1초").arg(ms / 1000.0, 0, 'f',
+                                                           1)
+                              : QStringLiteral("%1ms").arg(ms);
+  if (ok) {
+    m_drawer->appendChatLine(QStringLiteral("AI"),
+                             QStringLiteral("%1  (응답 %2)").arg(msg, latency));
+    m_drawer->setLlmStatus(
+        true, QStringLiteral("연결 OK — 응답 %1").arg(latency));
+    return;
+  }
+  m_drawer->appendChatLine(QStringLiteral("오류 —"), msg);
+  m_drawer->setLlmStatus(false, msg);
+}
+
 void MainWindow::onLlmModels(const QStringList& ids) {
   m_drawer->setModels(ids);
 }

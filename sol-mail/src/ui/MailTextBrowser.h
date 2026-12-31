@@ -15,6 +15,7 @@ class MailTextBrowser : public QTextBrowser {
   void setRemoteImages(const QHash<QString, QImage>& images);
   void clearContent();
   void resetZoom();
+  int zoomLevel() const { return m_zoom; }
   static bool allowedExternal(const QUrl& url);
 
  protected:

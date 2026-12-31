@@ -2,21 +2,16 @@
 
 #include <QString>
 
-// Local settings. Secrets (IMAP password, API key) are never stored here
-// except the local LLM API key, which Sol Chat also keeps in settings.ini.
+// Local settings. The LLM API key is never stored here (see SecretStore).
 struct AppSettings {
   // --- account ---
-  QString sourceKind = QStringLiteral("eml");  // com | imap | eml
+  QString sourceKind = QStringLiteral("eml");  // com | eml
   QString emlFolder;
-  QString imapHost;
-  int imapPort = 993;
-  QString imapSecurity = QStringLiteral("ssl");  // ssl | starttls | none
-  QString imapUser;
-  QString imapPwChangedAt;  // YYYY-MM-DD, optional reminder date
 
-  // --- sync folders (INBOX + Sent by default) ---
+  // --- sync folders (INBOX + Sent + Deleted Items by default) ---
   bool syncInbox = true;
   bool syncSent = true;
+  bool syncDeleted = true;
   QString syncFolders;  // extra folder names, comma separated
 
   // --- local LLM (OpenAI compatible Qwen) ---
@@ -39,6 +34,8 @@ struct AppSettings {
   // --- ui ---
   QString listMode = QStringLiteral("ai");  // ai | date | sender
   bool sidebarOpen = true;
+  int sidebarWidth = 214;
+  int listWidth = 372;
 
   static AppSettings load(const QString& path);
   bool save(const QString& path) const;
