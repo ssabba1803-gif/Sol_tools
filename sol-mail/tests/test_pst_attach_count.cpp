@@ -79,6 +79,18 @@ int runPstImportAttachCountChecks() {
   CHECK(rep2.imported == 1 && rep2.skipped == 0 && rep2.failed == 0);
   CHECK(db.hasSourceKey(QStringLiteral("pst:Count:cnt1")));
   CHECK(db.countMails() == 1);
+
+  // A mail with a real Count of 0 attachments still succeeds and records its
+  // source key (only failed count queries are treated as failures).
+  auto zero = std::make_shared<FakePstReadPort>();
+  zero->folders.insert(
+      QStringLiteral("받은편지함"),
+      {fakeRef(QStringLiteral("zero1"), QStringLiteral("첨부 없음"))});
+  const pstimport::Report rep3 = runImport(db, store, pst, zero);
+  CHECK(rep3.ok && !rep3.partial());
+  CHECK(rep3.imported == 1 && rep3.failed == 0 && rep3.skipped == 0);
+  CHECK(db.hasSourceKey(QStringLiteral("pst:Count:zero1")));
+  CHECK(db.countMails() == 2);
   db.close();
   return g_failures;
 }
