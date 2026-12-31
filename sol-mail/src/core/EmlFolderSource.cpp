@@ -75,14 +75,15 @@ FetchResult EmlFolderSource::fetchSince(qint64 sinceMs,
     if (!folderIncluded(policy, folder)) {
       continue;
     }
-    if (fi.size() > kMaxFileBytes) {
-      continue;
-    }
     QFile f(fi.absoluteFilePath());
     if (!f.open(QIODevice::ReadOnly)) {
       continue;
     }
-    const QByteArray bytes = f.readAll();
+    // TOCTOU: 미리 stat한 크기를 믿지 않고 한도+1바이트까지만 읽어 판정한다.
+    const QByteArray bytes = f.read(kMaxFileBytes + 1);
+    if (bytes.size() > kMaxFileBytes) {
+      continue;
+    }
     RawMail mail = eml::Parser::parse(bytes, fi.absoluteFilePath());
     mail.folder = folder;
     if (mail.sentAt <= 0) {

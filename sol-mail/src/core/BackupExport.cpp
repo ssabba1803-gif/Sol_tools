@@ -21,6 +21,31 @@ QString BackupService::emlFileName(const MailDetail& d) {
   return QStringLiteral("%1_%2_%3.eml").arg(stamp).arg(d.row.id).arg(subj);
 }
 
+bool BackupService::exportPending(const QString& backupDir,
+                                  QVector<qint64>* ids, BackupReport* rep) {
+  const QVector<MailRow> pending = m_db.pendingBackupMails(2000);
+  int done = 0;
+  for (const MailRow& r : pending) {
+    if (isCanceled()) {
+      rep->canceled = true;
+      return false;
+    }
+    ++done;
+    if (m_progress && (done % 25 == 0 || done == pending.size())) {
+      m_progress(QStringLiteral("내보내는 중… %1 / %2통")
+                     .arg(done)
+                     .arg(pending.size()));
+    }
+    const MailDetail d = m_db.getMail(r.id);
+    if (!exportOne(d, backupDir, rep)) {
+      ++rep->failed;
+      return false;
+    }
+    ids->append(r.id);
+  }
+  return true;
+}
+
 bool BackupService::exportOne(const MailDetail& d, const QString& backupDir,
                               BackupReport* rep) {
   const qint64 sent = d.row.sentAt > 0 ? d.row.sentAt

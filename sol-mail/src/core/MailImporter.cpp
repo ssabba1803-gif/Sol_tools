@@ -22,6 +22,7 @@ ImportStats MailImporter::importMail(const RawMail& raw, qint64 nowMs) {
   const qint64 id = m_db.insertMail(raw, attachCount, nowMs);
   if (id < 0) {
     m_db.exec(QStringLiteral("ROLLBACK TO import_mail; RELEASE import_mail;"));
+    st.failed = true;
     return st;
   }
   QStringList attachNames;
@@ -63,6 +64,7 @@ ImportStats MailImporter::importMail(const RawMail& raw, qint64 nowMs) {
     for (const QString& rel : newFiles) {
       m_store.removeFile(rel);
     }
+    st.failed = true;
     return st;
   }
   m_db.setFts(id, raw, attachNames);

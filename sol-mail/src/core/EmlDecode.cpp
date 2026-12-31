@@ -23,7 +23,8 @@ QString decodeCharset(const QByteArray& bytes, const QString& charsetIn) {
     return legacytext::decodeCp949(bytes);
   }
   if (asciiLike) {
-    return QString::fromLatin1(bytes);
+    // UTF-8 오류: CP949로 온전히 읽히면 옛 한글 메일로 보고 복구한다.
+    return legacytext::recoverBrokenUtf8(bytes);
   }
   if (cs == QStringLiteral("iso-8859-1") ||
       cs == QStringLiteral("latin1") || cs == QStringLiteral("latin-1")) {

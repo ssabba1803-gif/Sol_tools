@@ -51,4 +51,39 @@ QString decodeCp949(const QByteArray& bytes) {
 #endif
 }
 
+bool isValidCp949(const QByteArray& bytes) {
+  const int n = int(bytes.size());
+  int i = 0;
+  while (i < n) {
+    const uchar b = uchar(bytes.at(i));
+    if (b < 0x80) {
+      ++i;
+      continue;
+    }
+    if (b == 0x80 || b == 0xFF || i + 1 >= n) {
+      return false;
+    }
+    const uchar t = uchar(bytes.at(i + 1));
+    const bool asciiTrail =
+        (t >= 0x41 && t <= 0x5A) || (t >= 0x61 && t <= 0x7A);
+    const bool highTrail = t >= 0x81 && t <= 0xFE;
+    const bool trailOk = b >= 0xA1 ? (t >= 0xA1 && t <= 0xFE)
+                                   : (asciiTrail || highTrail);
+    if (!trailOk) {
+      return false;
+    }
+    i += 2;
+  }
+  return true;
+}
+
+QString recoverBrokenUtf8(const QByteArray& bytes) {
+  const QString latin = QString::fromLatin1(bytes);
+  if (!isValidCp949(bytes)) {
+    return latin;
+  }
+  const QString cp = decodeCp949(bytes);
+  return cp.count(QChar(0xFFFD)) <= latin.count(QChar(0xFFFD)) ? cp : latin;
+}
+
 }  // namespace legacytext

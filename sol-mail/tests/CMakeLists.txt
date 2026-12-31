@@ -11,11 +11,12 @@ function(sol_add_test name)
     ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 endfunction()
 
-sol_add_test(sol_eml_tests test_eml.cpp Check.h SampleMails.h SampleEml.h
-  SampleBodies.h)
+sol_add_test(sol_eml_tests test_eml.cpp test_eml_charset.cpp Check.h
+  SampleMails.h SampleEml.h SampleBodies.h)
 sol_add_test(sol_store_tests test_store.cpp Check.h StoreFixture.h)
 sol_add_test(sol_backup_tests test_backup.cpp test_backup_cli.cpp
-  test_backup_compressed.cpp Check.h BackupFixture.h SampleMails.h
+  test_backup_compressed.cpp test_backup_resilience.cpp
+  test_backup_cancel_fail.cpp Check.h BackupFixture.h SampleMails.h
   SampleEml.h SampleBodies.h)
 sol_add_test(sol_cleanup_tests test_cleanup.cpp test_cleanup_tx.cpp
   Check.h CleanupFixture.h)

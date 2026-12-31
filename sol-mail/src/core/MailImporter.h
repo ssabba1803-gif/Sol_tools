@@ -9,6 +9,7 @@
 struct ImportStats {
   qint64 mailId = -1;
   bool duplicate = false;
+  bool failed = false;  // rolled back: source key not recorded, retried later
   int newBlobs = 0;
   int reusedBlobs = 0;
 };

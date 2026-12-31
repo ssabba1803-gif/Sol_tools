@@ -11,6 +11,8 @@
 #include "core/Sha256.h"
 #include "core/TextUtil.h"
 
+int runEmlCharsetTests();
+
 int main() {
   const qint64 now = QDateTime::currentMSecsSinceEpoch();
   const QByteArray raw = sample::emlImportant(now - 3600 * 1000);
@@ -137,5 +139,6 @@ int main() {
   CHECK(sha256util::sha256Hex("abc") ==
         QStringLiteral("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff"
                        "61f20015ad"));
+  runEmlCharsetTests();
   return finishTest("sol_eml_tests");
 }
