@@ -13,7 +13,9 @@ bool isKoreanLegacyCharset(const QString& charset);
 // Decode bytes as CP949 (a superset of EUC-KR).
 QString decodeCp949(const QByteArray& bytes);
 
-// True when every byte forms a valid CP949 sequence (ASCII + lead/trail pairs).
+// True when every byte forms a valid CP949(UHC) sequence (ASCII + lead and
+// trail pairs; lead 0x81-0xC6 takes ASCII-letter or 0x81-0xFE trails,
+// lead 0xC7-0xFE takes 0xA1-0xFE trails).
 bool isValidCp949(const QByteArray& bytes);
 
 // charset=utf-8 이지만 UTF-8로 깨진 바이트: CP949로 온전히 읽히고

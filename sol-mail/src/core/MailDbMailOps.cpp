@@ -27,7 +27,9 @@ QVector<MailRow> MailDatabase::pendingBackupMails(int limit) const {
   return out;
 }
 
-void MailDatabase::markBackedUp(const QVector<qint64>& ids, qint64 now) {
+// backed_up 표시만 갱신한다. last_backup_at 체크포인트는 BackupService가
+// 스냅샷 기록이 성공한 뒤에만 따로 커밋한다.
+void MailDatabase::markBackedUp(const QVector<qint64>& ids) {
   if (!m_db) {
     return;
   }
@@ -44,7 +46,6 @@ void MailDatabase::markBackedUp(const QVector<qint64>& ids, qint64 now) {
     sqlite3_reset(st);
   }
   sqlite3_finalize(st);
-  setMeta(QStringLiteral("last_backup_at"), QString::number(now));
 }
 
 void MailDatabase::updateClassification(qint64 id, const Classification& c,

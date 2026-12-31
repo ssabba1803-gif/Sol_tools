@@ -39,9 +39,13 @@ QString decodeCp949(const QByteArray& bytes) {
                       reinterpret_cast<wchar_t*>(out.data()), n);
   return out;
 #else
-  QStringDecoder cp949("CP949");
+  QStringDecoder cp949("windows-949");
   if (cp949.isValid()) {
     return cp949(bytes);
+  }
+  QStringDecoder ms949("CP949");
+  if (ms949.isValid()) {
+    return ms949(bytes);
   }
   QStringDecoder euckr("EUC-KR");
   if (euckr.isValid()) {
@@ -64,11 +68,14 @@ bool isValidCp949(const QByteArray& bytes) {
       return false;
     }
     const uchar t = uchar(bytes.at(i + 1));
+    // CP949(UHC) 메일: lead 0x81-0xC6은 ASCII 영문 또는 0x81-0xFE trail을,
+    // lead 0xC7-0xFE은 0xA1-0xFE trail만 받는다.
     const bool asciiTrail =
         (t >= 0x41 && t <= 0x5A) || (t >= 0x61 && t <= 0x7A);
     const bool highTrail = t >= 0x81 && t <= 0xFE;
-    const bool trailOk = b >= 0xA1 ? (t >= 0xA1 && t <= 0xFE)
-                                   : (asciiTrail || highTrail);
+    const bool uhcLead = b <= 0xC6;
+    const bool trailOk = uhcLead ? (asciiTrail || highTrail)
+                                 : (t >= 0xA1 && t <= 0xFE);
     if (!trailOk) {
       return false;
     }

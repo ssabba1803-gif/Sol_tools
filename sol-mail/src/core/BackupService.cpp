@@ -74,17 +74,6 @@ BackupReport BackupService::runBackupNow(qint64 nowMs) {
     rep.durationMs = timer.elapsed();
     return rep;
   }
-  if (!ids.isEmpty()) {
-    m_db.begin();
-    m_db.markBackedUp(ids, now);
-    m_db.commit();
-  }
-  if (rep.failed > 0 || ids.isEmpty()) {
-    // 실패한 메일은 source key가 없어 다음 백업에서 다시 받아야 하므로
-    // last_backup_at을 앞으로 당기지 않는다(성공분만 backed_up=1).
-    m_db.setMeta(QStringLiteral("last_backup_at"),
-                 QString::number(rep.failed > 0 ? last : now));
-  }
   if (m_progress) {
     m_progress(QStringLiteral("스냅샷 저장 중…"));
   }
@@ -96,6 +85,12 @@ BackupReport BackupService::runBackupNow(qint64 nowMs) {
     return rep;
   }
   rep.snapshotPath = snapPath;
+  // 스냅샷이 실제로 기록된 뒤에만 백업 체크포인트를 커밋한다. 실패하면
+  // backed_up/last_backup_at을 그대로 두어 다음 백업에서 재시도하게 한다.
+  if (!commitCheckpoint(ids, rep.failed > 0 ? last : now, &rep)) {
+    rep.durationMs = timer.elapsed();
+    return rep;
+  }
   rep.ok = rep.failed == 0;
   if (rep.failed > 0 && rep.error.isEmpty()) {
     rep.error = QStringLiteral("가져오지 못한 메일이 있습니다.");
@@ -103,4 +98,25 @@ BackupReport BackupService::runBackupNow(qint64 nowMs) {
   rep.lastBackupAt = rep.ok ? now : last;
   rep.durationMs = timer.elapsed();
   return rep;
+}
+
+bool BackupService::commitCheckpoint(const QVector<qint64>& ids,
+                                     qint64 lastBackupAt, BackupReport* rep) {
+  if (!m_db.begin()) {
+    rep->error = QStringLiteral("백업 체크포인트를 저장하지 못했습니다.");
+    return false;
+  }
+  if (!ids.isEmpty()) {
+    m_db.markBackedUp(ids);
+  }
+  const bool metaOk = m_db.setMeta(QStringLiteral("last_backup_at"),
+                                   QString::number(lastBackupAt));
+  if (!metaOk || !m_db.commit()) {
+    m_db.rollback();
+    const QString msg =
+        QStringLiteral("백업 체크포인트를 저장하지 못했습니다.");
+    rep->error = rep->error.isEmpty() ? msg : rep->error;
+    return false;
+  }
+  return true;
 }

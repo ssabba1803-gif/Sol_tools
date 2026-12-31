@@ -17,6 +17,7 @@ int runBackupCliTests();
 int runCompressedBackupTests();
 int runBackupResilienceTests();
 int runBackupCancelFailTests();
+int runBackupCheckpointTests();
 
 int main(int argc, char** argv) {
   QCoreApplication app(argc, argv);
@@ -99,5 +100,6 @@ int main(int argc, char** argv) {
   runCompressedBackupTests();
   runBackupResilienceTests();
   runBackupCancelFailTests();
+  runBackupCheckpointTests();
   return finishTest("sol_backup_tests");
 }
