@@ -3,6 +3,7 @@
 #include <QDateTime>
 #include <QDir>
 #include <QFile>
+#include <QFileInfo>
 #include <QSaveFile>
 
 #include "core/Sha256.h"
@@ -30,10 +31,15 @@ StoredAttachment AttachmentStore::store(const QByteArray& data,
   QDir d(dir);
   const QStringList existing =
       d.entryList(QStringList{prefix + QLatin1Char('*')}, QDir::Files);
-  if (!existing.isEmpty()) {
-    r.relPath = ym + QLatin1Char('/') + existing.first();
-    r.reused = true;
-    return r;
+  for (const QString& name : existing) {
+    const QString path = d.filePath(name);
+    // 0바이트 캐시 파일(중단·손상 잔재)은 지우고 새로 쓴다.
+    if (QFileInfo(path).size() > 0) {
+      r.relPath = ym + QLatin1Char('/') + name;
+      r.reused = true;
+      return r;
+    }
+    QFile::remove(path);
   }
   const QString safe = textutil::sanitizeFileName(name);
   const QString fileName = prefix + safe;

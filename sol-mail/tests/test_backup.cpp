@@ -15,6 +15,8 @@ using namespace backupfix;
 
 int runBackupCliTests();
 int runCompressedBackupTests();
+int runBackupResilienceTests();
+int runBackupCancelFailTests();
 
 int main(int argc, char** argv) {
   QCoreApplication app(argc, argv);
@@ -95,5 +97,7 @@ int main(int argc, char** argv) {
 
   runBackupCliTests();
   runCompressedBackupTests();
+  runBackupResilienceTests();
+  runBackupCancelFailTests();
   return finishTest("sol_backup_tests");
 }

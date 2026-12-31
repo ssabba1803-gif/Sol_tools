@@ -14,6 +14,7 @@
 #include "core/AppPaths.h"
 #include "core/AttachmentStore.h"
 #include "core/AppSettings.h"
+#include "core/BackupService.h"
 #include "ui/AttachmentPanel.h"
 #include "ui/CleanupDialog.h"
 #include "ui/FolderSidebar.h"
@@ -36,6 +37,9 @@ MainWindow::MainWindow(const QString& dataDirOverride, QWidget* parent)
   resize(1460, 900);
   setMinimumSize(1120, 680);
   m_settings = AppSettings::load(apppaths::settingsPath());
+  BackupService::cleanupStaleSnapshotTemps(
+      m_settings.backupDir.trimmed().isEmpty() ? apppaths::defaultBackupDir()
+                                               : m_settings.backupDir);
   m_store = std::make_unique<AttachmentStore>(apppaths::attachmentsDir());
   m_ai.setConfig(m_settings);
   m_nam = new QNetworkAccessManager(this);

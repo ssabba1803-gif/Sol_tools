@@ -63,7 +63,11 @@ void MainWindow::onSyncProgress(const QString& msg) {
 }
 
 void MainWindow::onBackupDone(const BackupReport& rep) {
-  if (rep.ok) {
+  if (rep.canceled) {
+    const QString msg = rep.summary();
+    m_drawer->setBackupStatus(false, msg);
+    setStatus(msg);
+  } else if (rep.ok) {
     const QString msg =
         QStringLiteral("백업 완료: 메일 %1통 내보냄 · 신규 첨부 %2 · "
                        "재사용 %3")
