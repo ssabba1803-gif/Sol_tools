@@ -47,6 +47,22 @@ IDispatch* storeFolder(IDispatch* ns, const QString& pstPath) {
   return found;
 }
 
+// StoreID of the store that owns `folder` (Store.StoreID, falling back to the
+// folder's own StoreID). GetItemFromID needs it to find items in a mounted
+// PST rather than only in the default store.
+QString storeIdOfFolder(IDispatch* folder) {
+  IDispatch* store = propObj(folder, L"Store");
+  QString id;
+  if (store) {
+    id = propStr(store, L"StoreID");
+    store->Release();
+  }
+  if (id.trimmed().isEmpty()) {
+    id = propStr(folder, L"StoreID");
+  }
+  return id.trimmed();
+}
+
 }  // namespace
 
 pstbackup::Error WinPstReadPort::addStore(const QString& pstPath) {
@@ -91,7 +107,18 @@ pstbackup::Error WinPstReadPort::openStore(const QString& pstPath,
         QStringLiteral("Outlook을 다시 시작한 뒤 같은 .pst를 다시 "
                        "선택하세요."));
   }
-  m_storeId = QStringLiteral("read-root");
+  const QString realStoreId = storeIdOfFolder(root);
+  if (realStoreId.isEmpty()) {
+    root->Release();
+    return pstbackup::makeError(
+        pstbackup::ErrorCode::IoError,
+        QStringLiteral("PST 저장소 ID를 확인하지 못했습니다"),
+        QStringLiteral("Outlook이 .pst 저장소의 StoreID를 돌려주지 않아 "
+                       "메일을 찾을 수 없습니다."),
+        QStringLiteral("Classic Outlook을 다시 시작한 뒤 같은 .pst를 다시 "
+                       "선택하세요."));
+  }
+  m_storeId = realStoreId;
   m_folders.insert(QString(), root);
   if (storeId) {
     *storeId = m_storeId;

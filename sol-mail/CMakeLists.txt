@@ -93,6 +93,7 @@ add_library(sol_core STATIC
   "src/core/PstImportPort.h" "src/core/PstImportPort.cpp"
   "src/core/PstImportService.h" "src/core/PstImportService.cpp"
   "src/core/PstImportFolders.cpp"
+  "src/core/PstImportReport.cpp"
   "src/core/PstImportRun.cpp"
   "src/core/PstPath.h" "src/core/PstPath.cpp"
   "src/core/PstPort.h"
@@ -127,6 +128,7 @@ if(WIN32)
     "src/core/OutlookComWinPstRead.cpp"
     "src/core/OutlookComWinPstReadFold.cpp"
     "src/core/OutlookComWinPstReadMail.cpp"
+    "src/core/OutlookComWinPstReadAttach.cpp"
     "src/core/OutlookComWinTime.cpp"
   )
 endif()

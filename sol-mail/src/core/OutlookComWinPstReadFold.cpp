@@ -15,7 +15,11 @@ using outlookcom::win::propObj;
 using outlookcom::win::propStr;
 
 void WinPstReadPort::collectFolders(IDispatch* folder, const QString& path) {
-  if (!folder || m_folders.size() > 4000) {
+  if (!folder) {
+    return;
+  }
+  if (m_folders.size() >= pstimport::kMaxPstFolders) {
+    m_truncated = true;
     return;
   }
   IDispatch* items = propObj(folder, L"Items");
@@ -53,15 +57,23 @@ void WinPstReadPort::collectFolders(IDispatch* folder, const QString& path) {
 }
 
 pstbackup::Error WinPstReadPort::listFolders(
-    const QString& storeId, QVector<pstimport::FolderInfo>* out) {
+    const QString& storeId, QVector<pstimport::FolderInfo>* out,
+    bool* truncated) {
   Q_UNUSED(storeId);
+  if (truncated) {
+    *truncated = false;
+  }
   IDispatch* root = m_folders.value(QString());
   if (!root) {
     return pstbackup::makeIoError(
         QStringLiteral("PST 저장소가 열려 있지 않습니다."));
   }
   m_folderOrder.clear();
+  m_truncated = false;
   collectFolders(root, QString());
+  if (truncated) {
+    *truncated = m_truncated;
+  }
   // The store root itself has no display name; drop it from the listing.
   for (const pstimport::FolderInfo& info : m_folderOrder) {
     if (!info.path.isEmpty() && info.mailCount > 0) {

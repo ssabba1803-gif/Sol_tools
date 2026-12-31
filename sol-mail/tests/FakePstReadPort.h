@@ -6,6 +6,8 @@
 #include <QThread>
 #include <QVector>
 
+#include <functional>
+
 #include "core/PstImportPort.h"
 
 // In-memory stand-in for the Classic Outlook .pst reader (cross-platform
@@ -19,6 +21,12 @@ class FakePstReadPort : public pstimport::PstReadPort {
   pstbackup::Error openError;
   pstbackup::Error listError;
   pstbackup::Error readMailError;
+  bool truncatedResult = false;
+  QString storeIdValue = QStringLiteral("root");
+  QString listedStoreId;
+  QString readMailsStoreId;
+  QString readMailStoreId;
+  std::function<pstbackup::Error(const pstimport::MailRef&)> readMailHook;
   int copySleepMs = 0;
   bool opened = false;
   bool closed = false;
@@ -41,16 +49,24 @@ class FakePstReadPort : public pstimport::PstReadPort {
     }
     opened = true;
     if (storeId) {
-      *storeId = QStringLiteral("root");
+      *storeId = storeIdValue;
     }
     return pstbackup::Error();
   }
 
-  pstbackup::Error listFolders(const QString&,
-                               QVector<pstimport::FolderInfo>* out) override {
+  pstbackup::Error listFolders(const QString& storeId,
+                               QVector<pstimport::FolderInfo>* out,
+                               bool* truncated) override {
     calls << QStringLiteral("list");
+    listedStoreId = storeId;
+    if (truncated) {
+      *truncated = false;
+    }
     if (!listError.ok()) {
       return listError;
+    }
+    if (truncated) {
+      *truncated = truncatedResult;
     }
     const QStringList order =
         folderOrder.isEmpty() ? folderKeys() : folderOrder;
@@ -63,17 +79,26 @@ class FakePstReadPort : public pstimport::PstReadPort {
     return pstbackup::Error();
   }
 
-  pstbackup::Error readMails(const QString&, const QString& folderPath,
+  pstbackup::Error readMails(const QString& storeId,
+                             const QString& folderPath,
                              QVector<pstimport::MailRef>* out) override {
+    readMailsStoreId = storeId;
     out->append(folders.value(folderPath));
     return pstbackup::Error();
   }
 
-  pstbackup::Error readMail(const QString&, const pstimport::MailRef& ref,
+  pstbackup::Error readMail(const QString& storeId,
+                            const pstimport::MailRef& ref,
                             RawMail* out) override {
+    readMailStoreId = storeId;
     ++readMailCalls;
     if (copySleepMs > 0) {
       QThread::msleep(static_cast<unsigned long>(copySleepMs));
+    }
+    const pstbackup::Error hookErr =
+        readMailHook ? readMailHook(ref) : pstbackup::Error();
+    if (!hookErr.ok()) {
+      return hookErr;
     }
     if (!readMailError.ok()) {
       return readMailError;

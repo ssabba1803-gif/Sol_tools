@@ -2,74 +2,35 @@
 #include <windows.h>
 #include <ole2.h>
 
-#include <QDir>
-#include <QFile>
-#include <QMimeDatabase>
-#include <QTemporaryDir>
-
 #include "core/OutlookComWinPst.h"
 #include "core/OutlookComWinPstRead.h"
 #include "core/OutlookComWinPriv.h"
 #include "core/PstTypes.h"
-#include "core/TextUtil.h"
 
-using outlookcom::win::invokeV;
-using outlookcom::win::itemAt;
-using outlookcom::win::propCount;
-using outlookcom::win::propObj;
 using outlookcom::win::propStr;
 
 namespace {
 
-void readAttachments(IDispatch* item, const QString& tmpDir, RawMail* mail) {
-  IDispatch* atts = propObj(item, L"Attachments");
-  if (!atts) {
-    return;
+QString comDetail(const outlookcom::win::pst::ComCall& r) {
+  if (!r.description.trimmed().isEmpty()) {
+    return r.description.trimmed();
   }
-  QMimeDatabase mimeDb;
-  const QDir dir(tmpDir);
-  const QString rootAbs = QDir::cleanPath(dir.absolutePath());
-  const long count = propCount(atts);
-  for (long i = 1; i <= count; ++i) {
-    IDispatch* a = itemAt(atts, i);
-    if (!a) {
-      continue;
-    }
-    QString name = propStr(a, L"FileName");
-    if (name.trimmed().isEmpty()) {
-      name = QStringLiteral("attachment_%1.bin").arg(i);
-    }
-    const QString safe = textutil::sanitizeFileName(name);
-    const QString path = QDir::cleanPath(
-        dir.absoluteFilePath(QStringLiteral("a_%1_%2").arg(i).arg(safe)));
-    const bool inside =
-        path.startsWith(rootAbs + QLatin1Char('/')) && path.size() > 1;
-    if (!inside) {
-      a->Release();
-      continue;
-    }
-    VARIANT arg;
-    VariantInit(&arg);
-    arg.vt = VT_BSTR;
-    arg.bstrVal = SysAllocString(
-        reinterpret_cast<const wchar_t*>(path.utf16()));
-    VARIANT res;
-    VariantInit(&res);
-    outlookcom::win::pst::invokeNamed(a, L"SaveAsFile", DISPATCH_METHOD,
-                                      &arg, 1, &res);
-    SysFreeString(arg.bstrVal);
-    VariantClear(&res);
-    QFile f(path);
-    if (f.open(QIODevice::ReadOnly)) {
-      RawAttachment ra;
-      ra.name = safe;
-      ra.data = f.readAll();
-      ra.mime = mimeDb.mimeTypeForFileNameAndData(safe, ra.data).name();
-      mail->attachments.append(ra);
-    }
-    a->Release();
-  }
-  atts->Release();
+  return QStringLiteral("Outlook COM 오류(HRESULT %1)")
+      .arg(static_cast<unsigned long>(r.hr), 8, 16, QLatin1Char('0'));
+}
+
+pstbackup::Error mailReadError(const pstimport::MailRef& ref,
+                               const QString& detail) {
+  const QString subject = ref.subject.trimmed().isEmpty()
+                              ? QStringLiteral("(제목 없음)")
+                              : ref.subject.trimmed();
+  return pstbackup::makeError(
+      pstbackup::ErrorCode::IoError,
+      QStringLiteral("PST 메일을 열지 못했습니다"),
+      QStringLiteral("제목 '%1' — %2").arg(subject, detail),
+      QStringLiteral("Outlook을 다시 실행한 뒤 같은 .pst를 다시 불러오세요. "
+                     "가져오지 못한 메일은 성공으로 기록하지 않아 다음 "
+                     "불러오기에서 다시 시도합니다."));
 }
 
 void readBody(IDispatch* item, RawMail* out) {
@@ -93,36 +54,53 @@ void readBody(IDispatch* item, RawMail* out) {
 pstbackup::Error WinPstReadPort::readMail(const QString& storeId,
                                           const pstimport::MailRef& ref,
                                           RawMail* out) {
-  Q_UNUSED(storeId);
   if (!m_ns || !out) {
     return pstbackup::makeNotRunningError();
   }
-  VARIANT arg;
-  VariantInit(&arg);
-  arg.vt = VT_BSTR;
-  arg.bstrVal = SysAllocString(
+  const QString sid =
+      storeId.trimmed().isEmpty() ? m_storeId : storeId.trimmed();
+  if (sid.isEmpty()) {
+    return mailReadError(ref,
+                         QStringLiteral("PST 저장소 ID가 비어 있습니다"));
+  }
+  // GetItemFromID(EntryID, StoreID): the StoreID of the mounted PST is the
+  // second argument so mails in a store other than the default one open.
+  VARIANT args[2];
+  VariantInit(&args[0]);
+  VariantInit(&args[1]);
+  args[0].vt = VT_BSTR;
+  args[0].bstrVal = SysAllocString(
       reinterpret_cast<const wchar_t*>(ref.entryId.utf16()));
+  args[1].vt = VT_BSTR;
+  args[1].bstrVal = SysAllocString(
+      reinterpret_cast<const wchar_t*>(sid.utf16()));
+  if (!args[0].bstrVal || !args[1].bstrVal) {
+    SysFreeString(args[0].bstrVal);
+    SysFreeString(args[1].bstrVal);
+    return mailReadError(ref,
+                         QStringLiteral("조회 인자를 만들지 못했습니다"));
+  }
   VARIANT res;
-  const outlookcom::win::pst::ComCall r =
-      outlookcom::win::pst::invokeNamed(
-          m_ns, L"GetItemFromID",
-          DISPATCH_METHOD | DISPATCH_PROPERTYGET, &arg, 1, &res);
-  SysFreeString(arg.bstrVal);
-  if (r.hr != S_OK) {
+  VariantInit(&res);
+  const outlookcom::win::pst::ComCall r = outlookcom::win::pst::invokeNamed(
+      m_ns, L"GetItemFromID", DISPATCH_METHOD | DISPATCH_PROPERTYGET, args, 2,
+      &res);
+  SysFreeString(args[0].bstrVal);
+  SysFreeString(args[1].bstrVal);
+  if (FAILED(r.hr)) {
     VariantClear(&res);
-    return outlookcom::win::pst::mapComFailure(r.hr, r.description, false);
+    return mailReadError(ref, comDetail(r));
   }
   IDispatch* item = outlookcom::win::pst::takeDisp(&res);
   if (!item) {
-    return pstbackup::makeIoError(
-        QStringLiteral("PST 메일을 열지 못했습니다."));
+    return mailReadError(ref, QStringLiteral("메일을 열지 못했습니다"));
   }
   readBody(item, out);
-  QTemporaryDir tmp;
-  if (tmp.isValid()) {
-    readAttachments(item, tmp.path(), out);
-  }
+  const pstbackup::Error ae = pstimport::readPstAttachments(item, out);
   item->Release();
+  if (!ae.ok()) {
+    return ae;
+  }
   if (out->subject.trimmed().isEmpty() && out->bodyHtml.isEmpty() &&
       out->bodyText.isEmpty() && out->attachments.isEmpty()) {
     return pstbackup::makeIoError(
