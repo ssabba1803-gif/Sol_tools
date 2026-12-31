@@ -24,7 +24,11 @@ class StubReadPort : public PstReadPort {
     return pstbackup::makeNotRunningError();
   }
   pstbackup::Error listFolders(const QString&,
-                               QVector<FolderInfo>*) override {
+                               QVector<FolderInfo>*,
+                               bool* truncated) override {
+    if (truncated) {
+      *truncated = false;
+    }
     return pstbackup::makeNotRunningError();
   }
   pstbackup::Error readMails(const QString&, const QString&,

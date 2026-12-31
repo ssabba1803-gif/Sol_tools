@@ -14,25 +14,6 @@ constexpr qint64 kCopyChunk = 4 * 1024 * 1024;
 constexpr qint64 kMinFreeBytes = 64 * 1024 * 1024;
 }  // namespace
 
-QString Report::summary() const {
-  if (canceled) {
-    return QStringLiteral("PST 불러오기 취소됨 — 가져옴 %1통 · 건너뜀 %2통")
-        .arg(imported)
-        .arg(skipped);
-  }
-  if (!ok) {
-    return error.text();
-  }
-  return QStringLiteral(
-             "PST 불러오기 완료 — %1통 가져옴 · 건너뜀 %2통 · 실패 %3통 · "
-             "폴더 %4개 (%5)")
-      .arg(imported)
-      .arg(skipped)
-      .arg(failed)
-      .arg(folders)
-      .arg(stem);
-}
-
 pstbackup::Error validateRequest(const Request& req, QString* outPath) {
   *outPath = QFileInfo(req.pstPath.trimmed()).absoluteFilePath();
   if (req.pstPath.trimmed().isEmpty() || outPath->contains(QChar(0))) {

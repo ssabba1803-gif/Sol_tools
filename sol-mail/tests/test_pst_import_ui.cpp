@@ -91,5 +91,40 @@ int runPstImportUiChecks() {
     CHECK(!dlg.lastReport().ok);
     CHECK(dlg.errorLabel()->text().contains(QStringLiteral("③")));
   }
+  // Partial import (one mail failed, folder list cut short): the summary
+  // says 부분 완료 and the warning label keeps the count and reason.
+  {
+    const QString pst = writePst(tmp.path() + "/in", body,
+                                 QStringLiteral("Partial.pst"));
+    PstImportDialog dlg(
+        dataDir, []() -> std::unique_ptr<pstimport::PstReadPort> {
+          auto port = std::make_unique<FakePstReadPort>();
+          port->truncatedResult = true;
+          port->folders.insert(
+              QStringLiteral("받은편지함"),
+              {fakeRef(QStringLiteral("p1"), QStringLiteral("P1")),
+               fakeRef(QStringLiteral("p2"), QStringLiteral("P2"))});
+          port->readMailHook = [](const pstimport::MailRef& r) {
+            if (r.entryId != QStringLiteral("p1")) {
+              return pstbackup::Error();
+            }
+            return pstbackup::makeIoError(
+                QStringLiteral("PST 첨부 파일을 추출하지 못했습니다"));
+          };
+          return port;
+        });
+    dlg.setPstPath(pst);
+    dlg.startImport();
+    CHECK(waitUntil([&dlg]() { return !dlg.running(); }, 8000));
+    pump(60);
+    CHECK(dlg.lastReport().ok);
+    CHECK(dlg.lastReport().partial());
+    CHECK(dlg.lastReport().imported == 1);
+    CHECK(dlg.lastReport().failed == 1);
+    CHECK(dlg.statusLabel()->text().contains(QStringLiteral("부분 완료")));
+    CHECK(dlg.statusLabel()->text().contains(QStringLiteral("실패 1통")));
+    CHECK(dlg.errorLabel()->text().contains(QStringLiteral("4000")));
+    CHECK(dlg.errorLabel()->text().contains(QStringLiteral("첨부 파일")));
+  }
   return g_failures;
 }

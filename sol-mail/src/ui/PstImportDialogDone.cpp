@@ -27,8 +27,8 @@ void PstImportDialog::onDone(const pstimport::Report& rep) {
   m_bar->setRange(0, 100);
   m_bar->setValue(rep.ok ? 100 : 0);
   if (rep.ok || rep.canceled) {
-    m_error->clear();
     m_status->setText(rep.summary());
+    m_error->setText(rep.ok ? rep.warning() : QString());
   } else {
     m_status->setText(QStringLiteral("PST 불러오기를 완료하지 못했습니다."));
     m_error->setText(rep.error.text().isEmpty() ? rep.summary()

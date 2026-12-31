@@ -20,6 +20,7 @@ struct Request {
 struct Report {
   bool ok = false;
   bool canceled = false;
+  bool truncated = false;  // folder cap reached: later folders were skipped
   int imported = 0;
   int skipped = 0;
   int failed = 0;
@@ -29,7 +30,12 @@ struct Report {
   pstbackup::Error error;
   qint64 durationMs = 0;
 
+  // ok, but some mails failed or the folder cap cut the listing short.
+  bool partial() const { return ok && (failed > 0 || truncated); }
   QString summary() const;
+  // Multi-line detail for a partial import (failure reason, folder cap);
+  // empty for a clean run.
+  QString warning() const;
 };
 
 // Validation + path resolution; no COM and no file copy yet.

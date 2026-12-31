@@ -36,10 +36,13 @@ pstbackup::Error Service::importFolders(const QString& storeId,
                                         const QString& stem, Report* rep,
                                         bool* canceled) {
   QVector<FolderInfo> folders;
-  const pstbackup::Error le = m_port->listFolders(storeId, &folders);
+  bool truncated = false;
+  const pstbackup::Error le =
+      m_port->listFolders(storeId, &folders, &truncated);
   if (!le.ok()) {
     return le;
   }
+  rep->truncated = truncated;
   rep->folders = int(folders.size());
   const int total = int(folders.size());
   int done = 0;
@@ -83,8 +86,12 @@ pstbackup::Error Service::importFolders(const QString& storeId,
         if (re.ok() && imp.importMail(raw, now).mailId > 0) {
           ++rep->imported;
         } else {
-          noteFailure(rep, re.ok() ? pstbackup::makeIoError(raw.subject)
-                                   : re);
+          noteFailure(rep,
+                      re.ok() ? pstbackup::makeIoError(
+                                    QStringLiteral("로컬 DB에 저장하지 "
+                                                   "못했습니다: %1")
+                                        .arg(raw.subject))
+                              : re);
         }
       }
       if (shouldReport(seen, int(mails.size()))) {

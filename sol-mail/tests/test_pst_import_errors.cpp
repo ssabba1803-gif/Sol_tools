@@ -114,6 +114,10 @@ int runPstImportErrorChecks() {
     CHECK(rep.ok);
     CHECK(rep.imported == 0 && rep.failed == 1);
     CHECK(!rep.error.text().isEmpty());
+    CHECK(rep.partial());
+    CHECK(rep.summary().contains(QStringLiteral("부분 완료")));
+    CHECK(rep.summary().contains(QStringLiteral("메일 열기 실패")));
+    CHECK(rep.warning().contains(QStringLiteral("메일 열기 실패")));
   }
   // ⑦ Disk full on the temp copy is reported before Outlook is touched.
   {

@@ -14,6 +14,10 @@
 // SQLite cache. The original file is never modified.
 namespace pstimport {
 
+// Safety cap on collected PST folders. A larger .pst only lists this many
+// folders and reports `truncated` so the caller can warn about the gap.
+constexpr int kMaxPstFolders = 4000;
+
 struct MailRef {
   QString entryId;
   qint64 receivedMs = 0;
@@ -46,8 +50,11 @@ class PstReadPort {
   virtual pstbackup::Error ensureReady() = 0;
   virtual pstbackup::Error openStore(const QString& pstPath,
                                      QString* storeId) = 0;
+  // *truncated becomes true when the PST has more folders than
+  // kMaxPstFolders and only the first part of the tree was listed.
   virtual pstbackup::Error listFolders(const QString& storeId,
-                                       QVector<FolderInfo>* out) = 0;
+                                       QVector<FolderInfo>* out,
+                                       bool* truncated) = 0;
   virtual pstbackup::Error readMails(const QString& storeId,
                                      const QString& folderPath,
                                      QVector<MailRef>* out) = 0;

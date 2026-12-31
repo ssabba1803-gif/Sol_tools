@@ -67,6 +67,11 @@ int runPstImportCoreChecks() {
   CHECK(fake->opened && fake->closed);
   CHECK(fake->openedPath != pst);  // COM only ever sees the temp copy
   CHECK(fake->openedPath.endsWith(QStringLiteral("Old.pst")));
+  // openStore's StoreID is handed to listFolders/readMails/readMail so the
+  // Windows reader can call GetItemFromID(EntryID, StoreID).
+  CHECK(fake->listedStoreId == QStringLiteral("root"));
+  CHECK(fake->readMailsStoreId == QStringLiteral("root"));
+  CHECK(fake->readMailStoreId == QStringLiteral("root"));
 
   // Sidebar PST group keys: PST/<stem>/<pst folder path>.
   const QHash<QString, int> counts = db.folderCounts();
@@ -123,11 +128,13 @@ int runPstImportCoreChecks() {
 
 int runPstImportErrorChecks();
 int runPstImportUiChecks();
+int runPstImportPartialChecks();
 
 int main(int argc, char** argv) {
   QApplication app(argc, argv);
   runPstImportCoreChecks();
   runPstImportErrorChecks();
+  runPstImportPartialChecks();
   runPstImportUiChecks();
   return finishTest("sol_pst_import_tests");
 }
