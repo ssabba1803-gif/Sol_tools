@@ -73,7 +73,11 @@ IDispatch* WinPstPort::findStoreRoot(const QString& pstPath) const {
   if (!folders) {
     return nullptr;
   }
-  const long count = propCount(folders);
+  long count = 0;
+  if (!propCount(folders, &count)) {
+    folders->Release();
+    return nullptr;
+  }
   IDispatch* found = nullptr;
   for (long i = 1; i <= count; ++i) {
     IDispatch* root = itemAt(folders, i);
@@ -109,7 +113,11 @@ IDispatch* WinPstPort::findSubfolder(IDispatch* root,
   if (!folders) {
     return nullptr;
   }
-  const long count = propCount(folders);
+  long count = 0;
+  if (!propCount(folders, &count)) {
+    folders->Release();
+    return nullptr;
+  }
   IDispatch* found = nullptr;
   for (long i = 1; i <= count; ++i) {
     IDispatch* f = itemAt(folders, i);

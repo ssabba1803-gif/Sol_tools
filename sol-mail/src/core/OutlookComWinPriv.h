@@ -8,6 +8,7 @@
 #include <QVector>
 
 #include "core/MailSource.h"
+#include "core/PstTypes.h"
 
 namespace outlookcom {
 namespace win {
@@ -19,14 +20,18 @@ IDispatch* propObj(IDispatch* o, const wchar_t* n);
 IDispatch* itemAt(IDispatch* items, long idx);
 IDispatch* defaultFolder(IDispatch* ns, long folderId);
 qint64 oleDateMs(const VARIANT& v);
-long propCount(IDispatch* o);
+// Returns false when Count could not be read (never 0 for a failed query).
+bool propCount(IDispatch* o, long* out);
 bool sortReceivedDesc(IDispatch* items);
 IDispatch* acquireApp(const CLSID& clsid);
 QVector<RawMail> readOutlookItem(IDispatch* item, const QString& folder,
-                                 const QString& prefix, qint64 sinceMs);
+                                 const QString& prefix, qint64 sinceMs,
+                                 QString* err);
 // Reads one item's attachments into mail->attachments (shared by the sync and
-// PST-import readers).
-void readAttachments(IDispatch* item, const QString& tmpDir, RawMail* mail);
+// PST-import readers). Returns an error when the attachment count cannot be
+// queried, so the mail is not stored as if it had no attachments.
+pstbackup::Error readAttachments(IDispatch* item, const QString& tmpDir,
+                                 RawMail* mail);
 
 }  // namespace win
 }  // namespace outlookcom

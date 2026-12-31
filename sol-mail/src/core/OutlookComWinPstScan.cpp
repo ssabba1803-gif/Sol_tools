@@ -33,7 +33,12 @@ pstbackup::Error WinPstPort::scanItems(IDispatch* folder, bool destKeys,
     storeId = propStr(store, L"StoreID");
     store->Release();
   }
-  const long count = propCount(items);
+  long count = 0;
+  if (!propCount(items, &count)) {
+    items->Release();
+    return pstbackup::makeIoError(
+        QStringLiteral("Outlook 폴더의 메일 개수를 확인하지 못했습니다."));
+  }
   for (long i = 1; i <= count; ++i) {
     IDispatch* item = itemAt(items, i);
     if (!item) {

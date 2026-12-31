@@ -31,7 +31,7 @@ class WinPstReadPort : public pstimport::PstReadPort {
 
  private:
   void releaseAll();
-  void collectFolders(IDispatch* folder, const QString& path);
+  pstbackup::Error collectFolders(IDispatch* folder, const QString& path);
   pstbackup::Error addStore(const QString& pstPath);
 
   IDispatch* m_app = nullptr;

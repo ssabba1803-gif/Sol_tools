@@ -129,12 +129,14 @@ int runPstImportCoreChecks() {
 int runPstImportErrorChecks();
 int runPstImportUiChecks();
 int runPstImportPartialChecks();
+int runPstImportAttachCountChecks();
 
 int main(int argc, char** argv) {
   QApplication app(argc, argv);
   runPstImportCoreChecks();
   runPstImportErrorChecks();
   runPstImportPartialChecks();
+  runPstImportAttachCountChecks();
   runPstImportUiChecks();
   return finishTest("sol_pst_import_tests");
 }

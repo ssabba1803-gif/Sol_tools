@@ -119,17 +119,24 @@ IDispatch* defaultFolder(IDispatch* ns, long folderId) {
   return takeDispatch(&v);
 }
 
-long propCount(IDispatch* o) {
+// Reads a COM collection's Count property. Returns false when the query
+// failed or did not yield an integer, so callers never mistake a failed
+// lookup for a real count of 0.
+bool propCount(IDispatch* o, long* out) {
+  if (out) {
+    *out = 0;
+  }
   VARIANT v;
   if (!invokeV(o, L"Count", DISPATCH_PROPERTYGET, &v)) {
-    return 0;
+    return false;
   }
-  long r = 0;
-  if (v.vt == VT_I4) {
-    r = v.lVal;
-  }
+  const bool ok = v.vt == VT_I4;
+  const long r = ok ? v.lVal : 0;
   VariantClear(&v);
-  return r;
+  if (ok && out) {
+    *out = r;
+  }
+  return ok;
 }
 
 }  // namespace win
