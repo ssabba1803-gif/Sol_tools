@@ -37,6 +37,15 @@ QPushButton#attachChip:hover { background:#2A2A3A; border-color:#8B5CF6; }
 QPlainTextEdit#attachText { background:#121217; color:#CFCFDB; border:none;
   border-radius:8px; padding:6px; font-size:11px;
   font-family:"Consolas","Noto Sans Mono CJK KR",monospace; }
+QPushButton#attachSaveBtn { background:#2A2350; border:1px solid #6D4FD8;
+  color:#D9CCFF; border-radius:9px; padding:3px 10px; font-size:11px; }
+QPushButton#attachSaveBtn:hover { background:#3A2C6E; color:#FFFFFF; }
+QPushButton#attachSaveBtn:disabled { background:#1C1C24; border-color:#2E2E3A;
+  color:#5C5C6E; }
+QLabel#attachNotice { color:#B9A7FF; font-size:11px; background:transparent; }
+QPushButton#attachOpenBtn { background:#20202A; border:1px solid #30303E;
+  color:#C3C3D4; border-radius:8px; padding:2px 8px; font-size:11px; }
+QPushButton#attachOpenBtn:hover { background:#2A2A3A; color:#FFFFFF; }
 QLabel#attachImage { background:#121217; border-radius:8px; }
 #mailPopup { background:#141418; }
 #popupBar { background:#18181C; border-bottom:1px solid #23232C; }

@@ -98,6 +98,10 @@ class MailDatabase {
   // v1.3 read/unread state (읽은 메일 어둡게). Returns true if it flipped.
   bool markRead(qint64 id, qint64 nowMs = 0);
   bool migrateReadState();
+  // v1.4 organize (local DB only; Outlook server mail is never modified).
+  int moveToFolder(const QVector<qint64>& ids, const QString& folder);
+  int setReadState(const QVector<qint64>& ids, bool read, qint64 nowMs = 0);
+  int deleteMails(const QVector<qint64>& ids);
 
  private:
   bool runSchema();

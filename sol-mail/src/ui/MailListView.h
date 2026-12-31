@@ -6,6 +6,9 @@
 
 #include "core/ListGrouping.h"
 
+class QKeyEvent;
+class QMouseEvent;
+
 namespace listroles {
 enum Role {
   IdRole = Qt::UserRole + 1,
@@ -22,6 +25,8 @@ enum Role {
 };
 }
 
+// v1.4: Outlook-style list — ExtendedSelection (Ctrl+click toggle, Shift+click
+// range, Ctrl+A all), Delete/Shift+Delete, Enter popup, Home/End/PgUp/PgDn.
 class MailListView : public QListWidget {
   Q_OBJECT
  public:
@@ -29,19 +34,36 @@ class MailListView : public QListWidget {
   void setGroups(const QVector<MailGroup>& groups);
   void clearGroups();
   void selectMail(qint64 id);
+  void selectRow(int row);
   void setReadState(qint64 id, bool read);
   qint64 currentMailId() const;
   int selectableCount() const;
+  int selectedCount() const;
+  QVector<qint64> selectedMailIds() const;
   QStringList sectionTitles() const;
 
  signals:
   void mailSelected(qint64 id);
-  void mailActivated(qint64 id);  // double-click -> separate window
+  void mailActivated(qint64 id);  // double-click / Enter -> separate window
+  void deleteRequested(const QVector<qint64>& ids, bool permanent);
+
+ protected:
+  void keyPressEvent(QKeyEvent* e) override;
+  void mousePressEvent(QMouseEvent* e) override;
 
  private slots:
   void onCurrentChanged(QListWidgetItem* cur, QListWidgetItem* prev);
   void onItemDoubleClicked(QListWidgetItem* item);
 
  private:
+  bool isHeader(QListWidgetItem* it) const;
+  QVector<int> selectableRows() const;
+  void setCurrentOnly(int row);
+  void selectRangeTo(int row);
+  void selectAllMails();
+  void navigateTo(Qt::Key key, bool extend);
+  void onEnterPressed();
+  void onDeletePressed(bool permanent);
   bool m_syncing = false;
+  int m_anchorRow = -1;
 };

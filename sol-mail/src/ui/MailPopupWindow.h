@@ -31,6 +31,7 @@ class MailPopupWindow : public QWidget {
 
  protected:
   void closeEvent(QCloseEvent* e) override;
+  void keyPressEvent(QKeyEvent* e) override;
   bool eventFilter(QObject* obj, QEvent* e) override;
 
  private:

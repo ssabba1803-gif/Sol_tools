@@ -10,4 +10,7 @@ namespace smokeutil {
 // tab without IMAP. Returns the number of failed checks.
 int extendedShots(MainWindow& w, qint64 importantId, const QString& outDir);
 
+// v1.4 captures: multi-selection, right-click menu, 첨부 "전체 저장".
+int v14Shots(MainWindow& w, qint64 importantId, const QString& outDir);
+
 }  // namespace smokeutil

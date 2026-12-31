@@ -35,6 +35,7 @@ class MailPreview : public QWidget {
  signals:
   void showImagesRequested(const QStringList& urls);
   void modeToggled(bool dark);
+  void attachmentsSaved(int saved, const QString& dir);
 
  private slots:
   void onModeClicked();

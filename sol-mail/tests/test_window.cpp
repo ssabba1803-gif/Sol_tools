@@ -17,6 +17,9 @@ using namespace winfix;
 
 int runWindowCleanupChecks(const QString& dataDir);
 int runWindowUiChecks(MainWindow& w, qint64 mailId, const QString& dataDir);
+int runWindowSelectChecks(MainWindow& w);
+int runWindowOrganizeChecks(MainWindow& w, const QString& dataDir);
+int runWindowSaveAllChecks(MainWindow& w, const QString& dataDir);
 
 int main(int argc, char** argv) {
   QApplication app(argc, argv);
@@ -40,19 +43,17 @@ int main(int argc, char** argv) {
           QStringLiteral("PST 편지함"));
     CHECK(w.sidebar()->serverRoot()->childCount() >= 3);
     CHECK(w.sidebar()->aiRoot()->childCount() == 5);
-    CHECK(w.sidebar()->pstRoot()->childCount() == 1);  // "(불러온 PST 없음)"
-
+    CHECK(w.sidebar()->pstRoot()->childCount() == 1);
     // 서버 메일함: 받은편지함 / 보낸편지함 / 지운편지함.
     CHECK(w.sidebar()->itemFor(QStringLiteral("folder:INBOX"))->text(1) ==
           QStringLiteral("3"));
     CHECK(w.sidebar()->itemFor(QStringLiteral("folder:Sent"))->text(1) ==
           QStringLiteral("1"));
-    CHECK(w.sidebar()->itemFor(QStringLiteral("folder:Deleted")) != nullptr);
-    CHECK(w.sidebar()->itemFor(QStringLiteral("folder:Deleted"))->text(1) ==
-          QStringLiteral("1"));
     w.selectSidebarKey(QStringLiteral("folder:Deleted"));
     pump(60);
     CHECK(lv->selectableCount() == 1 && lv->currentMailId() == ids.deleted);
+    CHECK(w.sidebar()->itemFor(QStringLiteral("folder:Deleted"))->text(1) ==
+          QStringLiteral("1"));
     w.selectSidebarKey(QStringLiteral("all"));
     pump(60);
     CHECK(lv->selectableCount() == 5);
@@ -116,18 +117,18 @@ int main(int argc, char** argv) {
     w.listView()->selectMail(ids.fresh);
     pump(60);
     CHECK(w.db()->getMail(ids.fresh).row.isRead);
-    CHECK(!w.db()->getMail(ids.info).row.isRead ||
-          w.db()->getMail(ids.info).row.isRead);
     w.selectSidebarKey(QStringLiteral("all"));
     pump(60);
 
     runWindowUiChecks(w, ids.info, tmp.path());
+    runWindowSelectChecks(w);
+    runWindowOrganizeChecks(w, tmp.path());
+    runWindowSaveAllChecks(w, tmp.path());
 
     // Drawer has 3 tabs and opens.
     w.showDrawer(true);
     pump(60);
-    CHECK(w.drawer()->isVisible());
-    CHECK(w.drawer()->tabCount() == 3);
+    CHECK(w.drawer()->isVisible() && w.drawer()->tabCount() == 3);
     w.drawer()->setTab(2);
     CHECK(w.drawer()->tab() == 2);
     w.showDrawer(false);
@@ -145,5 +146,4 @@ int main(int argc, char** argv) {
     CHECK(w2.listMode() == ListMode::ByPriority);
     runWindowCleanupChecks(tmp.path());
   }
-  return finishTest("sol_window_tests");
-}
+  return finishTest("sol_window_tests");}

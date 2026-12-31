@@ -3,6 +3,7 @@
 #include <QCloseEvent>
 #include <QHBoxLayout>
 #include <QLabel>
+#include <QKeyEvent>
 #include <QMouseEvent>
 #include <QPushButton>
 #include <QToolButton>
@@ -65,6 +66,15 @@ void MailPopupWindow::setMail(const MailDetail& detail,
 void MailPopupWindow::closeEvent(QCloseEvent* e) {
   emit closed(m_mailId);
   QWidget::closeEvent(e);
+}
+
+// Esc closes the popup window (Outlook habit).
+void MailPopupWindow::keyPressEvent(QKeyEvent* e) {
+  if (e->key() == Qt::Key_Escape) {
+    close();
+    return;
+  }
+  QWidget::keyPressEvent(e);
 }
 
 bool MailPopupWindow::eventFilter(QObject* obj, QEvent* e) {

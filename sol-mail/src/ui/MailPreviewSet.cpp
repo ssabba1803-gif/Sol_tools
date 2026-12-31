@@ -4,6 +4,7 @@
 #include <QLabel>
 #include <QPushButton>
 
+#include "core/AttachmentVisibility.h"
 #include "core/ListGrouping.h"
 #include "ui/AttachmentPanel.h"
 #include "ui/MailPreview.h"
@@ -15,16 +16,6 @@ void repolish(QWidget* w) {
   if (!w || !w->style()) return;
   w->style()->unpolish(w);
   w->style()->polish(w);
-}
-
-QString folderDisplay(const QString& folder) {
-  if (folder.compare(QStringLiteral("INBOX"), Qt::CaseInsensitive) == 0) {
-    return QStringLiteral("받은편지함");
-  }
-  if (folder.compare(QStringLiteral("Sent"), Qt::CaseInsensitive) == 0) {
-    return QStringLiteral("보낸편지함");
-  }
-  return folder;
 }
 
 }  // namespace
@@ -53,7 +44,7 @@ void MailPreview::setMail(const MailDetail& detail,
   const QString date = QDateTime::fromMSecsSinceEpoch(r.sentAt)
                            .toString(QStringLiteral("yyyy-MM-dd HH:mm"));
   m_meta->setText(sender + QStringLiteral("  ·  ") + date +
-                  QStringLiteral("  ·  ") + folderDisplay(r.folder));
+                  QStringLiteral("  ·  ") + attachvis::folderDisplay(r.folder));
   QString to = r.toAddrs.trimmed();
   if (!r.ccAddrs.trimmed().isEmpty()) {
     to += QStringLiteral("  ·  참조: ") + r.ccAddrs;

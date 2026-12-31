@@ -90,6 +90,8 @@ MailPreview::MailPreview(QWidget* parent) : QWidget(parent) {
           &MailPreview::onModeClicked);
   connect(m_imageBtn, &QPushButton::clicked, this,
           &MailPreview::onImageClicked);
+  connect(m_attach, &AttachmentPanel::savedAll, this,
+          &MailPreview::attachmentsSaved);
   clearMail();
 }
 

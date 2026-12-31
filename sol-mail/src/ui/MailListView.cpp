@@ -1,6 +1,7 @@
 #include "ui/MailListView.h"
 
 #include <QDateTime>
+#include <QMouseEvent>
 
 #include "core/TextUtil.h"
 #include "ui/MailListText.h"
@@ -9,7 +10,7 @@
 MailListView::MailListView(QWidget* parent) : QListWidget(parent) {
   setObjectName(QStringLiteral("mailList"));
   setItemDelegate(new MailListDelegate(this));
-  setSelectionMode(QAbstractItemView::SingleSelection);
+  setSelectionMode(QAbstractItemView::ExtendedSelection);
   setVerticalScrollMode(QAbstractItemView::ScrollPerPixel);
   setMouseTracking(true);
   connect(this, &QListWidget::currentItemChanged, this,
@@ -21,6 +22,7 @@ MailListView::MailListView(QWidget* parent) : QListWidget(parent) {
 void MailListView::clearGroups() {
   m_syncing = true;
   clear();
+  m_anchorRow = -1;
   m_syncing = false;
 }
 
@@ -28,6 +30,7 @@ void MailListView::setGroups(const QVector<MailGroup>& groups) {
   m_syncing = true;
   const qint64 keep = currentMailId();
   clear();
+  m_anchorRow = -1;
   for (const MailGroup& g : groups) {
     auto* head = new QListWidgetItem(this);
     head->setData(listroles::HeaderRole, true);
@@ -51,92 +54,70 @@ void MailListView::setGroups(const QVector<MailGroup>& groups) {
   m_syncing = false;
   if (keep > 0) selectMail(keep);
   if (currentMailId() > 0) return;
-  for (int i = 0; i < count(); ++i) {
-    QListWidgetItem* it = item(i);
-    if (!it->data(listroles::HeaderRole).toBool()) {
-      setCurrentRow(i);
-      return;
-    }
+  const QVector<int> rows = selectableRows();
+  if (!rows.isEmpty()) {
+    selectRow(rows.first());
+    return;
   }
   emit mailSelected(0);
 }
 
 void MailListView::selectMail(qint64 id) {
-  if (id > 0 && currentMailId() == id) {
+  if (id > 0 && currentMailId() == id && selectedCount() == 1) {
     return;
   }
   setCurrentRow(-1);
   for (int i = 0; i < count(); ++i) {
     QListWidgetItem* it = item(i);
-    if (it->data(listroles::HeaderRole).toBool()) {
-      continue;
-    }
-    if (it->data(listroles::IdRole).toLongLong() == id) {
-      setCurrentItem(it);
-      return;
-    }
-  }
-  if (id <= 0) emit mailSelected(0);
-}
-
-void MailListView::setReadState(qint64 id, bool read) {
-  for (int i = 0; i < count(); ++i) {
-    QListWidgetItem* it = item(i);
-    if (it->data(listroles::HeaderRole).toBool()) {
+    if (isHeader(it)) {
       continue;
     }
     if (it->data(listroles::IdRole).toLongLong() != id) {
       continue;
     }
-    it->setData(listroles::ReadRole, read);
-    viewport()->update();
+    clearSelection();
+    setCurrentRow(i);
+    it->setSelected(true);
+    m_anchorRow = i;
     return;
   }
+  if (id <= 0) emit mailSelected(0);
 }
 
-qint64 MailListView::currentMailId() const {
-  QListWidgetItem* it = currentItem();
-  if (!it || it->data(listroles::HeaderRole).toBool()) {
-    return 0;
-  }
-  return it->data(listroles::IdRole).toLongLong();
-}
-
-int MailListView::selectableCount() const {
-  int n = 0;
-  for (int i = 0; i < count(); ++i) {
-    if (!item(i)->data(listroles::HeaderRole).toBool()) {
-      ++n;
-    }
-  }
-  return n;
-}
-
-QStringList MailListView::sectionTitles() const {
-  QStringList out;
-  for (int i = 0; i < count(); ++i) {
-    QListWidgetItem* it = item(i);
-    if (it->data(listroles::HeaderRole).toBool()) {
-      out.append(it->data(listroles::TitleRole).toString());
-    }
-  }
-  return out;
-}
-
-void MailListView::onCurrentChanged(QListWidgetItem* cur,
-                                    QListWidgetItem* prev) {
-  Q_UNUSED(prev);
-  if (m_syncing || !cur) return;
-  if (cur->data(listroles::HeaderRole).toBool()) return;
-  emit mailSelected(cur->data(listroles::IdRole).toLongLong());
-}
-
-void MailListView::onItemDoubleClicked(QListWidgetItem* item) {
-  if (!item || item->data(listroles::HeaderRole).toBool()) {
+void MailListView::selectRow(int row) {
+  QListWidgetItem* it = item(row);
+  if (isHeader(it)) {
     return;
   }
-  const qint64 id = item->data(listroles::IdRole).toLongLong();
-  if (id > 0) {
-    emit mailActivated(id);
+  clearSelection();
+  setCurrentRow(row);
+  it->setSelected(true);
+  m_anchorRow = row;
+  scrollToItem(it);
+}
+
+
+
+
+
+
+
+void MailListView::mousePressEvent(QMouseEvent* e) {
+  if (e->button() == Qt::RightButton) {
+    setFocus(Qt::MouseFocusReason);
+    return;
+  }
+  const QPoint pos = e->position().toPoint();
+  QListWidgetItem* it = itemAt(pos);
+  const bool left = e->button() == Qt::LeftButton;
+  const bool shift = (e->modifiers() & Qt::ShiftModifier) != 0;
+  if (left && shift && !isHeader(it)) {
+    selectRangeTo(row(it));
+    setFocus(Qt::MouseFocusReason);
+    return;
+  }
+  QListWidget::mousePressEvent(e);
+  if (left && !isHeader(it)) {
+    m_anchorRow = row(it);
   }
 }

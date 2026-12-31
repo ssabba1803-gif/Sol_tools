@@ -73,6 +73,27 @@ Outlook처럼 별도 창에서 크게 읽습니다).
 - **메일 목록 행**: 날짜와 시간을 함께(`12-31 13:07`) 표시하고, AI 분류 전 메일에는
   `분류 전` 배지를 붙이지 않습니다.
 
+## v1.4 — 아웃룩과 같은 기본 조작감
+
+- **다중 선택**: `Ctrl+클릭` 개별 추가/해제, `Shift+클릭` 범위 선택, `Ctrl+A` 목록 전체.
+  여러 통이 선택되면 목록 상단이 `N통 선택됨`으로 바뀌고, 1통일 때는 기존처럼 미리보기가
+  따라옵니다. 선택한 메일에 대한 삭제·읽음·복사는 모두 선택 전체에 적용됩니다.
+- **삭제**: `Delete` = 지운편지함으로 이동, `Shift+Delete` = 확인 후 영구 삭제.
+  이미 지운편지함 안이면 `Delete`도 확인 후 영구 삭제합니다.
+  **삭제는 Sol Mail 로컬 DB 기준이며 Classic Outlook 원본 서버 메일은 건드리지 않습니다**
+  (안내 문구에도 명시). 첨부 파일은 지우지 않고 정리 후보에서 다룹니다.
+- **우클릭 메뉴**: `열기(별도 창)` · `읽음으로 표시` · `안 읽음으로 표시` ·
+  `지운편지함으로 이동` · `영구 삭제` · `제목 복사` · `보낸사람 주소 복사`.
+  여러 통을 선택해 두고 우클릭하면 선택 전체에 한꺼번에 적용됩니다.
+- **키보드**: `↑`/`↓` 이동(미리보기 자동 갱신) · `Shift+↑/↓` 범위 선택 ·
+  `Home`/`End`/`Page Up`/`Page Down`(+`Shift` 조합) · `Enter` 별도 창으로 열기 ·
+  `Esc` 별도 창 닫기 · `Ctrl+Q` 읽음 / `Ctrl+U` 안 읽음 · `Ctrl+F` 검색 칸 ·
+  `F5` 새로고침·동기화. 섹션 머리글은 건너뛰고 실제 메일만 선택합니다.
+- **첨부 `전체 저장`**: 첨부 패널(미리보기·별도 창 모두)의 `첨부 N` 오른쪽 버튼으로
+  이 메일의 실제 첨부를 Windows `다운로드` 폴더에 한꺼번에 저장합니다. 본문 인라인
+  `cid:` 이미지는 제외하고, 같은 이름이 있으면 `파일명 (1).ext` 식으로 번호를 붙여
+  덮어쓰지 않습니다. 저장 후 `N개 저장됨 · <폴더>` 알림과 `폴더 열기` 버튼이 나옵니다.
+
 ## 빌드
 
 ```bash
@@ -93,7 +114,7 @@ SQLite3(FTS5 포함).
 
 ```bash
 sol-mail                         # GUI
-sol-mail --version               # Sol Mail 1.0.0
+sol-mail --version               # Sol Mail 1.4.0
 sol-mail --self-test             # 기본값·DB 왕복 자가 점검
 sol-mail --backup-now            # 헤드리스 증분 백업 (스케줄러용)
 sol-mail --weekly-cleanup-scan   # 월요 정리 후보 스캔만 (삭제 없음)
@@ -135,11 +156,16 @@ python3 scripts/verify_code_rules.py   # 150줄/80칸/if 중첩 0/CMake 등록 P
 `sol_chat_tests`(AI 테스트 채팅: 응답·지연·HTTP 오류·빈 응답),
 `sol_ui_tests`(다크 변환·이미지 차단·첨부 종류·설정 3탭·읽음 색·AI 채팅 신호),
 `sol_p1_mail_tests`(첨부 정책·설정 키 분리·IMAP 설정 폴백·지운편지함 정책),
+`sol_organize_tests`(지운편지함 이동·읽음 일괄 토글·영구 삭제·검색 반영,
+`전체 저장` 중복 파일명 `파일명 (1).ext`·인라인 제외·압축 첨부 복원·경로 탈출 방지),
 `sol_window_tests`(사이드바 3그룹·필터·모드 저장·배지·읽음 표시·더블클릭 창·분할 폭·
-정리 브리핑 승인 삭제).
+정리 브리핑 승인 삭제, v1.4 다중 선택·키보드·우클릭 메뉴·전체 저장).
 
 스모크 캡처(오프스크린, Qt 경고 0줄 검증 포함): `01_main_dark_preview.png`,
 `02_light_original_toggle.png`, `03_settings_3tabs.png`, `04_date_group_mode.png`,
 `05_sidebar_3groups.png`, `06_attach_above_body.png`, `07_read_dim_rows.png`,
 `08_mail_popup.png`, `09_account_no_imap.png`, `10_ai_test_chat.png`,
-`11_pst_import_button.png`.
+`11_pst_import_button.png`, `12_status_badge.png`,
+v1.4: `13_multi_select.png`(N통 선택됨), `14_context_menu.png`(우클릭 메뉴),
+`15_attach_save_all.png`(전체 저장 버튼), `16_attach_saved_notice.png`(저장 완료 알림),
+`17_popup_save_all.png`(별도 창 전체 저장).
