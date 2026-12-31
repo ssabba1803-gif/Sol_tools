@@ -71,6 +71,10 @@ void MainWindow::openMailPopup(qint64 id) {
     m_popup = new MailPopupWindow(this);
     connect(m_popup, &MailPopupWindow::showImagesRequested, this,
             &MainWindow::onShowImages);
+    connect(m_popup->preview(), &MailPreview::attachmentsSaved, this,
+            [this](int n, const QString& dir) {
+              setStatus(QStringLiteral("첨부 %1개 저장 → %2").arg(n).arg(dir));
+            });
   }
   const QString root = apppaths::attachmentsDir();
   QHash<QString, QString> cidFiles;

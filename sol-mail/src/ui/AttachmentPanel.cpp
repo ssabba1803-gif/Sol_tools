@@ -19,9 +19,21 @@ AttachmentPanel::AttachmentPanel(QWidget* parent) : QWidget(parent) {
   auto* outer = new QVBoxLayout(this);
   outer->setContentsMargins(16, 8, 16, 10);
   outer->setSpacing(6);
+  // Header row: "첨부 N" on the left, "전체 저장" on the right.
+  auto* head = new QHBoxLayout();
+  head->setContentsMargins(0, 0, 0, 0);
+  head->setSpacing(6);
   m_title = new QLabel(QStringLiteral("첨부 0"), this);
   m_title->setObjectName(QStringLiteral("attachTitle"));
-  outer->addWidget(m_title);
+  head->addWidget(m_title);
+  head->addStretch(1);
+  m_saveBtn = new QPushButton(QStringLiteral("전체 저장"), this);
+  m_saveBtn->setObjectName(QStringLiteral("attachSaveBtn"));
+  m_saveBtn->setCursor(Qt::PointingHandCursor);
+  m_saveBtn->setToolTip(
+      QStringLiteral("이 메일의 첨부파일을 모두 다운로드 폴더에 저장"));
+  head->addWidget(m_saveBtn);
+  outer->addLayout(head);
   m_chipsHost = new QWidget(this);
   m_chipsHost->setObjectName(QStringLiteral("attachChips"));
   m_chipLayout = new QHBoxLayout(m_chipsHost);
@@ -29,6 +41,21 @@ AttachmentPanel::AttachmentPanel(QWidget* parent) : QWidget(parent) {
   m_chipLayout->setSpacing(6);
   m_chipLayout->addStretch(1);
   outer->addWidget(m_chipsHost);
+  // Completion notice: "N개 저장됨 · <폴더>" + 폴더 열기.
+  auto* noticeRow = new QHBoxLayout();
+  noticeRow->setContentsMargins(0, 0, 0, 0);
+  noticeRow->setSpacing(6);
+  m_notice = new QLabel(this);
+  m_notice->setObjectName(QStringLiteral("attachNotice"));
+  m_notice->setWordWrap(true);
+  m_notice->hide();
+  noticeRow->addWidget(m_notice, 1);
+  m_openBtn = new QPushButton(QStringLiteral("폴더 열기"), this);
+  m_openBtn->setObjectName(QStringLiteral("attachOpenBtn"));
+  m_openBtn->setCursor(Qt::PointingHandCursor);
+  m_openBtn->hide();
+  noticeRow->addWidget(m_openBtn);
+  outer->addLayout(noticeRow);
   m_viewer = new QPlainTextEdit(this);
   m_viewer->setObjectName(QStringLiteral("attachText"));
   m_viewer->setReadOnly(true);
@@ -41,6 +68,10 @@ AttachmentPanel::AttachmentPanel(QWidget* parent) : QWidget(parent) {
   m_image->setFixedHeight(110);
   m_image->hide();
   outer->addWidget(m_image);
+  connect(m_saveBtn, &QPushButton::clicked, this,
+          &AttachmentPanel::onSaveAllClicked);
+  connect(m_openBtn, &QPushButton::clicked, this,
+          &AttachmentPanel::onOpenFolderClicked);
 }
 
 void AttachmentPanel::clearAttachments() {
@@ -54,68 +85,14 @@ void AttachmentPanel::clearAttachments() {
   m_chipLayout->addStretch(1);
   m_chips.clear();
   m_items.clear();
+  m_bodyHtml.clear();
   m_title->setText(QStringLiteral("첨부 0"));
+  m_saveBtn->setEnabled(false);
+  m_notice->clear();
+  m_notice->hide();
+  m_openBtn->hide();
   m_viewer->clear();
   m_viewer->hide();
   m_image->clear();
   m_image->hide();
-}
-
-void applyThumb(QPushButton* btn, const QString& abs) {
-  const QPixmap pix(abs);
-  if (pix.isNull()) {
-    return;
-  }
-  btn->setIcon(
-      QIcon(pix.scaled(46, 28, Qt::KeepAspectRatio, Qt::SmoothTransformation)));
-  btn->setIconSize(QSize(46, 28));
-}
-
-QString chipPrefix(AttachKind kind) {
-  if (kind == AttachKind::Image) return QStringLiteral("🖼 ");
-  if (kind == AttachKind::Text) return QStringLiteral("📝 ");
-  if (kind == AttachKind::Document) return QStringLiteral("📄 ");
-  return QStringLiteral("📎 ");
-}
-
-void AttachmentPanel::setAttachments(const QVector<AttachmentRow>& atts,
-                                     const QString& root,
-                                     const QString& bodyHtml) {
-  clearAttachments();
-  m_root = root;
-  for (const AttachmentRow& a : atts) {
-    if (!attachvis::isVisibleRow(a, bodyHtml)) {
-      continue;
-    }
-    m_items.append(a);
-    const AttachKind kind = attachKind(a.name, a.mime);
-    auto* btn = new QPushButton(m_chipsHost);
-    btn->setObjectName(QStringLiteral("attachChip"));
-    btn->setCursor(Qt::PointingHandCursor);
-    const QString tip = QStringLiteral("%1 (%2)").arg(
-        a.name, textutil::humanSize(a.sizeBytes));
-    btn->setToolTip(tip);
-    const QString text = chipPrefix(kind) +
-                         textutil::excerpt(a.name, 16) +
-                         QStringLiteral("\n") +
-                         textutil::humanSize(a.sizeBytes);
-    btn->setText(text);
-    const QString abs = QDir(root).filePath(a.relPath);
-    if (kind == AttachKind::Image && !a.compressed && QFileInfo::exists(abs)) {
-      applyThumb(btn, abs);
-    }
-    m_chipLayout->insertWidget(m_chipLayout->count() - 1, btn);
-    m_chips.append(btn);
-    connect(btn, &QPushButton::clicked, this, &AttachmentPanel::onChipClicked);
-  }
-  m_title->setText(QStringLiteral("첨부 %1").arg(m_items.size()));
-}
-
-QPushButton* AttachmentPanel::chipForName(const QString& name) const {
-  for (int i = 0; i < m_items.size(); ++i) {
-    if (m_items.at(i).name == name) {
-      return m_chips.value(i);
-    }
-  }
-  return nullptr;
 }

@@ -12,6 +12,8 @@ class QPushButton;
 
 // Inline attachment preview strip: image thumbnails, instant text viewer
 // (.txt/.log/.v/.md ...) and one-click open for .pdf/.pptx/.xlsx.
+// v1.4: "전체 저장" button saves every real attachment to the Downloads
+// folder (inline cid: body images excluded, existing files never overwritten).
 class AttachmentPanel : public QWidget {
   Q_OBJECT
  public:
@@ -27,18 +29,30 @@ class AttachmentPanel : public QWidget {
   QLabel* titleLabel() const { return m_title; }
   QPlainTextEdit* viewer() const { return m_viewer; }
   QLabel* imageView() const { return m_image; }
+  QPushButton* saveAllButton() const { return m_saveBtn; }
+  QLabel* noticeLabel() const { return m_notice; }
+  QPushButton* openFolderButton() const { return m_openBtn; }
+  // Tests point this at a temp folder; empty = QStandardPaths DownloadLocation.
+  void setDownloadDir(const QString& dir) { m_downloadDir = dir; }
 
  signals:
   void documentOpened(const QString& absPath);
+  void savedAll(int saved, const QString& dir);
 
  private slots:
   void onChipClicked();
+  void onSaveAllClicked();
+  void onOpenFolderClicked();
 
  private:
+  void showNotice(const QString& text, bool showFolder);
   void showTextFile(const QString& absPath);
   void showImageFile(const QString& absPath);
   void showMessage(const QString& msg);
   QLabel* m_title = nullptr;
+  QPushButton* m_saveBtn = nullptr;
+  QLabel* m_notice = nullptr;
+  QPushButton* m_openBtn = nullptr;
   QWidget* m_chipsHost = nullptr;
   QHBoxLayout* m_chipLayout = nullptr;
   QPlainTextEdit* m_viewer = nullptr;
@@ -46,4 +60,7 @@ class AttachmentPanel : public QWidget {
   QVector<QPushButton*> m_chips;
   QVector<AttachmentRow> m_items;
   QString m_root;
+  QString m_bodyHtml;
+  QString m_downloadDir;
+  QString m_lastDir;
 };

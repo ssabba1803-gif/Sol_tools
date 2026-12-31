@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(sol_mail VERSION 1.3.0 LANGUAGES CXX)
+project(sol_mail VERSION 1.4.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -45,6 +45,7 @@ add_library(sol_core STATIC
   "src/core/AttachmentPolicy.h" "src/core/AttachmentPolicy.cpp"
   "src/core/AttachmentVisibility.h" "src/core/AttachmentVisibility.cpp"
   "src/core/AttachmentStore.h" "src/core/AttachmentStore.cpp"
+  "src/core/AttachmentSave.h" "src/core/AttachmentSave.cpp"
   "src/core/BackupExport.cpp"
   "src/core/BackupService.h" "src/core/BackupService.cpp"
   "src/core/ClassicOutlookComSource.h"
@@ -74,6 +75,7 @@ add_library(sol_core STATIC
   "src/core/MailDbCleanupTx.cpp"
   "src/core/MailDbCounts.cpp" "src/core/MailDbMail.cpp"
   "src/core/MailDbMailOps.cpp" "src/core/MailDbMeta.cpp"
+  "src/core/MailDbOrganize.cpp"
   "src/core/MailDbQuery.cpp" "src/core/MailDbReadState.cpp"
   "src/core/MailDbSchema.cpp"
   "src/core/MailDbUtil.h"
@@ -141,6 +143,7 @@ sol_warnings(sol_core)
 
 add_library(sol_ui STATIC
   "src/ui/AttachmentPanel.h" "src/ui/AttachmentPanel.cpp"
+  "src/ui/AttachmentPanelChips.cpp" "src/ui/AttachmentPanelSave.cpp"
   "src/ui/AttachmentPanelView.cpp"
   "src/ui/CleanupDialog.h" "src/ui/CleanupDialog.cpp"
   "src/ui/FolderSidebar.h" "src/ui/FolderSidebar.cpp"
@@ -148,6 +151,7 @@ add_library(sol_ui STATIC
   "src/ui/IconLoader.h" "src/ui/IconLoader.cpp"
   "src/ui/MailListDelegate.h" "src/ui/MailListDelegate.cpp"
   "src/ui/MailListView.h" "src/ui/MailListView.cpp"
+  "src/ui/MailListViewNav.cpp" "src/ui/MailListViewQuery.cpp"
   "src/ui/MailListText.h" "src/ui/MailListText.cpp"
   "src/ui/MailListColors.h" "src/ui/MailListColors.cpp"
   "src/ui/MailPopupWindow.h" "src/ui/MailPopupWindow.cpp"
@@ -166,6 +170,7 @@ add_library(sol_ui STATIC
   "src/ui/MainWindowOutlook.cpp"
   "src/ui/MainWindowPst.cpp"
   "src/ui/MainWindowLlm.cpp" "src/ui/MainWindowNotify.cpp"
+  "src/ui/MainWindowKeys.cpp" "src/ui/MainWindowOrganize.cpp"
   "src/ui/MainWindowPreview.cpp" "src/ui/MainWindowSettings.cpp"
   "src/ui/MainWindowSearch.cpp" "src/ui/MainWindowState.cpp"
   "src/ui/MainWindowWire.cpp"

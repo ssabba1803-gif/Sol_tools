@@ -1,3 +1,4 @@
+#include <QLabel>
 #include <QLineEdit>
 #include <QPushButton>
 #include <QSplitter>
@@ -37,6 +38,21 @@ void MainWindow::wireSignals() {
           &MainWindow::onMailSelected);
   connect(m_list, &MailListView::mailActivated, this,
           &MainWindow::onMailActivated);
+  connect(m_list, &MailListView::deleteRequested, this,
+          &MainWindow::onDeleteRequested);
+  m_list->setContextMenuPolicy(Qt::CustomContextMenu);
+  connect(m_list, &QWidget::customContextMenuRequested, this,
+          &MainWindow::onListContextMenu);
+  // v1.4: "N통 선택됨" in the list header while several mails are selected.
+  connect(m_list, &QListWidget::itemSelectionChanged, this, [this]() {
+    const int n = m_list->selectedCount();
+    m_countLabel->setText(
+        n > 1 ? QStringLiteral("%1통 선택됨").arg(n) : m_countBase);
+  });
+  connect(m_preview, &MailPreview::attachmentsSaved, this,
+          [this](int n, const QString& dir) {
+            setStatus(QStringLiteral("첨부 %1개 저장 → %2").arg(n).arg(dir));
+          });
   connect(m_preview, &MailPreview::showImagesRequested, this,
           &MainWindow::onShowImages);
   connect(m_splitter, &QSplitter::splitterMoved, this,

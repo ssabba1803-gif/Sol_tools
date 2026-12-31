@@ -64,7 +64,8 @@ void MainWindow::reloadList() {
   const QVector<MailGroup> groups =
       groupMails(rows, m_listMode, QDateTime::currentMSecsSinceEpoch());
   m_list->setGroups(groups);
-  m_countLabel->setText(QStringLiteral("%1통 · %2ms").arg(rows.size()).arg(ms));
+  m_countBase = QStringLiteral("%1통 · %2ms").arg(rows.size()).arg(ms);
+  m_countLabel->setText(m_countBase);
 }
 
 void MainWindow::refreshSidebar() {

@@ -26,10 +26,14 @@ sol_add_test(sol_schedule_tests test_schedule.cpp Check.h)
 sol_add_test(sol_notify_tests test_notify.cpp Check.h)
 sol_add_test(sol_ui_tests test_ui.cpp test_render.cpp Check.h SampleBodies.h)
 sol_add_test(sol_window_tests test_window.cpp test_window_cleanup.cpp
-  test_window_ui.cpp Check.h WindowFixture.h)
+  test_window_ui.cpp test_window_organize.cpp test_window_select.cpp
+  test_window_saveall.cpp
+  Check.h WindowFixture.h OrganizeUtil.h)
 sol_add_test(sol_p1_mail_tests test_p1_mail.cpp test_p1_settings.cpp
   Check.h)
 sol_add_test(sol_attach_tests test_attach_visibility.cpp Check.h)
+sol_add_test(sol_organize_tests test_organize.cpp test_save_all.cpp
+  test_panel_save.cpp Check.h StoreFixture.h)
 sol_add_test(sol_pst_import_tests test_pst_import.cpp test_pst_import_errors.cpp
   test_pst_import_ui.cpp FakePstReadPort.h Check.h)
 sol_add_test(sol_chat_tests test_chat.cpp Check.h MockServer.h
@@ -43,8 +47,8 @@ sol_add_test(sol_pst_tests test_pst_backup.cpp test_pst_backup_errors.cpp
 add_dependencies(sol_backup_tests sol-mail)
 
 add_executable(sol_mail_smoke smoke.cpp SmokeUtil.h SmokeUtil.cpp
-  SmokeShots.h SmokeShots.cpp Check.h SampleMails.h SampleEml.h
-  SampleBodies.h)
+  SmokeShots.h SmokeShots.cpp SmokeShotsV14.cpp Check.h SampleMails.h
+  SampleEml.h SampleBodies.h)
 target_link_libraries(sol_mail_smoke PRIVATE sol_ui sol_core)
 target_compile_definitions(sol_mail_smoke PRIVATE
   SOL_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
