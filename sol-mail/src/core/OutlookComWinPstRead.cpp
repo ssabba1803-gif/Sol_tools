@@ -7,13 +7,7 @@
 #include "core/OutlookComWinPst.h"
 #include "core/OutlookComWinPstRead.h"
 #include "core/OutlookComWinPriv.h"
-#include "core/PstPath.h"
 #include "core/PstTypes.h"
-
-using outlookcom::win::itemAt;
-using outlookcom::win::propCount;
-using outlookcom::win::propObj;
-using outlookcom::win::propStr;
 
 namespace pstimport {
 
@@ -24,40 +18,6 @@ std::unique_ptr<PstReadPort> createReadPort() {
 }
 
 }  // namespace pstimport
-
-namespace {
-IDispatch* findStoreFolder(IDispatch* ns, const QString& pstPath) {
-  IDispatch* folders = propObj(ns, L"Folders");
-  if (!folders) {
-    return nullptr;
-  }
-  IDispatch* found = nullptr;
-  const long count = propCount(folders);
-  for (long i = 1; i <= count; ++i) {
-    IDispatch* root = itemAt(folders, i);
-    if (!root) {
-      continue;
-    }
-    IDispatch* store = propObj(root, L"Store");
-    QString filePath;
-    if (store) {
-      filePath = propStr(store, L"FilePath");
-      store->Release();
-    }
-    const bool same = pstpath::samePstPath(filePath, pstPath);
-    if (!same) {
-      root->Release();
-      continue;
-    }
-    if (found) {
-      found->Release();
-    }
-    found = root;
-  }
-  folders->Release();
-  return found;
-}
-}  // namespace
 
 WinPstReadPort::~WinPstReadPort() { releaseAll(); }
 

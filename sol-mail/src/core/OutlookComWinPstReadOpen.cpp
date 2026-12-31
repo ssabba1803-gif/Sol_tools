@@ -72,7 +72,7 @@ pstbackup::Error WinPstReadPort::openStore(const QString& pstPath,
   if (!m_ns) {
     return pstbackup::makeNotRunningError();
   }
-  IDispatch* root = findStoreFolder(m_ns, pstPath);
+  IDispatch* root = storeFolder(m_ns, pstPath);
   const pstbackup::Error mounted =
       root ? pstbackup::Error() : addStore(pstPath);
   if (!mounted.ok()) {
@@ -80,7 +80,7 @@ pstbackup::Error WinPstReadPort::openStore(const QString& pstPath,
   }
   for (int i = 0; !root && i < 20; ++i) {
     QThread::msleep(100);
-    root = findStoreFolder(m_ns, pstPath);
+    root = storeFolder(m_ns, pstPath);
   }
   if (!root) {
     return pstbackup::makeError(

@@ -10,6 +10,14 @@
 namespace outlookcom {
 namespace {
 
+void releaseDispatch(IDispatch* p) {
+  if (p) { p->Release(); }
+}
+
+void uninitCom(HRESULT init) {
+  if (SUCCEEDED(init)) { CoUninitialize(); }
+}
+
 void collectFolder(IDispatch* folder, const QString& name, qint64 sinceMs,
                    const ProgressCallback& progress, QVector<RawMail>* out) {
   if (!folder) { return; }

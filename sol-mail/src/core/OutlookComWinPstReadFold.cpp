@@ -14,12 +14,6 @@ using outlookcom::win::propCount;
 using outlookcom::win::propObj;
 using outlookcom::win::propStr;
 
-namespace {
-
-constexpr int kMaxDepth = 6;
-
-}  // namespace
-
 void WinPstReadPort::collectFolders(IDispatch* folder, const QString& path) {
   if (!folder || m_folders.size() > 4000) {
     return;

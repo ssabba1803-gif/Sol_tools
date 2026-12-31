@@ -43,8 +43,8 @@ QString attachmentContentId(IDispatch* att) {
   return cid.trimmed();
 }
 
-void readAttachmentsInto(IDispatch* item, const QString& tmpDir,
-                         RawMail* mail) {
+void readAttachmentsIntoImpl(IDispatch* item, const QString& tmpDir,
+                             RawMail* mail) {
   IDispatch* atts = propObj(item, L"Attachments");
   if (!atts) {
     return;
@@ -105,9 +105,8 @@ void readAttachmentsInto(IDispatch* item, const QString& tmpDir,
 
 }  // namespace
 
-void readAttachmentsInto(IDispatch* item, const QString& tmpDir,
-                         RawMail* mail) {
-  readAttachmentsInto(item, tmpDir, mail);
+void readAttachments(IDispatch* item, const QString& tmpDir, RawMail* mail) {
+  readAttachmentsIntoImpl(item, tmpDir, mail);
 }
 
 }  // namespace win
