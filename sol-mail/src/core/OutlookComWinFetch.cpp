@@ -19,14 +19,22 @@ void uninitCom(HRESULT init) {
 }
 
 void collectFolder(IDispatch* folder, const QString& name, qint64 sinceMs,
-                   const ProgressCallback& progress, QVector<RawMail>* out) {
+                   const ProgressCallback& progress, QVector<RawMail>* out,
+                   QString* err) {
   if (!folder) { return; }
   IDispatch* items = win::propObj(folder, L"Items");
   if (!items) { return; }
   // Most recent first: an incremental sync can stop at the first old mail
   // and a first sync can stop after the latest N mails.
   const bool sorted = win::sortReceivedDesc(items);
-  const long total = win::propCount(items);
+  long total = 0;
+  if (!win::propCount(items, &total)) {
+    setErrText(err,
+               QStringLiteral("%1 폴더의 메일 개수를 확인하지 못했습니다.")
+                   .arg(outlookFolderLabel(name)));
+    items->Release();
+    return;
+  }
   const long cap = outlookFolderLimit(sinceMs, int(total));
   for (long i = 1; i <= cap; ++i) {
     IDispatch* it = win::itemAt(items, i);
@@ -34,8 +42,11 @@ void collectFolder(IDispatch* folder, const QString& name, qint64 sinceMs,
       continue;
     }
     const QVector<RawMail> got = win::readOutlookItem(
-        it, name, QStringLiteral("outlook:"), sinceMs);
+        it, name, QStringLiteral("outlook:"), sinceMs, err);
     it->Release();
+    if (err && !err->isEmpty()) {
+      break;
+    }
     if (got.isEmpty() && sinceMs > 0 && sorted) {
       break;
     }
@@ -91,18 +102,21 @@ QVector<RawMail> fetch(qint64 sinceMs, const FolderPolicy& policy,
   SysFreeString(arg.bstrVal);
   if (ns && policy.inbox) {
     IDispatch* inbox = win::defaultFolder(ns, 6);
-    collectFolder(inbox, QStringLiteral("INBOX"), sinceMs, progress, &out);
+    collectFolder(inbox, QStringLiteral("INBOX"), sinceMs, progress, &out,
+                  err);
     releaseDispatch(inbox);
   }
   if (ns && policy.sent) {
     IDispatch* sent = win::defaultFolder(ns, 5);
-    collectFolder(sent, QStringLiteral("Sent"), sinceMs, progress, &out);
+    collectFolder(sent, QStringLiteral("Sent"), sinceMs, progress, &out,
+                  err);
     releaseDispatch(sent);
   }
   // olFolderDeletedItems = 3 (지운편지함) — readable, never deleted by us.
   if (ns && policy.deleted) {
     IDispatch* trash = win::defaultFolder(ns, 3);
-    collectFolder(trash, QStringLiteral("Deleted"), sinceMs, progress, &out);
+    collectFolder(trash, QStringLiteral("Deleted"), sinceMs, progress, &out,
+                  err);
     releaseDispatch(trash);
   }
   releaseDispatch(ns);

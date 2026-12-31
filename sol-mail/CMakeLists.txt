@@ -86,6 +86,7 @@ add_library(sol_core STATIC
   "src/core/NotifyPolicy.h" "src/core/NotifyPolicy.cpp"
   "src/core/OutlookCom.h" "src/core/OutlookComStub.cpp"
   "src/core/OutlookComStubPstRead.cpp"
+  "src/core/PstAttachCount.h" "src/core/PstAttachCount.cpp"
   "src/core/PstBackupJournal.h" "src/core/PstBackupJournal.cpp"
   "src/core/PstBackupRequest.cpp"
   "src/core/PstBackupService.h" "src/core/PstBackupService.cpp"

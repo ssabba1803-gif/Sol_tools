@@ -20,8 +20,12 @@ IDispatch* storeFolder(IDispatch* ns, const QString& pstPath) {
   if (!folders) {
     return nullptr;
   }
+  long count = 0;
+  if (!outlookcom::win::propCount(folders, &count)) {
+    folders->Release();
+    return nullptr;
+  }
   IDispatch* found = nullptr;
-  const long count = outlookcom::win::propCount(folders);
   for (long i = 1; i <= count; ++i) {
     IDispatch* root = outlookcom::win::itemAt(folders, i);
     if (!root) {

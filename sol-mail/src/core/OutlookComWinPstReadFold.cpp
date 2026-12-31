@@ -14,18 +14,20 @@ using outlookcom::win::propCount;
 using outlookcom::win::propObj;
 using outlookcom::win::propStr;
 
-void WinPstReadPort::collectFolders(IDispatch* folder, const QString& path) {
-  if (!folder) {
-    return;
-  }
+pstbackup::Error WinPstReadPort::collectFolders(IDispatch* folder,
+                                               const QString& path) {
+  if (!folder) { return pstbackup::Error(); }
   if (m_folders.size() >= pstimport::kMaxPstFolders) {
     m_truncated = true;
-    return;
+    return pstbackup::Error();
   }
   IDispatch* items = propObj(folder, L"Items");
-  const long count = items ? propCount(items) : 0;
-  if (items) {
-    items->Release();
+  long count = 0;
+  const bool itemsOk = items && propCount(items, &count);
+  if (items) { items->Release(); }
+  if (items && !itemsOk) {
+    return pstbackup::makeIoError(
+        QStringLiteral("PST 폴더 메일 개수 조회 실패: %1").arg(path));
   }
   m_folders.insert(path, folder);
   folder->AddRef();
@@ -34,10 +36,14 @@ void WinPstReadPort::collectFolders(IDispatch* folder, const QString& path) {
   info.mailCount = int(count);
   m_folderOrder.append(info);
   IDispatch* subs = propObj(folder, L"Folders");
-  if (!subs) {
-    return;
+  if (!subs) { return pstbackup::Error(); }
+  long subCount = 0;
+  if (!propCount(subs, &subCount)) {
+    subs->Release();
+    return pstbackup::makeIoError(
+        QStringLiteral("PST 하위 폴더 개수 조회 실패: %1").arg(path));
   }
-  const long subCount = propCount(subs);
+  pstbackup::Error err;
   for (long i = 1; i <= subCount; ++i) {
     IDispatch* sub = itemAt(subs, i);
     if (!sub) {
@@ -50,10 +56,14 @@ void WinPstReadPort::collectFolders(IDispatch* folder, const QString& path) {
     }
     const QString child =
         path.isEmpty() ? name : path + QLatin1Char('/') + name;
-    collectFolders(sub, child);
+    err = collectFolders(sub, child);
     sub->Release();
+    if (!err.ok()) {
+      break;
+    }
   }
   subs->Release();
+  return err;
 }
 
 pstbackup::Error WinPstReadPort::listFolders(
@@ -70,7 +80,10 @@ pstbackup::Error WinPstReadPort::listFolders(
   }
   m_folderOrder.clear();
   m_truncated = false;
-  collectFolders(root, QString());
+  const pstbackup::Error ce = collectFolders(root, QString());
+  if (!ce.ok()) {
+    return ce;
+  }
   if (truncated) {
     *truncated = m_truncated;
   }
@@ -97,7 +110,12 @@ pstbackup::Error WinPstReadPort::readMails(
     return pstbackup::makeIoError(
         QStringLiteral("PST 폴더의 메일 목록을 열지 못했습니다."));
   }
-  const long count = propCount(items);
+  long count = 0;
+  if (!propCount(items, &count)) {
+    items->Release();
+    return pstbackup::makeIoError(
+        QStringLiteral("PST 폴더 메일 개수 조회 실패: %1").arg(folderPath));
+  }
   for (long i = 1; i <= count; ++i) {
     IDispatch* item = itemAt(items, i);
     if (!item) {

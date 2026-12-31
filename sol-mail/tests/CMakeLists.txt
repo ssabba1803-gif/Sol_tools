@@ -35,8 +35,8 @@ sol_add_test(sol_attach_tests test_attach_visibility.cpp Check.h)
 sol_add_test(sol_organize_tests test_organize.cpp test_save_all.cpp
   test_panel_save.cpp Check.h StoreFixture.h)
 sol_add_test(sol_pst_import_tests test_pst_import.cpp test_pst_import_errors.cpp
-  test_pst_import_partial.cpp test_pst_import_ui.cpp FakePstReadPort.h
-  Check.h)
+  test_pst_import_partial.cpp test_pst_attach_count.cpp test_pst_import_ui.cpp
+  FakePstReadPort.h Check.h)
 sol_add_test(sol_chat_tests test_chat.cpp Check.h MockServer.h
   MockReplies.h)
 sol_add_test(sol_frame_tests test_frame.cpp Check.h)

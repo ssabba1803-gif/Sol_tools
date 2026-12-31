@@ -43,14 +43,20 @@ QString attachmentContentId(IDispatch* att) {
   return cid.trimmed();
 }
 
-void readAttachmentsIntoImpl(IDispatch* item, const QString& tmpDir,
-                             RawMail* mail) {
+pstbackup::Error readAttachmentsIntoImpl(IDispatch* item,
+                                          const QString& tmpDir,
+                                          RawMail* mail) {
   IDispatch* atts = propObj(item, L"Attachments");
   if (!atts) {
-    return;
+    return pstbackup::Error();
+  }
+  long count = 0;
+  if (!propCount(atts, &count)) {
+    atts->Release();
+    return pstbackup::makeIoError(
+        QStringLiteral("Outlook 메일의 첨부 개수를 확인하지 못했습니다."));
   }
   QMimeDatabase mimeDb;
-  const long count = propCount(atts);
   for (long i = 1; i <= count; ++i) {
     IDispatch* a = itemAt(atts, i);
     if (!a) {
@@ -101,12 +107,14 @@ void readAttachmentsIntoImpl(IDispatch* item, const QString& tmpDir,
     a->Release();
   }
   atts->Release();
+  return pstbackup::Error();
 }
 
 }  // namespace
 
-void readAttachments(IDispatch* item, const QString& tmpDir, RawMail* mail) {
-  readAttachmentsIntoImpl(item, tmpDir, mail);
+pstbackup::Error readAttachments(IDispatch* item, const QString& tmpDir,
+                                 RawMail* mail) {
+  return readAttachmentsIntoImpl(item, tmpDir, mail);
 }
 
 }  // namespace win

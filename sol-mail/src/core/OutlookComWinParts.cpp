@@ -7,6 +7,7 @@
 #include <QMimeDatabase>
 #include <QTemporaryDir>
 
+#include "core/ErrorUtil.h"
 #include "core/OutlookComWinPst.h"
 #include "core/OutlookComWinPriv.h"
 #include "core/TextUtil.h"
@@ -47,7 +48,8 @@ bool sortReceivedDesc(IDispatch* items) {
 }
 
 QVector<RawMail> readOutlookItem(IDispatch* item, const QString& folder,
-                                 const QString& prefix, qint64 sinceMs) {
+                                 const QString& prefix, qint64 sinceMs,
+                                 QString* err) {
   QVector<RawMail> out;
   RawMail m;
   m.folder = folder;
@@ -72,8 +74,15 @@ QVector<RawMail> readOutlookItem(IDispatch* item, const QString& folder,
   }
   m.sizeBytes = m.bodyHtml.toUtf8().size();
   QTemporaryDir tmp;
-  if (tmp.isValid()) {
-    readAttachments(item, tmp.path(), &m);
+  if (!tmp.isValid()) {
+    setErrText(err, QStringLiteral(
+                         "첨부를 저장할 임시 폴더를 만들지 못했습니다."));
+    return out;
+  }
+  const pstbackup::Error ae = readAttachments(item, tmp.path(), &m);
+  if (!ae.ok()) {
+    setErrText(err, ae.text());
+    return out;
   }
   out.append(m);
   return out;

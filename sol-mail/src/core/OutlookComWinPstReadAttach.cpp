@@ -10,6 +10,7 @@
 #include "core/OutlookComWinPst.h"
 #include "core/OutlookComWinPstRead.h"
 #include "core/OutlookComWinPriv.h"
+#include "core/PstAttachCount.h"
 #include "core/PstTypes.h"
 #include "core/TextUtil.h"
 
@@ -98,8 +99,18 @@ pstbackup::Error readPstAttachments(IDispatch* item, RawMail* mail) {
     return attachmentError(QStringLiteral("첨부 목록"),
                            QStringLiteral("첨부 목록을 열지 못했습니다"));
   }
-  const long count = propCount(atts);
-  if (count <= 0) {
+  long count = 0;
+  const bool countOk = propCount(atts, &count);
+  const pstimport::AttachCountAction action =
+      pstimport::classifyAttachCount(countOk, count);
+  if (action == pstimport::AttachCountAction::Fail) {
+    atts->Release();
+    return attachmentError(
+        QStringLiteral("첨부 목록"),
+        QStringLiteral("첨부 개수(Attachments.Count)를 확인하지 "
+                       "못했습니다"));
+  }
+  if (action == pstimport::AttachCountAction::Skip) {
     atts->Release();
     return pstbackup::Error();
   }
