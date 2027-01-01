@@ -72,7 +72,6 @@ const char* kSchemaSql =
 }  // namespace
 
 MailDatabase::MailDatabase() = default;
-
 MailDatabase::~MailDatabase() {
   close();
 }
@@ -129,8 +128,9 @@ bool MailDatabase::runSchema() {
   if (!exec(QStringLiteral("PRAGMA journal_mode=WAL;"))) {
     return false;
   }
-  exec(QStringLiteral("PRAGMA synchronous=NORMAL;"));
-  exec(QStringLiteral("PRAGMA temp_store=MEMORY;"));
+  exec(QStringLiteral("PRAGMA synchronous=NORMAL; PRAGMA temp_store=MEMORY;"));
+  // Zero freed pages so deleted mail bodies do not linger in the DB file.
+  exec(QStringLiteral("PRAGMA secure_delete=ON;"));
   if (!exec(QString::fromLatin1(kSchemaSql))) {
     return false;
   }

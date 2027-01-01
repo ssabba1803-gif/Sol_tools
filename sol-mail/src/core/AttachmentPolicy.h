@@ -9,8 +9,14 @@
 // "invoice.pdf.exe". Trailing dots/spaces never hide the extension.
 bool isExecutableAttachment(const QString& name);
 // Open policy: only allowlisted image/text/document kinds may be opened.
-// Everything else (unknown/executable) is blocked from direct opening.
+// Only the extension decides (MIME is ignored); everything else (unknown /
+// executable / macro) is blocked from direct opening.
 bool attachmentOpenAllowed(const QString& name, const QString& mime);
+enum class OpenDecision { Block, Confirm, Allow };
+// doc/docx/xls/xlsx/ppt/pptx/zip ask once more before the OS opens them
+// (macro / archive warning). Macro-enabled types are blocked, not confirmed.
+bool attachmentOpenNeedsConfirm(const QString& name);
+OpenDecision attachmentOpenDecision(const QString& name, const QString& mime);
 // Builds a temp-file name that keeps the extension intact while truncating
 // only the base (prevents ".exe" loss when a long name is shortened).
 QString safeAttachmentFileName(const QString& name, const QString& sha256);

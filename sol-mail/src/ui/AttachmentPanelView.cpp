@@ -5,6 +5,7 @@
 #include <QFileInfo>
 #include <QHBoxLayout>
 #include <QLabel>
+#include <QMessageBox>
 #include <QPlainTextEdit>
 #include <QPushButton>
 #include <QUrl>
@@ -16,6 +17,15 @@ void AttachmentPanel::showMessage(const QString& msg) {
   m_viewer->setPlainText(msg);
   m_viewer->show();
   m_image->hide();
+}
+
+bool AttachmentPanel::confirmOpen(const QString& name, const QString& text) {
+  if (m_confirm) {
+    return m_confirm(name, text);
+  }
+  return QMessageBox::question(this, QStringLiteral("첨부 열기 확인"), text,
+                               QMessageBox::Yes | QMessageBox::No,
+                               QMessageBox::No) == QMessageBox::Yes;
 }
 
 void AttachmentPanel::showTextFile(const QString& absPath) {
@@ -84,7 +94,18 @@ void AttachmentPanel::onChipClicked() {
     return;
   }
   // Documents are opened from a neutral temp copy after the policy check;
-  // unknown types are never handed to the OS.
+  // unknown types are never handed to the OS. doc/xls/ppt/zip ask once more.
+  const QString warn = QStringLiteral(
+      "%1 파일을 기본 프로그램으로 열까요?\n"
+      "· 매크로가 포함된 문서일 수 있으니 보기만 할 때는 편집 사용 중지를 "
+      "선택하세요.\n· 압축 파일(.zip)은 신뢰할 수 있는 곳에서 받은 경우에만 "
+      "풀어 주세요.")
+      .arg(a.name);
+  const bool needsConfirm = attachmentOpenNeedsConfirm(a.name);
+  if (needsConfirm && !confirmOpen(a.name, warn)) {
+    showMessage(QStringLiteral("첨부 열기를 취소했습니다."));
+    return;
+  }
   QString tmpPath;
   QString err;
   if (!prepareAttachmentOpen(m_root, a, &tmpPath, &err)) {

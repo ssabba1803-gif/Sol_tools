@@ -86,9 +86,24 @@ QString excerpt(const QString& text, int maxLen) {
   return s.left(maxLen) + QStringLiteral("…");
 }
 
+QString stripBidiControls(const QString& name) {
+  QString out;
+  out.reserve(name.size());
+  for (const QChar c : name) {
+    const ushort u = c.unicode();
+    const bool bidi = (u >= 0x202A && u <= 0x202E) ||
+                      (u >= 0x2066 && u <= 0x2069) || u == 0x200E ||
+                      u == 0x200F || u == 0x061C;
+    if (!bidi) {
+      out.append(c);
+    }
+  }
+  return out;
+}
+
 QString sanitizeFileName(const QString& name) {
   QString out;
-  for (const QChar c : name) {
+  for (const QChar c : stripBidiControls(name)) {
     const bool bad = c.unicode() < 32 || c == '/' || c == '\\' || c == ':' ||
                      c == '*' || c == '?' || c == '"' || c == '<' ||
                      c == '>' || c == '|';

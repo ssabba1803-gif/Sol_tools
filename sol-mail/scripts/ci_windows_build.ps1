@@ -14,6 +14,10 @@ $configure = @(
   '-S', '.', '-B', 'build', '-G', 'Visual Studio 17 2022', '-A', 'x64',
   "-DCMAKE_PREFIX_PATH=$env:QT_ROOT_DIR"
 )
+# Sol Mail: pin the company-safe remote-LLM block ON in CI.
+if (Select-String -Path CMakeLists.txt -Pattern 'SOL_MAIL_BLOCK_REMOTE_LLM' -Quiet) {
+  $configure += '-DSOL_MAIL_BLOCK_REMOTE_LLM=ON'
+}
 if ($Toolchain -ne "") {
   $configure += "-DCMAKE_TOOLCHAIN_FILE=$Toolchain"
   $configure += "-DVCPKG_TARGET_TRIPLET=x64-windows"

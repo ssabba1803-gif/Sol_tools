@@ -191,6 +191,24 @@ def main():
         if "core" in lines:
             gi_ok = False
 
+    # Company-safe remote LLM block must stay ON by default and be pinned
+    # explicitly in both CI workflows' configure steps.
+    ci_pin = []
+    cm_text = open(os.path.join(ROOT, "CMakeLists.txt"),
+                   encoding="utf-8").read()
+    if not re.search(
+            r'option\(SOL_MAIL_BLOCK_REMOTE_LLM\s+"[^"]*"\s+ON\)',
+            cm_text, re.S):
+        ci_pin.append("CMakeLists.txt option default ON")
+    ps1_text = open(os.path.join(ROOT, "scripts", "ci_windows_build.ps1"),
+                    encoding="utf-8").read()
+    if "-DSOL_MAIL_BLOCK_REMOTE_LLM=ON" not in ps1_text:
+        ci_pin.append("ci_windows_build.ps1 pin")
+    wf_text = open(os.path.join(ROOT, ".github", "workflows",
+                                "linux-tests.yml"), encoding="utf-8").read()
+    if "-DSOL_MAIL_BLOCK_REMOTE_LLM=ON" not in wf_text:
+        ci_pin.append("linux-tests.yml pin")
+
     print("== 코드 파일 %d개 (.h/.cpp) ==" % len(files))
     print("  150줄 초과: %d %s" % (len(over_lines), over_lines[:12]))
     print("  80칸 초과: %d %s" % (len(over_cols), over_cols[:12]))
@@ -202,12 +220,13 @@ def main():
     print("  필수 타깃 누락: %d %s" % (len(missing_targets), missing_targets))
     print("  필수 파일 누락: %d %s" % (len(missing_files), missing_files))
     print("  .gitignore /core 규칙: %s" % ("OK" if gi_ok else "FAIL"))
+    print("  CI 원격 LLM 차단 고정: %d %s" % (len(ci_pin), ci_pin))
     print("  규칙 문제: %d %s" % (len(problems), problems[:12]))
 
     ok = (not over_lines and not over_cols and not if_hits
           and not unregistered and not missing_on_disk and not banned
           and not missing_targets and not missing_files and gi_ok
-          and not problems)
+          and not ci_pin and not problems)
     print("\n결과:", "PASS" if ok else "FAIL")
     return 0 if ok else 1
 
