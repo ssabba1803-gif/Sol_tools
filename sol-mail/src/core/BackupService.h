@@ -40,6 +40,8 @@ class BackupService {
                 const QString& dataDir);
   void setProgress(ProgressFn fn) { m_progress = std::move(fn); }
   void setCanceled(CancelFn fn) { m_cancel = std::move(fn); }
+  // Batch size for the pending-export loop (tests inject a small limit).
+  void setExportBatchLimit(int n) { m_exportBatch = n > 0 ? n : 2000; }
   BackupReport runBackupNow(qint64 nowMs = 0);
   // Removes stale sol-mail-snapshot.sqlite.tmp-* left by a crashed run.
   static int cleanupStaleSnapshotTemps(const QString& backupDir,
@@ -63,4 +65,5 @@ class BackupService {
   AttachmentStore m_store;
   ProgressFn m_progress;
   CancelFn m_cancel;
+  int m_exportBatch = 2000;
 };

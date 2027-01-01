@@ -8,6 +8,8 @@
 #include "core/CleanupService.h"
 #include "core/MailDatabase.h"
 
+int runCleanupAttachDeleteTests();
+
 int runCleanupTxTests() {
   QTemporaryDir tmp;
   CHECK(tmp.isValid());
@@ -31,5 +33,6 @@ int runCleanupTxTests() {
   CHECK(!rep.ok);
   CHECK(rep.message.contains(QStringLiteral("트랜잭션")));
   CHECK(QFile::exists(abs));
+  runCleanupAttachDeleteTests();
   return g_failures;
 }

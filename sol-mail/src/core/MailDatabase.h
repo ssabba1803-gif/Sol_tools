@@ -53,6 +53,10 @@ class MailDatabase {
   MailDetail getMail(qint64 id) const;
   QVector<MailRow> listMails(const MailQuery& q) const;
   QVector<MailRow> pendingBackupMails(int limit = 500) const;
+  QVector<MailRow> pendingBackupMailsAfter(qint64 afterSentAt,
+                                           qint64 afterId,
+                                           int limit) const;
+  int countPendingBackupMails() const;
   void markBackedUp(const QVector<qint64>& ids);
   void updateClassification(qint64 id, const Classification& c, int aiState);
   void setAiState(qint64 id, int aiState);

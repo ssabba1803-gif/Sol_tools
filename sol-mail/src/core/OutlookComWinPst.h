@@ -44,6 +44,7 @@ class WinPstPort : public pstbackup::PstPort {
   pstbackup::Error ensureReady() override;
   pstbackup::Error openStore(const QString& pstPath,
                              QString* storeId) override;
+  bool storeWasCreated() const override { return m_createdStore; }
   pstbackup::Error ensureFolder(const QString& storeId, const QString& name,
                                 QString* folderId) override;
   pstbackup::Error scanSource(const QString& scope,
@@ -68,6 +69,7 @@ class WinPstPort : public pstbackup::PstPort {
   IDispatch* m_ns = nullptr;
   QHash<QString, IDispatch*> m_folders;
   bool m_comInit = false;
+  bool m_createdStore = false;
 };
 
 #endif

@@ -57,6 +57,9 @@ BackupReport BackupService::runBackupNow(qint64 nowMs) {
   const FolderPolicy policy = folderPolicyFromSettings(m_settings);
   std::unique_ptr<IMailSource> source = createMailSource(m_settings);
   source->setProgress(m_progress);
+  source->setSeenFilter([this](const QString& key) {
+    return m_db.hasSourceKey(key);
+  });
   const qint64 last = m_db.meta(QStringLiteral("last_backup_at")).toLongLong();
   const qint64 since = last > 0 ? last : 0;
   FetchResult fetched = source->fetchSince(since, policy);

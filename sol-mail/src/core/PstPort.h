@@ -18,6 +18,9 @@ class PstPort {
   virtual bool supported() const = 0;  // Classic Outlook usable on this OS
   virtual Error ensureReady() = 0;     // Outlook running & COM session?
   virtual Error openStore(const QString& pstPath, QString* storeId) = 0;
+  // True when the last openStore() created a brand-new (empty) .pst file,
+  // so the caller knows a leftover journal belongs to a previous PST.
+  virtual bool storeWasCreated() const { return false; }
   virtual Error ensureFolder(const QString& storeId, const QString& name,
                              QString* folderId) = 0;
   virtual Error scanSource(const QString& scope, ScanResult* out) = 0;

@@ -56,7 +56,9 @@ int runSnapshotFailureCheckpointTest() {
   const BackupReport r2 = svc.runBackupNow(now + 5000);
   std::cout << r2.summary().toStdString() << "\n";
   CHECK(r2.ok && r2.failed == 0);
-  CHECK(r2.imported == 0 && r2.duplicates == 2 && r2.exportedMails == 2);
+  // 이미 가져온 두 파일은 sourceKey 필터로 재수집되지 않지만, 내보내기
+  // 체크포인트가 전진하지 않았으므로 pending 2통을 다시 내보낸다.
+  CHECK(r2.imported == 0 && r2.duplicates == 0 && r2.exportedMails == 2);
   CHECK(db.pendingBackupMails().isEmpty());
   CHECK(db.meta(QStringLiteral("last_backup_at")).toLongLong() == now + 5000);
   CHECK(QFile::exists(bk + "/db/sol-mail-snapshot.sqlite"));

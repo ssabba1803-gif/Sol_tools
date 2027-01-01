@@ -41,6 +41,9 @@ bool EmlFolderSource::testConnection(QString* err) {
 
 FetchResult EmlFolderSource::fetchSince(qint64 sinceMs,
                                         const FolderPolicy& policy) {
+  // An mtime cursor misses files copied in with their old timestamp, so
+  // newness is decided by sourceKey (absolute path) dedupe instead.
+  Q_UNUSED(sinceMs);
   FetchResult res;
   const QString dir = m_folder.trimmed();
   if (dir.isEmpty()) {
@@ -55,10 +58,11 @@ FetchResult EmlFolderSource::fetchSince(qint64 sinceMs,
   QDirIterator it(dir, QStringList{QStringLiteral("*.eml")},
                   QDir::Files, QDirIterator::Subdirectories);
   while (it.hasNext()) {
-    const QString path = it.next();
+    it.next();
     const QFileInfo fi = it.fileInfo();
     const qint64 mtime = fi.lastModified().toMSecsSinceEpoch();
-    if (sinceMs > 0 && mtime < sinceMs) {
+    const QString key = fi.absoluteFilePath();
+    if (m_seen && m_seen(key)) {
       continue;
     }
     const QString rel = root.relativeFilePath(fi.absoluteFilePath());
@@ -84,7 +88,7 @@ FetchResult EmlFolderSource::fetchSince(qint64 sinceMs,
     if (bytes.size() > kMaxFileBytes) {
       continue;
     }
-    RawMail mail = eml::Parser::parse(bytes, fi.absoluteFilePath());
+    RawMail mail = eml::Parser::parse(bytes, key);
     mail.folder = folder;
     if (mail.sentAt <= 0) {
       mail.sentAt = mtime;

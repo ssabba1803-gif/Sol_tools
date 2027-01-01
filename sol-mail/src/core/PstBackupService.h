@@ -60,8 +60,8 @@ class Service {
   bool isCanceled() const { return m_cancel && m_cancel(); }
   void notify(const QString& label, int done, int total,
               const Report& rep) const;
-  Error runScope(const QString& label, const QString& subfolder,
-                 const ScanResult& scan, const QString& storeId,
+  Error runScope(const QString& label, const QString& folderId,
+                 const QSet<QString>& existing, const ScanResult& scan,
                  const QString& journalPath, journal::Journal* jr,
                  Report* rep, bool* canceled);
 

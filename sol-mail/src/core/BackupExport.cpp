@@ -5,6 +5,7 @@
 #include <QSaveFile>
 
 #include "core/AttachmentPolicy.h"
+#include "core/BackupAttach.h"
 #include "core/BackupService.h"
 #include "core/EmlWriter.h"
 #include "core/TextUtil.h"
@@ -35,30 +36,47 @@ QString BackupService::emlFileName(const MailDetail& d) {
 }
 
 // 한 통을 내보내지 못해도 나머지 메일은 계속 내보내고, 실패 사유만 누적한다.
-// 성공한 메일 ID만 ids에 담겨 호출자가 backed_up=1로 표시한다.
+// 미백업 메일은 keyset 페이지로 끝까지 반복해 2,000건을 넘어도 모두
+// 내보낸다. 실패한 메일은 backed_up=0으로 남아 다음 백업에서 재시도된다.
 bool BackupService::exportPending(const QString& backupDir,
                                   QVector<qint64>* ids, BackupReport* rep) {
-  const QVector<MailRow> pending = m_db.pendingBackupMails(2000);
+  const int batch = m_exportBatch > 0 ? m_exportBatch : 2000;
+  const int total = m_db.countPendingBackupMails();
   int done = 0;
-  for (const MailRow& r : pending) {
-    if (isCanceled()) {
-      rep->canceled = true;
-      return false;
+  qint64 afterSent = -1;
+  qint64 afterId = -1;
+  for (;;) {
+    const QVector<MailRow> pending =
+        m_db.pendingBackupMailsAfter(afterSent, afterId, batch);
+    if (pending.isEmpty()) {
+      break;
     }
-    ++done;
-    if (m_progress && (done % 25 == 0 || done == pending.size())) {
-      m_progress(QStringLiteral("내보내는 중… %1 / %2통")
-                     .arg(done)
-                     .arg(pending.size()));
+    for (const MailRow& r : pending) {
+      if (isCanceled()) {
+        rep->canceled = true;
+        return false;
+      }
+      afterSent = r.sentAt;
+      afterId = r.id;
+      ++done;
+      if (m_progress && (done % 25 == 0 || done == total)) {
+        m_progress(QStringLiteral("내보내는 중… %1 / %2통")
+                       .arg(done)
+                       .arg(total));
+      }
+      const MailDetail d = m_db.getMail(r.id);
+      QString why;
+      if (!exportOne(d, backupDir, rep, &why)) {
+        ++rep->failed;
+        addExportError(rep,
+                       QStringLiteral("메일 #%1: %2").arg(r.id).arg(why));
+        continue;
+      }
+      ids->append(r.id);
     }
-    const MailDetail d = m_db.getMail(r.id);
-    QString why;
-    if (!exportOne(d, backupDir, rep, &why)) {
-      ++rep->failed;
-      addExportError(rep, QStringLiteral("메일 #%1: %2").arg(r.id).arg(why));
-      continue;
+    if (pending.size() < batch) {
+      break;
     }
-    ids->append(r.id);
   }
   return true;
 }
@@ -79,15 +97,10 @@ bool BackupService::exportOne(const MailDetail& d, const QString& backupDir,
   }
   QVector<QByteArray> data;
   for (const AttachmentRow& a : d.attachments) {
-    QFile f(m_store.absolutePath(a.relPath));
-    const bool opened = f.open(QIODevice::ReadOnly);
-    if (a.relPath.isEmpty() || !opened) {
-      *why = QStringLiteral("백업 중 첨부 파일을 읽지 못했습니다: %1")
-                 .arg(a.name);
+    QByteArray bytes;
+    if (!backupatt::loadForExport(m_store, a, &bytes, why)) {
       return false;
     }
-    const QByteArray raw = f.readAll();
-    const QByteArray bytes = a.compressed ? qUncompress(raw) : raw;
     data.append(bytes);
     QString destName = QFileInfo(a.relPath).fileName();
     if (a.compressed && destName.endsWith(QStringLiteral(".gz"))) {
