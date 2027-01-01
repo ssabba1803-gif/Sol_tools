@@ -128,17 +128,3 @@ void SettingsDrawer::onChatSend() {
 void SettingsDrawer::onKindChanged() {
   updateKindFields();
 }
-
-void SettingsDrawer::updateKindFields() {
-  const QString kind = m_kind->currentData().toString();
-  m_emlBox->setVisible(kind == QStringLiteral("eml"));
-  if (kind == QStringLiteral("com")) {
-    m_kindHint->setText(QStringLiteral(
-        "Outlook 로그인 세션을 그대로 사용합니다. 비밀번호를 저장하지 않으며 "
-        "매달 변경해도 다시 입력할 필요가 없습니다."));
-  }
-  if (kind == QStringLiteral("eml")) {
-    m_kindHint->setText(QStringLiteral(
-        "폴더의 .eml 파일을 읽습니다 (받은편지함 · 보낸편지함 포함)."));
-  }
-}

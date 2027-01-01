@@ -41,8 +41,8 @@ void MainWindow::onTestAccount() {
     setStatus(QStringLiteral("계정 연결 실패 — ") + err);
   }
   endBusy();
-  if (ok && isOutlookComKind(s.sourceKind)) {
-    syncFromOutlookAsync(m_settings);
+  if (ok && isServerSyncKind(s.sourceKind)) {
+    syncFromServerAsync(m_settings);
     return;
   }
   if (ok && s.sourceKind == QStringLiteral("eml")) {

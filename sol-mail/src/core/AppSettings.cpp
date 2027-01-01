@@ -3,6 +3,7 @@
 #include <QSettings>
 
 #include "core/AppPaths.h"
+#include "core/ImapConfig.h"
 #include "core/MailTypes.h"
 #include "core/SecretStore.h"
 
@@ -29,6 +30,22 @@ AppSettings AppSettings::load(const QString& path) {
   a.syncDeleted = s.value(QStringLiteral("syncDeleted"), true).toBool();
   a.syncFolders = s.value(QStringLiteral("syncFolders")).toString();
   s.endGroup();
+  s.beginGroup(QStringLiteral("naver"));
+  a.naverImapHost =
+      s.value(QStringLiteral("host"), a.naverImapHost).toString().trimmed();
+  a.naverImapPort = s.value(QStringLiteral("port"), a.naverImapPort).toInt();
+  a.naverImapAccount =
+      s.value(QStringLiteral("account")).toString().trimmed();
+  a.naverImapRecent =
+      s.value(QStringLiteral("recent"), a.naverImapRecent).toInt();
+  s.endGroup();
+  if (a.naverImapHost.isEmpty()) {
+    a.naverImapHost = QStringLiteral("imap.naver.com");
+  }
+  if (a.naverImapPort < 1 || a.naverImapPort > 65535) {
+    a.naverImapPort = 993;
+  }
+  a.naverImapRecent = qBound(1, a.naverImapRecent, 5000);
   s.beginGroup(QStringLiteral("llm"));
   a.baseUrl = s.value(QStringLiteral("baseUrl")).toString();
   const QString legacyKey = s.value(QStringLiteral("apiKey")).toString();
@@ -75,5 +92,11 @@ AppSettings AppSettings::load(const QString& path) {
     ws.sync();
   }
   a.apiKey = !storedKey.isEmpty() ? storedKey : legacyKey;
+  const bool imapCred = creds && !a.naverImapAccount.isEmpty();
+  a.naverImapPassword =
+      imapCred ? creds->load(imapPasswordKey(a.naverImapHost,
+                                            a.naverImapAccount),
+                             nullptr)
+               : QString();
   return a;
 }

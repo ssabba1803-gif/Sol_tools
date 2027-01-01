@@ -2,8 +2,26 @@
 
 #include "core/AppPaths.h"
 #include "core/AppSettings.h"
+#include "core/ImapConfig.h"
 #include "core/MailTypes.h"
 #include "core/SecretStore.h"
+
+namespace {
+
+// Naver app password lives only in SecretStore; clearing it (or emptying the
+// account) removes the stored credential.
+bool storeImapPassword(const AppSettings& a, SecretStore* creds) {
+  if (!creds) {
+    return true;
+  }
+  const QString key = imapPasswordKey(a.naverImapHost, a.naverImapAccount);
+  const bool keep = !a.naverImapAccount.trimmed().isEmpty() &&
+                    !a.naverImapPassword.isEmpty();
+  return keep ? creds->store(key, a.naverImapPassword, nullptr)
+              : creds->remove(key, nullptr);
+}
+
+}  // namespace
 
 bool AppSettings::save(const QString& path) const {
   QSettings s(path, QSettings::IniFormat);
@@ -20,6 +38,15 @@ bool AppSettings::save(const QString& path) const {
   s.setValue(QStringLiteral("syncSent"), syncSent);
   s.setValue(QStringLiteral("syncDeleted"), syncDeleted);
   s.setValue(QStringLiteral("syncFolders"), syncFolders);
+  s.endGroup();
+  s.beginGroup(QStringLiteral("naver"));
+  s.setValue(QStringLiteral("host"),
+             naverImapHost.trimmed().isEmpty()
+                 ? QStringLiteral("imap.naver.com")
+                 : naverImapHost.trimmed());
+  s.setValue(QStringLiteral("port"), naverImapPort);
+  s.setValue(QStringLiteral("account"), naverImapAccount.trimmed());
+  s.setValue(QStringLiteral("recent"), qBound(1, naverImapRecent, 5000));
   s.endGroup();
   s.beginGroup(QStringLiteral("llm"));
   s.setValue(QStringLiteral("baseUrl"), baseUrl);
@@ -58,5 +85,5 @@ bool AppSettings::save(const QString& path) const {
     keyOk = apiKey.isEmpty() ? creds->remove(llmApiKeyKey(), nullptr)
                              : creds->store(llmApiKeyKey(), apiKey, nullptr);
   }
-  return iniOk && keyOk;
+  return iniOk && keyOk && storeImapPassword(*this, creds);
 }

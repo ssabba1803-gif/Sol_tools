@@ -8,15 +8,18 @@
 #include <QSignalSpy>
 
 #include "Check.h"
+#include "ui/NaverImapPanel.h"
 #include "ui/SettingsDrawer.h"
 #include "ui/MailListColors.h"
 #include "ui/Theme.h"
 
 int runRenderChecks();
+int runNaverUiChecks();
 
 int main(int argc, char** argv) {
   QApplication app(argc, argv);
   runRenderChecks();
+  runNaverUiChecks();
 
   SettingsDrawer d;
   CHECK(d.tabCount() == 3);
@@ -27,19 +30,16 @@ int main(int argc, char** argv) {
   CHECK(d.tab() == 2);
   d.setTab(0);
   CHECK(d.tab() == 0);
-  // v1.3: IMAP removed - Classic Outlook COM and .eml folders only.
-  CHECK(d.kindCombo()->count() == 2);
+  // Three kinds: Classic Outlook COM, .eml folder, Naver IMAP (read-only).
+  CHECK(d.kindCombo()->count() == 3);
   CHECK(d.kindCombo()->itemData(0).toString() == QStringLiteral("com"));
   CHECK(d.kindCombo()->itemData(1).toString() == QStringLiteral("eml"));
-  bool imapLeft = false;
-  for (int i = 0; i < d.kindCombo()->count(); ++i) {
-    if (d.kindCombo()->itemText(i).contains(QStringLiteral("IMAP"))) {
-      imapLeft = true;
-    }
-  }
-  CHECK(!imapLeft);
-  // No IMAP password fields / banners left anywhere in the drawer.
-  CHECK(d.findChildren<QLineEdit*>().size() < 12);
+  CHECK(d.kindCombo()->itemData(2).toString() ==
+        QStringLiteral("naver_imap"));
+  CHECK(d.kindCombo()->itemText(2).contains(QStringLiteral("IMAP")));
+  // 7 drawer fields + Naver account/password + spin/time editor internals.
+  CHECK(d.findChildren<QLineEdit*>().size() < 14);
+  // The Naver app-password field is a masked QLineEdit::Password one.
   bool pwField = false;
   for (QLineEdit* e : d.findChildren<QLineEdit*>()) {
     if (e->echoMode() == QLineEdit::Password &&
@@ -47,7 +47,7 @@ int main(int argc, char** argv) {
       pwField = true;
     }
   }
-  CHECK(!pwField);
+  CHECK(pwField);
   AppSettings def;
   d.load(def);
   AppSettings got = d.collect();

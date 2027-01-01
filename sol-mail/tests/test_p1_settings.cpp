@@ -96,10 +96,42 @@ void folderPolicyCases() {
   CHECK(!folderPolicyFromSettings(s).deleted);
 }
 
+void naverCredentialCases() {
+  QTemporaryDir tmp;
+  CHECK(tmp.isValid());
+  const QString ini = tmp.filePath(QStringLiteral("settings.ini"));
+  AppSettings a;
+  a.sourceKind = QStringLiteral("naver_imap");
+  a.naverImapAccount = QStringLiteral("ID@Naver.com");
+  a.naverImapPassword = QStringLiteral("naver-APP-SECRET");
+  a.naverImapRecent = 77;
+  CHECK(a.save(ini));
+  QFile f(ini);
+  CHECK(f.open(QIODevice::ReadOnly));
+  const QByteArray body = f.readAll();
+  f.close();
+  CHECK(body.contains("sourceKind=naver_imap"));
+  CHECK(body.contains("recent=77"));
+  CHECK(!body.contains("naver-APP-SECRET"));
+  const AppSettings b = AppSettings::load(ini);
+  CHECK(b.sourceKind == QStringLiteral("naver_imap"));
+  CHECK(b.naverImapAccount == QStringLiteral("ID@Naver.com"));
+  CHECK(b.naverImapPassword == QStringLiteral("naver-APP-SECRET"));
+  CHECK(b.naverImapRecent == 77);
+  CHECK(b.naverImapHost == QStringLiteral("imap.naver.com"));
+  CHECK(b.naverImapPort == 993);
+  // Clearing the password removes the stored credential.
+  AppSettings c = b;
+  c.naverImapPassword.clear();
+  CHECK(c.save(ini));
+  CHECK(AppSettings::load(ini).naverImapPassword.isEmpty());
+}
+
 int runP1SettingsChecks() {
   secretStoreCases();
   folderPolicyCases();
   imapRemovedCases();
   settingsKeyCases();
+  naverCredentialCases();
   return g_failures;
 }

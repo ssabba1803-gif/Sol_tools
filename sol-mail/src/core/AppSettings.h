@@ -5,8 +5,15 @@
 // Local settings. The LLM API key is never stored here (see SecretStore).
 struct AppSettings {
   // --- account ---
-  QString sourceKind = QStringLiteral("eml");  // com | eml
+  QString sourceKind = QStringLiteral("eml");  // com | eml | naver_imap
   QString emlFolder;
+
+  // --- Naver IMAP (read-only sync + INBOX restore) ---
+  QString naverImapHost = QStringLiteral("imap.naver.com");
+  int naverImapPort = 993;
+  QString naverImapAccount;   // id@naver.com
+  QString naverImapPassword;  // SecretStore only (never settings.ini)
+  int naverImapRecent = 100;
 
   // --- sync folders (INBOX + Sent + Deleted Items by default) ---
   bool syncInbox = true;
