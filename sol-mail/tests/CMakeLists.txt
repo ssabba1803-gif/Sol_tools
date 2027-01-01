@@ -31,11 +31,13 @@ sol_add_test(sol_imap_tests test_imap.cpp test_imap_parse.cpp
   test_imap_client.cpp test_imap_client2.cpp test_imap_source.cpp
   test_imap_restore.cpp test_imap_restore2.cpp test_imap_roundtrip.cpp
   test_imap_robust.cpp test_imap_restore3.cpp
+  test_imap_retry.cpp test_imap_retry_persist.cpp
   ImapTestUtil.h ImapRestoreTestUtil.h FakeImapServer.h
   FakeImapServer.cpp FakeImapServerConn.cpp FakeImapServerProto.cpp
   FakeImapServerProto2.cpp FakeImapServerAppend.cpp
   FakeImapServerHeader.cpp Check.h)
-sol_add_test(sol_naver_window_tests test_naver_window.cpp ImapTestUtil.h
+sol_add_test(sol_naver_window_tests test_naver_window.cpp
+  test_naver_checkpoint.cpp ImapTestUtil.h
   Check.h FakeImapServer.h FakeImapServer.cpp FakeImapServerConn.cpp
   FakeImapServerProto.cpp FakeImapServerProto2.cpp
   FakeImapServerAppend.cpp FakeImapServerHeader.cpp)

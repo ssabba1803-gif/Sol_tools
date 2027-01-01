@@ -43,7 +43,13 @@ int runAiChatPinChecks(const QString& dataDir, const WindowIds& ids) {
   cfg.modelId = QStringLiteral("qwen-test");
   cfg.timeoutSec = 5;
   cfg.save(apppaths::settingsPath());
-  server.setHandler([](QTcpSocket* s, const MockRequest&) {
+  bool hold = false;
+  QTcpSocket* held = nullptr;
+  server.setHandler([&hold, &held](QTcpSocket* s, const MockRequest&) {
+    if (hold) {
+      held = s;
+      return;
+    }
     replyJson(s, 200, chatResponse(replyFlag()));
   });
   MainWindow w(dataDir);
@@ -79,5 +85,33 @@ int runAiChatPinChecks(const QString& dataDir, const WindowIds& ids) {
   CHECK(w.db()->getMail(ids.now).row.flagged);
   CHECK(!w.db()->getMail(ids.info).row.flagged);
   CHECK(logHas(chat, QStringLiteral("✅ 실행 완료 — 1통 고정")));
+
+  // Min MEDIUM: the list selection moves while the AI reply is still pending.
+  // The card and [실행] must stay on the mail selected when the question was
+  // sent (참고 공지), not on the newly selected one (새 안내).
+  CHECK(!w.db()->getMail(ids.info).row.flagged);
+  w.listView()->selectMail(ids.info);
+  pump(80);
+  CHECK(w.listView()->currentMailId() == ids.info);
+  hold = true;
+  chat->input()->setText(QStringLiteral("이 메일 고정해줘"));
+  chat->sendButton()->click();
+  CHECK(waitUntil([&held]() { return held != nullptr; }, 3000));
+  CHECK(chat->busy());
+  w.listView()->selectMail(ids.fresh);
+  pump(80);
+  CHECK(w.listView()->currentMailId() == ids.fresh);
+  replyJson(held, 200, chatResponse(replyFlag()));
+  CHECK(waitUntil([chat]() {
+    return chat->actionCard()->isVisible();
+  }, 5000));
+  const QString late = chat->actionLabel()->text();
+  CHECK(late.contains(QStringLiteral("참고 공지")));
+  CHECK(!late.contains(QStringLiteral("새 안내")));
+  CHECK(late.contains(QStringLiteral("고정: 꺼짐 → 켜짐")));
+  chat->runButton()->click();
+  pump(80);
+  CHECK(w.db()->getMail(ids.info).row.flagged);
+  CHECK(!w.db()->getMail(ids.fresh).row.flagged);
   return 0;
 }

@@ -20,9 +20,7 @@ QString latencyText(int ms) {
 }
 
 }  // namespace
-void AiChatDrawer::setAiAvailable(bool available) {
-  m_aiAvailable = available;
-}
+void AiChatDrawer::setAiAvailable(bool available) { m_aiAvailable = available; }
 
 // One-line transparency: which model receives what, and that attachments
 // themselves are never uploaded (only the body excerpt is).
@@ -109,6 +107,7 @@ void AiChatDrawer::onSend() {
   }
   m_input->clear();
   appendUser(text);
+  captureAskTarget();
   if (m_aiAvailable) {
     setBusy(true);
     emit questionAsked(text);

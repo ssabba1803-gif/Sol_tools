@@ -13,7 +13,8 @@ void AiChatDrawer::setTargetState(const QString& target, bool flagged,
 QString AiChatDrawer::cardTarget(const QString& name,
                                  const QString& arg) const {
   if (aichat::isMailAction(name)) {
-    return m_target.isEmpty() ? QStringLiteral("선택된 메일 없음") : m_target;
+    const QString target = m_ask.valid ? m_ask.target : m_target;
+    return target.isEmpty() ? QStringLiteral("선택된 메일 없음") : target;
   }
   if (name == QStringLiteral("search")) {
     return QStringLiteral("메일 목록 검색 \"%1\"").arg(arg);
@@ -32,21 +33,23 @@ QString AiChatDrawer::cardTarget(const QString& name,
 
 QString AiChatDrawer::cardChange(const QString& name,
                                  const QString& arg) const {
+  const bool flagged = m_ask.valid ? m_ask.flagged : m_targetFlagged;
+  const bool read = m_ask.valid ? m_ask.read : m_targetRead;
   if (name == QStringLiteral("flag")) {
     return QStringLiteral("고정: %1 → 켜짐")
-        .arg(m_targetFlagged ? QStringLiteral("켜짐") : QStringLiteral("꺼짐"));
+        .arg(flagged ? QStringLiteral("켜짐") : QStringLiteral("꺼짐"));
   }
   if (name == QStringLiteral("unflag")) {
     return QStringLiteral("고정: %1 → 꺼짐")
-        .arg(m_targetFlagged ? QStringLiteral("켜짐") : QStringLiteral("꺼짐"));
+        .arg(flagged ? QStringLiteral("켜짐") : QStringLiteral("꺼짐"));
   }
   if (name == QStringLiteral("mark_read")) {
     return QStringLiteral("읽음 상태: %1 → 읽음")
-        .arg(m_targetRead ? QStringLiteral("읽음") : QStringLiteral("안 읽음"));
+        .arg(read ? QStringLiteral("읽음") : QStringLiteral("안 읽음"));
   }
   if (name == QStringLiteral("mark_unread")) {
     return QStringLiteral("읽음 상태: %1 → 안 읽음")
-        .arg(m_targetRead ? QStringLiteral("읽음") : QStringLiteral("안 읽음"));
+        .arg(read ? QStringLiteral("읽음") : QStringLiteral("안 읽음"));
   }
   if (name == QStringLiteral("search")) {
     return QStringLiteral("검색어: \"%1\" 로 목록 이동").arg(arg);

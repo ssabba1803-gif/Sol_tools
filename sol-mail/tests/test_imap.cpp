@@ -11,6 +11,8 @@ int runImapSourceChecks();
 int runImapRestoreChecks();
 int runImapRoundTripChecks();
 int runImapRetryChecks();
+int runImapRetryOutOfWindowChecks();
+int runImapRetryPersistChecks();
 int runImapFolderChecks();
 int runImapRestoreDupChecks();
 
@@ -25,6 +27,8 @@ int main(int argc, char** argv) {
   runImapRestoreChecks();
   runImapRoundTripChecks();
   runImapRetryChecks();
+  runImapRetryOutOfWindowChecks();
+  runImapRetryPersistChecks();
   runImapFolderChecks();
   runImapRestoreDupChecks();
   return finishTest("sol_imap_tests");

@@ -53,8 +53,9 @@ class MailDatabase {
   bool pstOtherSourceUnder(const QString& stem, const QString& sourceId) const;
   bool renameSourceKey(const QString& oldKey, const QString& newKey);
   // Best-effort WAL TRUNCATE checkpoint after a delete so secure_delete-zeroed
-  // frames do not linger in the -wal file.
-  void compactAfterDelete();
+  // frames do not linger in the -wal file. Returns false (and records the
+  // reason in lastError()) when TRUNCATE fails and PASSIVE was tried instead.
+  bool compactAfterDelete();
   qint64 insertMail(const RawMail& m, int attachCount, qint64 importedAt);
   void setFts(qint64 id, const RawMail& m, const QStringList& attachNames);
   MailDetail getMail(qint64 id) const;

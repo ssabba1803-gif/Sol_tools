@@ -129,11 +129,13 @@ void remoteLlmPinCases() {
 }  // namespace
 
 int runSecurityWalChecks();
+int runSecurityWalBusyChecks();
 
 int runSecurityDbChecks() {
   secureDeleteCases();
   remoteImagePolicyCases();
   remoteLlmPinCases();
   runSecurityWalChecks();
+  runSecurityWalBusyChecks();
   return g_failures;
 }

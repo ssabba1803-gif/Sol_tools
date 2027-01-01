@@ -35,6 +35,7 @@ bool ImapSource::syncMailbox(ImapClient& client, const ImapFolder& box,
             .arg(box.name, err));
     return client.isConnected();
   }
+  loadFailed(box.rawName, uidValidity);
   const QVector<quint32> uids = pickUids(all, box.rawName, uidValidity);
   const QString folder = imapCanonicalFolder(box);
   int done = 0;
@@ -58,10 +59,12 @@ bool ImapSource::syncMailbox(ImapClient& client, const ImapFolder& box,
       RawMail mail = eml::Parser::parse(raw, key);
       mail.folder = folder;
       res->mails.append(mail);
+      clearFailed(box.rawName, uidValidity, uid);
       continue;
     }
     // A single rejected message must not stop the whole sync, and it must
-    // not be hidden either: count it, leave it unseen for the next retry.
+    // not be hidden either: count it and keep it on the folder retry list.
+    addFailed(box.rawName, uidValidity, uid);
     if (!client.isConnected()) {
       res->error = withProblem(res->error, err);
       return false;
@@ -73,5 +76,6 @@ bool ImapSource::syncMailbox(ImapClient& client, const ImapFolder& box,
                         .arg(uid)
                         .arg(err));
   }
+  pruneFailed(box.rawName, uidValidity, all);
   return true;
 }
