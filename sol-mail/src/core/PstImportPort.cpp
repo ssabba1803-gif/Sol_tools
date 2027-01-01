@@ -2,6 +2,9 @@
 
 #include <QFileInfo>
 
+#include "core/PstPath.h"
+#include "core/Sha256.h"
+
 namespace pstimport {
 
 QString Progress::text() const {
@@ -44,6 +47,16 @@ QString storeFolder(const QString& stem, const QString& pstFolderPath) {
 
 bool isPstFolder(const QString& folder) {
   return folder.startsWith(QStringLiteral("PST/"), Qt::CaseInsensitive);
+}
+
+QString pstSourceId(const QString& pstPath) {
+  const QString norm = pstpath::normalizePstPath(pstPath).toLower();
+  return sha256util::sha256Hex(norm.toUtf8()).left(16);
+}
+
+QString pstSourceKey(const QString& pstPath, const QString& entryId) {
+  return QStringLiteral("pst:") + pstSourceId(pstPath) + QLatin1Char(':') +
+         entryId;
 }
 
 }  // namespace pstimport

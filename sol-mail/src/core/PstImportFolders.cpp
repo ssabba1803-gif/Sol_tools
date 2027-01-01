@@ -12,10 +12,9 @@ bool shouldReport(int done, int total) {
   return done == total || done == 1 || (done % kProgressTick) == 0;
 }
 
-void fillMail(const QString& stem, const QString& folderPath, MailRef ref,
-              RawMail* out) {
-  out->sourceKey = QStringLiteral("pst:") + stem + QLatin1Char(':') +
-                   ref.entryId;
+void fillMail(const QString& keyPrefix, const QString& stem,
+              const QString& folderPath, MailRef ref, RawMail* out) {
+  out->sourceKey = keyPrefix + ref.entryId;
   out->entryId = ref.entryId;
   out->folder = storeFolder(stem, folderPath);
   out->sentAt = ref.receivedMs;
@@ -33,8 +32,11 @@ pstbackup::Error noteFailure(Report* rep, const pstbackup::Error& e) {
 }  // namespace
 
 pstbackup::Error Service::importFolders(const QString& storeId,
-                                        const QString& stem, Report* rep,
+                                        const QString& stem,
+                                        const QString& sourceId, Report* rep,
                                         bool* canceled) {
+  const QString keyPrefix =
+      QStringLiteral("pst:") + sourceId + QLatin1Char(':');
   QVector<FolderInfo> folders;
   bool truncated = false;
   const pstbackup::Error le =
@@ -78,7 +80,7 @@ pstbackup::Error Service::importFolders(const QString& storeId,
       }
       ++seen;
       RawMail raw;
-      fillMail(stem, folder.path, ref, &raw);
+      fillMail(keyPrefix, stem, folder.path, ref, &raw);
       if (m_db.hasSourceKey(raw.sourceKey)) {
         ++rep->skipped;
       } else {

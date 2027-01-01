@@ -29,20 +29,10 @@ void Service::notify(const QString& label, int done, int total,
   m_progress(p);
 }
 
-Error Service::runScope(const QString& label, const QString& subfolder,
-                        const ScanResult& scan, const QString& storeId,
+Error Service::runScope(const QString& label, const QString& folderId,
+                        const QSet<QString>& existing, const ScanResult& scan,
                         const QString& journalPath, journal::Journal* jr,
                         Report* rep, bool* canceled) {
-  QString folderId;
-  const Error fe = m_port->ensureFolder(storeId, subfolder, &folderId);
-  if (!fe.ok()) {
-    return fe;
-  }
-  QSet<QString> existing;
-  const Error ee = m_port->scanExisting(folderId, &existing);
-  if (!ee.ok()) {
-    return ee;
-  }
   QSet<QString> known = existing;
   known.unite(jr->keys);
   const int total = int(scan.mails.size());

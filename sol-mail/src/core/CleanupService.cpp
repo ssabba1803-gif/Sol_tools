@@ -1,6 +1,7 @@
 #include "core/CleanupService.h"
 
 #include <QDateTime>
+#include <QFileInfo>
 
 #include "core/TextUtil.h"
 
@@ -65,8 +66,8 @@ int CleanupService::deleteCandidateMails(const CleanupCandidate& stored,
                                          qint64* freed,
                                          QStringList* filesToRemove) {
   MailDatabase& db = m_db;
-  int deleted = 0;
-  QVector<qint64> deletedIds;
+  QVector<qint64> ids;
+  QVector<qint64> mailSizes;
   for (qint64 id : stored.mailIds) {
     if (!db.mailCleanupEligible(id)) {
       continue;
@@ -75,18 +76,32 @@ int CleanupService::deleteCandidateMails(const CleanupCandidate& stored,
     if (d.row.id <= 0) {
       continue;
     }
-    *freed += d.row.sizeBytes;
-    if (db.deleteMail(id)) {
-      deletedIds.append(id);
-      ++deleted;
-    }
+    ids.append(id);
+    mailSizes.append(d.row.sizeBytes);
   }
-  const QVector<QString> shas = db.attachmentShasForMails(deletedIds);
+  // deleteMail() also deletes mail_attachments rows, so the blob hashes
+  // must be collected first or orphaned blobs/files are never freed.
+  const QVector<QString> shas = db.attachmentShasForMails(ids);
+  int deleted = 0;
+  for (int i = 0; i < ids.size(); ++i) {
+    if (!db.deleteMail(ids.at(i))) {
+      continue;
+    }
+    ++deleted;
+    *freed += mailSizes.at(i);
+  }
   for (const QString& sha : shas) {
     if (db.blobHasLinks(sha)) {
       continue;
     }
     const BlobRow b = db.blob(sha);
+    if (b.sha256.isEmpty()) {
+      continue;
+    }
+    // Only bytes actually removed from the attachment store are freed.
+    if (QFileInfo::exists(m_store.absolutePath(b.relPath))) {
+      *freed += b.sizeBytes;
+    }
     db.deleteBlobRow(sha);
     filesToRemove->append(b.relPath);
   }

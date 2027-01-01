@@ -63,7 +63,8 @@ class Service {
   pstbackup::Error copySource(const QString& src, const QString& dst,
                               qint64 totalBytes, Report* rep);
   pstbackup::Error importFolders(const QString& storeId, const QString& stem,
-                                 Report* rep, bool* canceled);
+                                 const QString& sourceId, Report* rep,
+                                 bool* canceled);
 
   MailDatabase& m_db;
   AttachmentStore& m_store;

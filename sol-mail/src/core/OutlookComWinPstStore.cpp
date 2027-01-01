@@ -2,6 +2,7 @@
 #include <windows.h>
 #include <ole2.h>
 
+#include <QFileInfo>
 #include <QThread>
 
 #include "core/OutlookComWinPst.h"
@@ -54,6 +55,8 @@ pstbackup::Error WinPstPort::openStore(const QString& pstPath,
   }
   IDispatch* root = findStoreRoot(pstPath);
   const bool mounted = root != nullptr;
+  const bool existed = QFileInfo::exists(pstPath);
+  m_createdStore = false;
   pstbackup::Error addErr;
   if (!mounted) {
     addErr = outlookcom::win::pst::addStoreEx(m_ns, pstPath);
@@ -82,6 +85,9 @@ pstbackup::Error WinPstPort::openStore(const QString& pstPath,
     old->Release();
   }
   m_folders.insert(QStringLiteral("root"), root);
+  // Not mounted yet and the file was missing before AddStoreEx: Outlook
+  // just created a fresh empty PST, so an old sidecar journal is stale.
+  m_createdStore = !mounted && !existed;
   if (storeId) {
     *storeId = QStringLiteral("root");
   }

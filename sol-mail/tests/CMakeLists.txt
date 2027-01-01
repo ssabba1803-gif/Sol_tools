@@ -16,10 +16,13 @@ sol_add_test(sol_eml_tests test_eml.cpp test_eml_charset.cpp Check.h
 sol_add_test(sol_store_tests test_store.cpp Check.h StoreFixture.h)
 sol_add_test(sol_backup_tests test_backup.cpp test_backup_cli.cpp
   test_backup_compressed.cpp test_backup_resilience.cpp
-  test_backup_cancel_fail.cpp test_backup_checkpoint.cpp Check.h
-  BackupFixture.h SampleMails.h SampleEml.h SampleBodies.h)
+  test_backup_cancel_fail.cpp test_backup_checkpoint.cpp
+  test_backup_export_verify.cpp test_backup_export_short.cpp
+  test_backup_batch.cpp Check.h
+  BackupFixture.h ExportVerifyFixture.h SampleMails.h SampleEml.h
+  SampleBodies.h)
 sol_add_test(sol_cleanup_tests test_cleanup.cpp test_cleanup_tx.cpp
-  Check.h CleanupFixture.h)
+  test_cleanup_attach_delete.cpp Check.h CleanupFixture.h)
 sol_add_test(sol_ai_tests test_ai.cpp test_ai_client.cpp test_ai_queue.cpp
   test_ai_redirect.cpp Check.h MockServer.h)
 sol_add_test(sol_list_tests test_list.cpp Check.h)
@@ -37,6 +40,7 @@ sol_add_test(sol_organize_tests test_organize.cpp test_save_all.cpp
   test_panel_save.cpp Check.h StoreFixture.h)
 sol_add_test(sol_pst_import_tests test_pst_import.cpp test_pst_import_errors.cpp
   test_pst_import_partial.cpp test_pst_attach_count.cpp test_pst_import_ui.cpp
+  test_pst_import_same_name.cpp
   FakePstReadPort.h Check.h)
 sol_add_test(sol_chat_tests test_chat.cpp Check.h MockServer.h
   MockReplies.h)
@@ -44,7 +48,8 @@ sol_add_test(sol_frame_tests test_frame.cpp Check.h)
 sol_add_test(sol_outlook_tests test_outlook.cpp Check.h BackupFixture.h
   SampleMails.h)
 sol_add_test(sol_pst_tests test_pst_backup.cpp test_pst_backup_errors.cpp
-  test_pst_backup_cancel.cpp test_pst_backup_ui.cpp FakePstPort.h
+  test_pst_backup_cancel.cpp test_pst_backup_journal.cpp
+  test_pst_backup_ui.cpp FakePstPort.h
   PstTestUtil.h Check.h)
 add_dependencies(sol_backup_tests sol-mail)
 

@@ -56,6 +56,9 @@ void MainWindow::initialImport() {
   }
   const FolderPolicy policy = folderPolicyFromSettings(m_settings);
   std::unique_ptr<IMailSource> src = createMailSource(m_settings);
+  src->setSeenFilter([this](const QString& key) {
+    return m_db.hasSourceKey(key);
+  });
   const qint64 since =
       m_db.meta(QStringLiteral("last_backup_at")).toLongLong();
   const FetchResult fr = src->fetchSince(since, policy);

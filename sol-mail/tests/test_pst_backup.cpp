@@ -15,6 +15,7 @@ using namespace pstfix;
 
 void runPstErrorChecks();
 void runPstCancelChecks();
+void runPstJournalStaleChecks();
 void runPstUiChecks();
 
 int main(int argc, char** argv) {
@@ -133,6 +134,7 @@ int main(int argc, char** argv) {
 
   runPstErrorChecks();
   runPstCancelChecks();
+  runPstJournalStaleChecks();
   runPstUiChecks();
   return finishTest("sol_pst_tests");
 }

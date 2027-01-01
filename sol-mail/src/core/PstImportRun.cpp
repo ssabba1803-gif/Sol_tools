@@ -49,7 +49,9 @@ Report Service::run(const Request& req) {
     return rep;
   }
   bool canceled = false;
-  const pstbackup::Error ie = importFolders(storeId, rep.stem, &rep, &canceled);
+  const QString sourceId = pstSourceId(srcPath);
+  const pstbackup::Error ie =
+      importFolders(storeId, rep.stem, sourceId, &rep, &canceled);
   m_port->closeStore(storeId);
   rep.canceled = canceled;
   rep.ok = ie.ok() && !canceled;

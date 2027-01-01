@@ -4,29 +4,6 @@
 
 #include "core/MailDbUtil.h"
 
-QVector<MailRow> MailDatabase::pendingBackupMails(int limit) const {
-  QVector<MailRow> out;
-  if (!m_db) {
-    return out;
-  }
-  const QString sql = QStringLiteral("SELECT %1 FROM mails m "
-                                     "WHERE m.backed_up=0 ORDER BY m.sent_at "
-                                     "ASC, m.id ASC LIMIT ?1;")
-                          .arg(QString::fromLatin1(kMailSelectCols));
-  sqlite3_stmt* st = nullptr;
-  const QByteArray q = sql.toUtf8();
-  if (sqlite3_prepare_v2(m_db, q.constData(), -1, &st, nullptr) !=
-      SQLITE_OK) {
-    return out;
-  }
-  sqlite3_bind_int(st, 1, limit);
-  while (sqlite3_step(st) == SQLITE_ROW) {
-    out.append(mailRowFromStmt(st));
-  }
-  sqlite3_finalize(st);
-  return out;
-}
-
 // backed_up 표시만 갱신한다. last_backup_at 체크포인트는 BackupService가
 // 스냅샷 기록이 성공한 뒤에만 따로 커밋한다.
 void MailDatabase::markBackedUp(const QVector<qint64>& ids) {

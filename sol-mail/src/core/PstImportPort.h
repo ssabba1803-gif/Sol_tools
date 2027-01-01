@@ -72,5 +72,10 @@ QString pstStem(const QString& pstPath);
 QString storeFolder(const QString& stem, const QString& pstFolderPath);
 // Every PST folder path ("PST/<stem>") used by the sidebar group.
 bool isPstFolder(const QString& folder);
+// Stable id of the original .pst (hash of its normalized absolute path), so
+// two different PSTs with the same basename never collide.
+QString pstSourceId(const QString& pstPath);
+// Dedupe key recorded in mails.source_key: pst:<sourceId>:<EntryID>.
+QString pstSourceKey(const QString& pstPath, const QString& entryId);
 
 }  // namespace pstimport

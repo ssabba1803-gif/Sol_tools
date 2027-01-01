@@ -73,8 +73,10 @@ int runPstImportPartialChecks() {
     CHECK(rep.warning().contains(QStringLiteral("첨부 파일을 추출")));
     // The failed mail was not stored, so it is not skipped next time.
     CHECK(db.countMails() == 1);
-    CHECK(!db.hasSourceKey(QStringLiteral("pst:Attach:a1")));
-    CHECK(db.hasSourceKey(QStringLiteral("pst:Attach:a2")));
+    CHECK(!db.hasSourceKey(pstimport::pstSourceKey(
+        pst, QStringLiteral("a1"))));
+    CHECK(db.hasSourceKey(pstimport::pstSourceKey(
+        pst, QStringLiteral("a2"))));
     // The StoreID from openStore reaches every read call.
     CHECK(fake->listedStoreId == QStringLiteral("store-attach-1"));
     CHECK(fake->readMailsStoreId == QStringLiteral("store-attach-1"));
@@ -88,7 +90,8 @@ int runPstImportPartialChecks() {
     CHECK(rep2.summary().contains(QStringLiteral("완료")));
     CHECK(!rep2.summary().contains(QStringLiteral("부분")));
     CHECK(rep2.warning().isEmpty());
-    CHECK(db.hasSourceKey(QStringLiteral("pst:Attach:a1")));
+    CHECK(db.hasSourceKey(pstimport::pstSourceKey(
+        pst, QStringLiteral("a1"))));
     CHECK(db.countMails() == 2);
   }
 

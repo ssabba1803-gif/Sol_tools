@@ -25,6 +25,7 @@ class FakePstPort : public pstbackup::PstPort {
   int copyCalls = 0;
   bool keepMounted = true;
   bool removed = false;
+  bool createdStore = false;  // simulate a freshly created empty PST
   QString openedPath;
 
   bool supported() const override { return true; }
@@ -47,6 +48,8 @@ class FakePstPort : public pstbackup::PstPort {
     }
     return pstbackup::Error();
   }
+
+  bool storeWasCreated() const override { return createdStore; }
 
   pstbackup::Error ensureFolder(const QString&, const QString& name,
                                 QString* folderId) override {

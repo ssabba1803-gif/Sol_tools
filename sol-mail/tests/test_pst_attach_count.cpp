@@ -70,14 +70,14 @@ int runPstImportAttachCountChecks() {
   CHECK(rep.imported == 0 && rep.failed == 1 && rep.skipped == 0);
   CHECK(rep.partial());
   CHECK(db.countMails() == 0);
-  CHECK(!db.hasSourceKey(QStringLiteral("pst:Count:cnt1")));
+  CHECK(!db.hasSourceKey(pstimport::pstSourceKey(pst, QStringLiteral("cnt1"))));
 
   auto retry = std::make_shared<FakePstReadPort>();
   retry->folders = fake->folders;
   const pstimport::Report rep2 = runImport(db, store, pst, retry);
   CHECK(rep2.ok && !rep2.partial());
   CHECK(rep2.imported == 1 && rep2.skipped == 0 && rep2.failed == 0);
-  CHECK(db.hasSourceKey(QStringLiteral("pst:Count:cnt1")));
+  CHECK(db.hasSourceKey(pstimport::pstSourceKey(pst, QStringLiteral("cnt1"))));
   CHECK(db.countMails() == 1);
 
   // A mail with a real Count of 0 attachments still succeeds and records its
@@ -89,7 +89,7 @@ int runPstImportAttachCountChecks() {
   const pstimport::Report rep3 = runImport(db, store, pst, zero);
   CHECK(rep3.ok && !rep3.partial());
   CHECK(rep3.imported == 1 && rep3.failed == 0 && rep3.skipped == 0);
-  CHECK(db.hasSourceKey(QStringLiteral("pst:Count:zero1")));
+  CHECK(db.hasSourceKey(pstimport::pstSourceKey(pst, QStringLiteral("zero1"))));
   CHECK(db.countMails() == 2);
   db.close();
   return g_failures;

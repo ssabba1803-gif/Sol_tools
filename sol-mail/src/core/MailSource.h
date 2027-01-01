@@ -27,12 +27,16 @@ struct FetchResult {
 
 class IMailSource {
  public:
+  using SeenFn = std::function<bool(const QString& sourceKey)>;
   virtual ~IMailSource() = default;
   virtual QString kind() const = 0;
   virtual QString displayName() const = 0;
   virtual bool testConnection(QString* err) = 0;
   virtual FetchResult fetchSince(qint64 sinceMs,
                                  const FolderPolicy& policy) = 0;
+  // Already-imported sourceKey filter: sources that can cheaply enumerate
+  // their items (.eml folder) skip known ones without relying on mtime.
+  virtual void setSeenFilter(SeenFn fn) { Q_UNUSED(fn); }
   virtual void setProgress(ProgressCallback cb) { Q_UNUSED(cb); }
   virtual bool openInOutlook(const MailRow& row, QString* err);
   virtual void cancel() {}

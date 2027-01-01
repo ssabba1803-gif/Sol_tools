@@ -55,7 +55,9 @@ int runBackupFailureTest() {
   CHECK(QFile::remove(block));
   const BackupReport r2 = svc.runBackupNow(now + 5000);
   CHECK(r2.ok && r2.failed == 0);
-  CHECK(r2.imported == 1 && r2.duplicates == 1);
+  // 이미 가져온 good.eml은 sourceKey 필터로 다시 읽지 않고, 실패했던
+  // attach.eml만 새로 가져온다.
+  CHECK(r2.imported == 1 && r2.duplicates == 0);
   CHECK(db.meta(QStringLiteral("last_backup_at")).toLongLong() == now + 5000);
   CHECK(countFiles(bk + "/mail", ".eml") == 2);
   CHECK(countFiles(bk + "/db") == 1);
@@ -96,7 +98,7 @@ int runBackupCancelTest() {
   svc.setCanceled(nullptr);
   const BackupReport r2 = svc.runBackupNow(now + 5000);
   CHECK(r2.ok && !r2.canceled && r2.failed == 0);
-  CHECK(r2.imported == 3 && r2.duplicates == 1);
+  CHECK(r2.imported == 3 && r2.duplicates == 0);
   CHECK(r2.exportedMails == 4);
   CHECK(countFiles(bk + "/mail", ".eml") == 4);
   CHECK(countFiles(bk + "/db") == 1);
