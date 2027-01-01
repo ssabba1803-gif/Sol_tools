@@ -6,13 +6,13 @@ namespace htmldark {
 namespace {
 
 const QString kDarkCss = QStringLiteral(
-    "body { background-color:#18181B; color:#E4E4EE; }\n"
+    "body { background-color:#26262B; color:#ECECF2; }\n"
     "p, div, td, th, li, h1, h2, h3, h4, h5, h6, blockquote {"
-    " color:#E4E4EE; }\n"
+    " color:#ECECF2; }\n"
     "a { color:#A78BFA; }\n"
-    "th { background-color:#23232E; }\n"
-    "pre, code { background-color:#1B1B22; color:#D6D6E6; }\n"
-    "table { border-color:#34344A; }");
+    "th { background-color:#2E2E34; }\n"
+    "pre, code { background-color:#1F1F24; color:#D6D6E6; }\n"
+    "table { border-color:#3C3C46; }");
 
 const QString kLightCss = QStringLiteral(
     "body { background-color:#FFFFFF; color:#111111; }\n"

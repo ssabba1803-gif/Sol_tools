@@ -64,6 +64,7 @@ struct MailRow {
   int aiState = 0;
   bool pinned = false;
   bool isRead = false;
+  bool flagged = false;
   QString folder;
   QString sourceKey;
   QString entryId;
@@ -91,6 +92,8 @@ struct MailQuery {
   QString folder;              // "INBOX" | "Sent" | folder path | empty
   QVector<qint64> onlyIds;     // cleanup candidates etc. (empty = all)
   bool hasAttach = false;
+  bool flaggedOnly = false;
+  bool unreadOnly = false;
   int priority = -2;           // -2 = all, else 0/1/2
   qint64 afterMs = 0;          // sent_at >= afterMs (0 = no bound)
   qint64 beforeMs = 0;         // sent_at < beforeMs (0 = no bound)

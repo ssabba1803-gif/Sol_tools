@@ -106,6 +106,12 @@ class MailDatabase {
   int moveToFolder(const QVector<qint64>& ids, const QString& folder);
   int setReadState(const QVector<qint64>& ids, bool read, qint64 nowMs = 0);
   int deleteMails(const QVector<qint64>& ids);
+  // v1.5 flagged (follow-up flag) with old-DB migration.
+  bool migrateFlagged();
+  bool setFlagged(qint64 id, bool flagged);
+  int setFlaggedState(const QVector<qint64>& ids, bool flagged);
+  int countFlagged() const;
+  int countUnread() const;
 
  private:
   bool runSchema();

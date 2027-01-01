@@ -23,6 +23,8 @@ class MailPreview : public QWidget {
   void clearMail();
   void setDarkMode(bool dark);
   bool darkMode() const { return m_dark; }
+  void setFlagged(bool flagged);
+  bool flagged() const { return m_detail.row.flagged; }
   void setRemoteImages(const QHash<QString, QImage>& images);
   void allowExternalImages();
   int blockedExternalCount() const { return m_blockedCount; }
@@ -31,19 +33,23 @@ class MailPreview : public QWidget {
   AttachmentPanel* attachmentPanel() const { return m_attach; }
   QPushButton* modeButton() const { return m_modeBtn; }
   QPushButton* imageButton() const { return m_imageBtn; }
+  QPushButton* flagButton() const { return m_flagBtn; }
 
  signals:
   void showImagesRequested(const QStringList& urls);
   void modeToggled(bool dark);
+  void flagToggleRequested(qint64 id, bool flag);
   void attachmentsSaved(int saved, const QString& dir);
 
  private slots:
   void onModeClicked();
   void onImageClicked();
+  void onFlagClicked();
 
  private:
   void render();
   void updateModeUi();
+  void updateFlagUi();
   MailDetail m_detail;
   QHash<QString, QString> m_cidFiles;
   QHash<QString, QImage> m_remote;
@@ -61,6 +67,7 @@ class MailPreview : public QWidget {
   QLabel* m_summary = nullptr;
   QPushButton* m_modeBtn = nullptr;
   QPushButton* m_imageBtn = nullptr;
+  QPushButton* m_flagBtn = nullptr;
   MailTextBrowser* m_browser = nullptr;
   AttachmentPanel* m_attach = nullptr;
 };

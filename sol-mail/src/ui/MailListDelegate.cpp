@@ -4,6 +4,7 @@
 #include <QPainter>
 
 #include "ui/MailListColors.h"
+#include "ui/MailListFlag.h"
 #include "ui/MailListView.h"
 
 namespace {
@@ -16,9 +17,9 @@ QColor dotColor(int priority) {
     return QColor(QStringLiteral("#F59E0B"));
   }
   if (priority == 2) {
-    return QColor(QStringLiteral("#8A8A9A"));
+    return QColor(QStringLiteral("#9C9CB0"));
   }
-  return QColor(QStringLiteral("#4B4B5A"));
+  return QColor(QStringLiteral("#55555F"));
 }
 
 }  // namespace
@@ -36,11 +37,12 @@ void MailListDelegate::paint(QPainter* p, const QStyleOptionViewItem& opt,
   p->setRenderHint(QPainter::Antialiasing, true);
   const QRect r = opt.rect;
   if (idx.data(listroles::HeaderRole).toBool()) {
+    p->fillRect(r, QColor(QStringLiteral("#26262B")));
     QFont hf = opt.font;
     hf.setPixelSize(11);
     hf.setBold(true);
     p->setFont(hf);
-    p->setPen(QColor(QStringLiteral("#8E8EA3")));
+    p->setPen(QColor(QStringLiteral("#9C9CB0")));
     const QRect tr = r.adjusted(8, 4, -8, 0);
     p->drawText(tr, Qt::AlignLeft | Qt::AlignVCenter,
                 idx.data(listroles::TitleRole).toString());
@@ -53,13 +55,14 @@ void MailListDelegate::paint(QPainter* p, const QStyleOptionViewItem& opt,
   const QRect box = r.adjusted(2, 2, -2, -2);
   if (sel) {
     p->setPen(QPen(QColor(QStringLiteral("#8B5CF6")), 1));
-    p->setBrush(QColor(QStringLiteral("#2C2458")));
+    p->setBrush(QColor(QStringLiteral("#3A3A44")));
   } else if (hover) {
     p->setPen(Qt::NoPen);
-    p->setBrush(QColor(QStringLiteral("#1F1F29")));
+    p->setBrush(QColor(QStringLiteral("#32323A")));
   } else {
     p->setPen(Qt::NoPen);
-    p->setBrush(read ? QColor(QStringLiteral("#141418")) : Qt::NoBrush);
+    p->setBrush(QColor(read ? QStringLiteral("#232328")
+                            : QStringLiteral("#26262B")));
   }
   p->drawRoundedRect(box, 10, 10);
   const MailRowColors col = mailRowColors(read, sel);
@@ -114,8 +117,9 @@ void MailListDelegate::paint(QPainter* p, const QStyleOptionViewItem& opt,
   if (idx.data(listroles::AttachRole).toBool()) {
     line3 = QStringLiteral("📎 ") + line3;
   }
-  const QRect l3(box.left() + 12, box.top() + 45, box.width() - 24, 16);
+  const QRect l3(box.left() + 12, box.top() + 45, box.width() - 46, 16);
   p->drawText(l3, Qt::AlignLeft | Qt::AlignVCenter,
               fmX.elidedText(line3, Qt::ElideRight, l3.width()));
+  mailflag::paint(p, box, idx.data(listroles::FlagRole).toBool(), hover);
   p->restore();
 }

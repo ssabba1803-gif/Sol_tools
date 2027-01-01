@@ -44,6 +44,12 @@ sol_add_test(sol_pst_import_tests test_pst_import.cpp test_pst_import_errors.cpp
   FakePstReadPort.h Check.h)
 sol_add_test(sol_chat_tests test_chat.cpp Check.h MockServer.h
   MockReplies.h)
+sol_add_test(sol_aichat_tests test_aichat.cpp test_aichat_prompt.cpp
+  test_aichat_db.cpp Check.h StoreFixture.h)
+sol_add_test(sol_aichat_ui_tests test_aichat_ui.cpp test_aichat_ui_flag.cpp
+  test_aichat_ui_flow.cpp test_aichat_ui_flow2.cpp AiChatUiUtil.h
+  Check.h WindowFixture.h
+  MockServer.h MockReplies.h)
 sol_add_test(sol_frame_tests test_frame.cpp Check.h)
 sol_add_test(sol_outlook_tests test_outlook.cpp Check.h BackupFixture.h
   SampleMails.h)
@@ -54,7 +60,8 @@ sol_add_test(sol_pst_tests test_pst_backup.cpp test_pst_backup_errors.cpp
 add_dependencies(sol_backup_tests sol-mail)
 
 add_executable(sol_mail_smoke smoke.cpp SmokeUtil.h SmokeUtil.cpp
-  SmokeShots.h SmokeShots.cpp SmokeShotsV14.cpp Check.h SampleMails.h
+  SmokeShots.h SmokeShots.cpp SmokeShotsV14.cpp SmokeShotsV15.cpp Check.h
+  SampleMails.h
   SampleEml.h SampleBodies.h)
 target_link_libraries(sol_mail_smoke PRIVATE sol_ui sol_core)
 target_compile_definitions(sol_mail_smoke PRIVATE

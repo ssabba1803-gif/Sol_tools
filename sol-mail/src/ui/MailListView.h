@@ -8,6 +8,7 @@
 
 class QKeyEvent;
 class QMouseEvent;
+class QPoint;
 
 namespace listroles {
 enum Role {
@@ -22,6 +23,7 @@ enum Role {
   AttachRole,
   PinRole,
   ReadRole,
+  FlagRole,
 };
 }
 
@@ -36,6 +38,7 @@ class MailListView : public QListWidget {
   void selectMail(qint64 id);
   void selectRow(int row);
   void setReadState(qint64 id, bool read);
+  void setFlaggedState(qint64 id, bool flagged);
   qint64 currentMailId() const;
   int selectableCount() const;
   int selectedCount() const;
@@ -46,6 +49,7 @@ class MailListView : public QListWidget {
   void mailSelected(qint64 id);
   void mailActivated(qint64 id);  // double-click / Enter -> separate window
   void deleteRequested(const QVector<qint64>& ids, bool permanent);
+  void flagToggleRequested(qint64 id, bool flag);
 
  protected:
   void keyPressEvent(QKeyEvent* e) override;
@@ -57,6 +61,7 @@ class MailListView : public QListWidget {
 
  private:
   bool isHeader(QListWidgetItem* it) const;
+  bool handleFlagClick(const QPoint& pos, Qt::KeyboardModifiers mods);
   QVector<int> selectableRows() const;
   void setCurrentOnly(int row);
   void selectRangeTo(int row);

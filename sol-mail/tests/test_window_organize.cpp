@@ -97,7 +97,8 @@ int runWindowOrganizeChecks(MainWindow& w, const QString& dataDir) {
   }
   const QStringList want{
       QStringLiteral("열기(별도 창)"), QStringLiteral("읽음으로 표시"),
-      QStringLiteral("안 읽음으로 표시"), QStringLiteral("지운편지함으로 이동"),
+      QStringLiteral("안 읽음으로 표시"), QStringLiteral("고정"),
+      QStringLiteral("지운편지함으로 이동"),
       QStringLiteral("영구 삭제"), QStringLiteral("제목 복사"),
       QStringLiteral("보낸사람 주소 복사")};
   CHECK(actionTexts(menu) == want);

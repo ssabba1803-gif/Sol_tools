@@ -59,6 +59,7 @@ void MailPreview::setMail(const MailDetail& detail,
     m_summary->setText(QStringLiteral("✨ ") + r.aiSummary);
   }
   m_header->show();
+  updateFlagUi();
   m_attach->setAttachments(detail.attachments, attachmentsRoot,
                            detail.bodyHtml);
   m_attach->setVisible(m_attach->chipCount() > 0);

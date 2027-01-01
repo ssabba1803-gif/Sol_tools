@@ -39,6 +39,12 @@ void MainWindow::onListContextMenu(const QPoint& pos) {
                   [this, ids]() { onReadStateRequested(ids, true); });
   menu->addAction(QStringLiteral("안 읽음으로 표시"), this,
                   [this, ids]() { onReadStateRequested(ids, false); });
+  const bool flagged = m_db.getMail(clicked).row.flagged;
+  menu->addAction(flagged ? QStringLiteral("고정 해제")
+                          : QStringLiteral("고정"),
+                  this, [this, ids, flagged]() {
+                    toggleFlags(ids, !flagged);
+                  });
   menu->addSeparator();
   menu->addAction(QStringLiteral("지운편지함으로 이동"), this,
                   [this, ids]() { moveToDeleted(ids); });
@@ -81,6 +87,7 @@ void MainWindow::onReadStateRequested(const QVector<qint64>& ids, bool read) {
   const QString verb = read ? QStringLiteral("읽음으로 표시")
                             : QStringLiteral("안 읽음으로 표시");
   setStatus(QStringLiteral("%1통을 %2").arg(ids.size()).arg(verb));
+  updateAiChatContext();
 }
 
 void MainWindow::copySelectionField(const QVector<qint64>& ids, bool subject) {

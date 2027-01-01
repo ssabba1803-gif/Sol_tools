@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(sol_mail VERSION 1.4.0 LANGUAGES CXX)
+project(sol_mail VERSION 1.5.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -32,6 +32,8 @@ function(sol_warnings target)
 endfunction()
 
 add_library(sol_core STATIC
+  "src/core/AiChatAction.h" "src/core/AiChatAction.cpp"
+  "src/core/AiChatDesc.cpp"
   "src/core/AiClassifyParser.h" "src/core/AiClassifyParser.cpp"
   "src/core/AiClient.h" "src/core/AiClient.cpp"
   "src/core/AiClientParse.cpp" "src/core/AiClientReply.cpp"
@@ -77,6 +79,7 @@ add_library(sol_core STATIC
   "src/core/MailDbBlob.cpp" "src/core/MailDbCleanup.cpp"
   "src/core/MailDbBackup.cpp"
   "src/core/MailDbCleanupTx.cpp"
+  "src/core/MailDbFlag.cpp"
   "src/core/MailDbCounts.cpp" "src/core/MailDbMail.cpp"
   "src/core/MailDbMailOps.cpp" "src/core/MailDbMeta.cpp"
   "src/core/MailDbOrganize.cpp"
@@ -151,6 +154,9 @@ endif()
 sol_warnings(sol_core)
 
 add_library(sol_ui STATIC
+  "src/ui/AiChatDrawer.h" "src/ui/AiChatDrawer.cpp"
+  "src/ui/AiChatDrawerChat.cpp" "src/ui/AiChatDrawerAction.cpp"
+  "src/ui/AiChatDrawerCard.cpp"
   "src/ui/AttachmentPanel.h" "src/ui/AttachmentPanel.cpp"
   "src/ui/AttachmentPanelChips.cpp" "src/ui/AttachmentPanelSave.cpp"
   "src/ui/AttachmentPanelView.cpp"
@@ -159,13 +165,16 @@ add_library(sol_ui STATIC
   "src/ui/FolderSidebarFill.cpp" "src/ui/FolderSidebarServer.cpp"
   "src/ui/IconLoader.h" "src/ui/IconLoader.cpp"
   "src/ui/MailListDelegate.h" "src/ui/MailListDelegate.cpp"
+  "src/ui/MailListFlag.h" "src/ui/MailListFlag.cpp"
   "src/ui/MailListView.h" "src/ui/MailListView.cpp"
   "src/ui/MailListViewNav.cpp" "src/ui/MailListViewQuery.cpp"
+  "src/ui/MailListViewFlag.cpp"
   "src/ui/MailListText.h" "src/ui/MailListText.cpp"
   "src/ui/MailListColors.h" "src/ui/MailListColors.cpp"
   "src/ui/MailPopupWindow.h" "src/ui/MailPopupWindow.cpp"
   "src/ui/MailPreview.h" "src/ui/MailPreview.cpp"
   "src/ui/MailPreviewRender.cpp" "src/ui/MailPreviewSet.cpp"
+  "src/ui/MailPreviewFlag.cpp"
   "src/ui/MailTextBrowser.h" "src/ui/MailTextBrowser.cpp"
   "src/ui/PstBackupDialog.h" "src/ui/PstBackupDialog.cpp"
   "src/ui/PstBackupDialogRun.cpp"
@@ -173,6 +182,8 @@ add_library(sol_ui STATIC
   "src/ui/PstImportDialogRun.cpp" "src/ui/PstImportDialogDone.cpp"
   "src/ui/MainWindow.h"
   "src/ui/MainWindow.cpp" "src/ui/MainWindowAccount.cpp"
+  "src/ui/MainWindowAiChat.cpp" "src/ui/MainWindowAiChatAction.cpp"
+  "src/ui/MainWindowFlag.cpp"
   "src/ui/MainWindowBackup.cpp" "src/ui/MainWindowBackupAsync.cpp"
   "src/ui/MainWindowBuild.cpp" "src/ui/MainWindowTop.cpp"
   "src/ui/MainWindowImages.cpp" "src/ui/MainWindowList.cpp"

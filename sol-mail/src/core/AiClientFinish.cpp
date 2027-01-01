@@ -98,6 +98,12 @@ void AiClient::onReplyFinished(QNetworkReply* reply) {
     emit chatFinished(chat.first, int(elapsed), chat.second);
     return;
   }
+  if (p.kind == Assist) {
+    const QString content = error.isEmpty() ? extractContent(body) : QString();
+    const QPair<bool, QString> out = chatOutcome(error, content);
+    emit chatAssistFinished(out.first, int(elapsed), out.second);
+    return;
+  }
   const bool ok = error.isEmpty() && status >= 200 && status < 300;
   const QString msg = ok ? QStringLiteral("200 OK (응답 %1ms)").arg(elapsed)
                          : error;

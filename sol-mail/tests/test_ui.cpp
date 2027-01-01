@@ -133,6 +133,11 @@ int main(int argc, char** argv) {
   CHECK(unread.boldSender && !read.boldSender);
   CHECK(mailRowColors(true, true).sender == QColor(QStringLiteral("#FFFFFF")));
   CHECK(theme::appStyle().contains(QStringLiteral("#8B5CF6")));
-  CHECK(theme::appStyle().contains(QStringLiteral("#141418")));
+  // v1.5 charcoal palette (no near-black #141418 left in the app style).
+  CHECK(theme::appStyle().contains(QStringLiteral("#26262B")));
+  CHECK(theme::appStyle().contains(QStringLiteral("#2B2B30")));
+  CHECK(theme::appStyle().contains(QStringLiteral("#3A3A44")));
+  CHECK(theme::appStyle().contains(QStringLiteral("#3C3C46")));
+  CHECK(!theme::appStyle().contains(QStringLiteral("#141418")));
   return finishTest("sol_ui_tests");
 }

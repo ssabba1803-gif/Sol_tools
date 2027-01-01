@@ -141,6 +141,7 @@ int main(int argc, char** argv) {
   pump(120);
   failures += extendedShots(w, idImportant, outDir);
   failures += v14Shots(w, idImportant, outDir);
+  failures += v15Shots(w, idImportant, outDir);
   std::cout << "smoke: failures=" << failures << " qt_warnings="
             << g_qtWarnings.size() << "\n";
   check(g_qtWarnings.isEmpty(), "zero Qt warnings");

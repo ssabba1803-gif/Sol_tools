@@ -35,6 +35,7 @@ const char* kSchemaSql =
     " pinned INTEGER NOT NULL DEFAULT 0,"
     " backed_up INTEGER NOT NULL DEFAULT 0,"
     " read_at INTEGER NOT NULL DEFAULT 0,"
+    " flagged INTEGER NOT NULL DEFAULT 0,"
     " imported_at INTEGER NOT NULL DEFAULT 0);"
     "CREATE TABLE IF NOT EXISTS blobs("
     " sha256 TEXT PRIMARY KEY,"
@@ -68,7 +69,6 @@ const char* kSchemaSql =
     "CREATE VIRTUAL TABLE IF NOT EXISTS mails_fts USING fts5("
     " subject, body_text, from_name, from_addr, to_addrs, attachment_names,"
     " tokenize='unicode61 remove_diacritics 2');";
-
 }  // namespace
 
 MailDatabase::MailDatabase() = default;
@@ -134,7 +134,7 @@ bool MailDatabase::runSchema() {
   if (!exec(QString::fromLatin1(kSchemaSql))) {
     return false;
   }
-  return migrateReadState();
+  return migrateReadState() && migrateFlagged();
 }
 
 bool MailDatabase::begin() {
