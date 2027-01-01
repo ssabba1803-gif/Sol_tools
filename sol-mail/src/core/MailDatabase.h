@@ -113,7 +113,10 @@ class MailDatabase {
   // v1.4 organize (local DB only; Outlook server mail is never modified).
   int moveToFolder(const QVector<qint64>& ids, const QString& folder);
   int setReadState(const QVector<qint64>& ids, bool read, qint64 nowMs = 0);
-  int deleteMails(const QVector<qint64>& ids);
+  // checkpoints the WAL after a delete; when that cannot finish, the warning
+  // is logged and (if given) returned through checkpointWarning.
+  int deleteMails(const QVector<qint64>& ids,
+                  QString* checkpointWarning = nullptr);
   // v1.5 flagged (follow-up flag) with old-DB migration.
   bool migrateFlagged();
   bool setFlagged(qint64 id, bool flagged);

@@ -14,7 +14,10 @@ ImportStats MailImporter::importMail(const RawMail& raw, qint64 nowMs) {
   }
   // One mail = one SAVEPOINT: any partial failure rolls the whole mail back
   // so the source key is not recorded and the next run can retry it.
-  m_db.exec(QStringLiteral("SAVEPOINT import_mail;"));
+  if (!m_db.exec(QStringLiteral("SAVEPOINT import_mail;"))) {
+    st.failed = true;
+    return st;
+  }
   // has_attach counts only real attachments: inline cid: body images
   // (signature / business card / screenshot) are not attachments.
   const int attachCount =
@@ -68,7 +71,14 @@ ImportStats MailImporter::importMail(const RawMail& raw, qint64 nowMs) {
     return st;
   }
   m_db.setFts(id, raw, attachNames);
-  m_db.exec(QStringLiteral("RELEASE import_mail;"));
+  if (!m_db.exec(QStringLiteral("RELEASE import_mail;"))) {
+    m_db.exec(QStringLiteral("ROLLBACK TO import_mail; RELEASE import_mail;"));
+    for (const QString& rel : newFiles) {
+      m_store.removeFile(rel);
+    }
+    st.failed = true;
+    return st;
+  }
   st.mailId = id;
   return st;
 }

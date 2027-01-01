@@ -18,6 +18,9 @@
 #include "ui/Theme.h"
 
 int runNaverCheckpointChecks();
+int runSyncLocalFailChecks();
+int runSyncBeginFailChecks();
+int runSyncCommitFailChecks();
 
 namespace {
 
@@ -130,6 +133,9 @@ int main(int argc, char** argv) {
   }
   server.stop();
   runNaverCheckpointChecks();
+  runSyncLocalFailChecks();
+  runSyncBeginFailChecks();
+  runSyncCommitFailChecks();
   apppaths::setDataDirOverride(QString());
   qunsetenv("SOL_MAIL_IMAP_TEST_PLAIN");
   return finishTest("sol_naver_window_tests");

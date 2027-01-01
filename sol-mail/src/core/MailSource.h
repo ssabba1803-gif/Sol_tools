@@ -19,8 +19,17 @@ struct FolderPolicy {
   QStringList extra;
 };
 
+// IMAP origin of one fetched mail: the caller can put the UID back on the
+// persisted per-folder retry list when the local import/commit fails.
+struct ImapUidOrigin {
+  QString metaKey;  // DB meta key of the folder-scoped retry list
+  qint64 uidValidity = 0;
+  quint32 uid = 0;
+};
+
 struct FetchResult {
   QVector<RawMail> mails;
+  QVector<ImapUidOrigin> uidOrigins;  // IMAP only, parallel to mails
   QString error;  // fatal, or accumulated per-folder/per-mail problems
   int failed = 0;  // mails whose FETCH failed (left unseen for a retry)
   bool ok() const { return error.isEmpty(); }

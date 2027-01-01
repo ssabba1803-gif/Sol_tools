@@ -37,8 +37,10 @@ sol_add_test(sol_imap_tests test_imap.cpp test_imap_parse.cpp
   FakeImapServerProto2.cpp FakeImapServerAppend.cpp
   FakeImapServerHeader.cpp Check.h)
 sol_add_test(sol_naver_window_tests test_naver_window.cpp
-  test_naver_checkpoint.cpp ImapTestUtil.h
-  Check.h FakeImapServer.h FakeImapServer.cpp FakeImapServerConn.cpp
+  test_naver_checkpoint.cpp test_sync_local_fail.cpp
+  test_sync_begin_fail.cpp test_sync_commit_fail.cpp
+  ImapTestUtil.h SyncTestUtil.h Check.h FakeImapServer.h
+  FakeImapServer.cpp FakeImapServerConn.cpp
   FakeImapServerProto.cpp FakeImapServerProto2.cpp
   FakeImapServerAppend.cpp FakeImapServerHeader.cpp)
 sol_add_test(sol_schedule_tests test_schedule.cpp Check.h)

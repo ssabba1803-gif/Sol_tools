@@ -1,7 +1,9 @@
 #include <QDateTime>
 
 #include "core/AppSettings.h"
-#include "core/MailImporter.h"
+#include "core/FetchedImport.h"
+#include "core/ImapSource.h"
+#include "core/MailDatabase.h"
 #include "core/MailSource.h"
 #include "core/MailSourceFactory.h"
 #include "ui/MainWindow.h"
@@ -9,15 +11,34 @@
 
 namespace {
 
-void importFetchedDone(MailDatabase& db, AttachmentStore& store,
-                       const QVector<RawMail>& mails) {
-  MailImporter imp(db, store);
-  const qint64 now = QDateTime::currentMSecsSinceEpoch();
-  db.begin();
-  for (const RawMail& r : mails) {
-    imp.importMail(r, now);
+QString joinProblem(const QString& a, const QString& b) {
+  if (a.isEmpty()) {
+    return b;
   }
-  db.commit();
+  if (b.isEmpty()) {
+    return a;
+  }
+  return a + QStringLiteral(" · ") + b;
+}
+
+QString withReason(const QString& head, const QString& detail) {
+  if (detail.isEmpty()) {
+    return head;
+  }
+  return head + QStringLiteral(": ") + detail;
+}
+
+QString localProblemText(const FetchedImportResult& r) {
+  if (!r.began) {
+    return withReason(QStringLiteral("로컬 DB 트랜잭션 시작 실패"), r.error);
+  }
+  if (!r.committed) {
+    return withReason(QStringLiteral("로컬 저장 실패"), r.error);
+  }
+  if (r.failed > 0) {
+    return QStringLiteral("로컬 저장 %1통 실패").arg(r.failed);
+  }
+  return QString();
 }
 
 }  // namespace
@@ -32,33 +53,59 @@ void MainWindow::onServerFetchDone(const FetchResult& fr) {
                               : QStringLiteral("Outlook");
   const bool hadMails = !fr.mails.isEmpty();
   const QString problem = fr.error.trimmed();
-  const bool complete = problem.isEmpty() && fr.failed == 0;
+  FetchedImportResult local;
   if (hadMails) {
-    importFetchedDone(m_db, *m_store, fr.mails);
+    local = importFetchedMails(m_db, *m_store, fr.mails,
+                               QDateTime::currentMSecsSinceEpoch());
+  }
+  // IMAP: a UID whose local import/commit failed goes back on the persisted
+  // retry list so the next sync retries it even after the recent window
+  // slides past it.
+  const bool readd = naver && hadMails && !local.ok();
+  const bool retrySaved =
+      !readd || imapRetryReadd(m_db, fr.uidOrigins, local.failedIndexes);
+  if (hadMails && local.committed) {
     refreshSidebar();
     reloadList();
     enqueueUnclassified();
   }
+  const bool localOk = !hadMails || local.ok();
+  const bool complete = problem.isEmpty() && fr.failed == 0 && localOk;
   // Advance the incremental-sync checkpoint only after a complete run: a
-  // partial failure keeps the old timestamp so the next sync re-requests
-  // the missed range instead of skipping past it forever.
+  // partial failure (remote or local) keeps the old timestamp so the next
+  // sync re-requests the missed range instead of skipping past it forever.
   if (hadMails && complete) {
     const QString syncMeta = naver ? QStringLiteral("naver_last_sync_at")
                                    : QStringLiteral("outlook_last_sync_at");
     m_db.setMeta(syncMeta,
                  QString::number(QDateTime::currentMSecsSinceEpoch()));
   }
-  if (!problem.isEmpty() && !hadMails) {
-    const QString msg = label + QStringLiteral(" 동기화 실패 — ") + problem;
+  QString localProblem =
+      hadMails ? localProblemText(local) : QString();
+  if (!retrySaved) {
+    localProblem =
+        joinProblem(localProblem, QStringLiteral("재시도 UID 목록 저장 실패"));
+  }
+  const QString allProblem = joinProblem(problem, localProblem);
+  if (hadMails && (!local.began || !local.committed)) {
+    const QString msg = label + QStringLiteral(" 동기화 실패 — ") + allProblem;
     setStatus(msg);
     m_drawer->setAccountStatus(false, msg);
-    m_drawer->setBackupStatus(false, problem);
+    m_drawer->setBackupStatus(false, allProblem);
     reloadList();
     return;
   }
-  if (!problem.isEmpty()) {
+  if (!allProblem.isEmpty() && !hadMails) {
+    const QString msg = label + QStringLiteral(" 동기화 실패 — ") + allProblem;
+    setStatus(msg);
+    m_drawer->setAccountStatus(false, msg);
+    m_drawer->setBackupStatus(false, allProblem);
+    reloadList();
+    return;
+  }
+  if (!allProblem.isEmpty()) {
     const QString msg = label + QStringLiteral(" 일부 동기화 — %1통 가져옴 · ")
-                                    .arg(fr.mails.size()) + problem;
+                                    .arg(fr.mails.size()) + allProblem;
     setStatus(msg);
     m_drawer->setAccountStatus(false, msg);
     return;

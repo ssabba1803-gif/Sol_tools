@@ -5,25 +5,14 @@
 
 #include "core/AppPaths.h"
 #include "core/AppSettings.h"
+#include "core/FetchedImport.h"
 #include "core/ImapSource.h"
-#include "core/MailImporter.h"
 #include "core/MailSource.h"
 #include "core/MailSourceFactory.h"
 #include "ui/MainWindow.h"
 #include "ui/SettingsDrawer.h"
 
 namespace {
-
-void importFetched(MailDatabase& db, AttachmentStore& store,
-                   const QVector<RawMail>& mails) {
-  MailImporter imp(db, store);
-  const qint64 now = QDateTime::currentMSecsSinceEpoch();
-  db.begin();
-  for (const RawMail& r : mails) {
-    imp.importMail(r, now);
-  }
-  db.commit();
-}
 
 // Re-scan the last few minutes on incremental sync so a mail delivered while
 // the previous scan was running (or clock skew) is never missed; the
@@ -69,8 +58,14 @@ void MainWindow::initialImport() {
   const qint64 since =
       m_db.meta(QStringLiteral("last_backup_at")).toLongLong();
   const FetchResult fr = src->fetchSince(since, policy);
-  if (fr.ok() && !fr.mails.isEmpty()) {
-    importFetched(m_db, *m_store, fr.mails);
+  if (!fr.ok() || fr.mails.isEmpty()) {
+    return;
+  }
+  const FetchedImportResult r = importFetchedMails(
+      m_db, *m_store, fr.mails, QDateTime::currentMSecsSinceEpoch());
+  if (!r.ok()) {
+    setStatus(QStringLiteral("EML 가져오기 일부 실패 — %1통 저장 못 함")
+                  .arg(r.failed));
   }
 }
 
