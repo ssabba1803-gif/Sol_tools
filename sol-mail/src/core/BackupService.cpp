@@ -27,7 +27,7 @@ QString BackupReport::summary() const {
   return QStringLiteral(
              "backup ok: imported=%1 skipped=%2 exported=%3 "
              "attachments_new=%4 attachments_reused=%5 snapshot=%6 "
-             "last_backup_at=%7 ms=%8")
+             "last_backup_at=%7 ms=%8%9")
       .arg(imported)
       .arg(duplicates)
       .arg(exportedMails)
@@ -35,7 +35,9 @@ QString BackupReport::summary() const {
       .arg(reusedAttachments)
       .arg(snapshotPath)
       .arg(lastBackupAt)
-      .arg(durationMs);
+      .arg(durationMs)
+      .arg(warning.isEmpty() ? QString()
+                             : QStringLiteral(" warning=") + warning);
 }
 
 BackupService::BackupService(MailDatabase& db, const AppSettings& settings,
@@ -63,10 +65,11 @@ BackupReport BackupService::runBackupNow(qint64 nowMs) {
   const qint64 last = m_db.meta(QStringLiteral("last_backup_at")).toLongLong();
   const qint64 since = last > 0 ? last : 0;
   FetchResult fetched = source->fetchSince(since, policy);
-  if (!fetched.ok()) {
+  if (!fetched.ok() && fetched.mails.isEmpty()) {
     rep.error = fetched.error;
     return rep;
   }
+  rep.warning = fetched.ok() ? QString() : fetched.error;
   rep.fetched = int(fetched.mails.size());
   if (!importFetched(fetched.mails, now, &rep)) {
     rep.durationMs = timer.elapsed();

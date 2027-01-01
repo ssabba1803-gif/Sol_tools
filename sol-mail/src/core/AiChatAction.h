@@ -2,6 +2,7 @@
 
 #include <QString>
 #include <QStringList>
+#include <QVector>
 
 // v1.5 AI chat structured command. Only the allowlisted local actions can
 // ever become executable; everything else (send / delete / shell ...) is
@@ -13,6 +14,9 @@ struct AiChatAction {
   bool allowed = false;    // allowlist passed and arg usable
   QString blockReason;     // why it may not run
   QString confirmText;     // shown in the [실행]/[취소] confirmation card
+  // Mail IDs pinned when the card was built; display and execution both use
+  // this snapshot so a later selection change cannot hit another mail.
+  QVector<qint64> targetIds;
 };
 
 struct AiChatReply {

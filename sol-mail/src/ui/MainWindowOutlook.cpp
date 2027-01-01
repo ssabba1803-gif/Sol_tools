@@ -115,36 +115,3 @@ void MainWindow::syncFromServerAsync(const AppSettings& s) {
   });
   th->start();
 }
-
-void MainWindow::onServerFetchDone(const FetchResult& fr) {
-  m_outlookSyncing = false;
-  const QString label = syncLabel(m_settings.sourceKind);
-  if (!fr.ok() && !fr.error.trimmed().isEmpty()) {
-    const QString msg = label + QStringLiteral(" 동기화 실패 — ") + fr.error;
-    setStatus(msg);
-    m_drawer->setAccountStatus(false, msg);
-    m_drawer->setBackupStatus(false, fr.error);
-    return;
-  }
-  if (!fr.mails.isEmpty()) {
-    importFetched(m_db, *m_store, fr.mails);
-    const QString syncMeta = isNaverImapKind(m_settings.sourceKind)
-                                 ? QStringLiteral("naver_last_sync_at")
-                                 : QStringLiteral("outlook_last_sync_at");
-    m_db.setMeta(syncMeta,
-                 QString::number(QDateTime::currentMSecsSinceEpoch()));
-    refreshSidebar();
-    reloadList();
-    enqueueUnclassified();
-    const QString msg =
-        label + QStringLiteral(" 동기화 완료 — %1통 가져옴").arg(fr.mails.size());
-    setStatus(msg);
-    m_drawer->setAccountStatus(true, msg);
-    return;
-  }
-  const QString msg = label +
-      QStringLiteral(" 동기화 완료 — 새 메일 0통 (이미 최신)");
-  setStatus(msg);
-  m_drawer->setAccountStatus(true, msg);
-  reloadList();
-}

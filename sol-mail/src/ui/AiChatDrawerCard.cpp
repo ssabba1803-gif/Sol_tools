@@ -3,10 +3,11 @@
 #include <QString>
 
 void AiChatDrawer::setTargetState(const QString& target, bool flagged,
-                                  bool read) {
+                                  bool read, const QVector<qint64>& ids) {
   m_target = target.trimmed();
   m_targetFlagged = flagged;
   m_targetRead = read;
+  m_targetIds = ids;
 }
 
 QString AiChatDrawer::cardTarget(const QString& name,

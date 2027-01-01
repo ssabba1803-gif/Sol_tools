@@ -19,6 +19,7 @@ using namespace winfix;
 int runFlagUiChecks(MainWindow& w, const WindowIds& ids);
 int runAiChatFlow(const QString& dataDir, const WindowIds& ids);
 int runAiChatFlow2(const QString& dataDir, const WindowIds& ids);
+int runAiChatPinChecks(const QString& dataDir, const WindowIds& ids);
 
 int main(int argc, char** argv) {
   QApplication app(argc, argv);
@@ -99,5 +100,6 @@ int main(int argc, char** argv) {
   }
   runAiChatFlow(tmp.path(), ids);
   runAiChatFlow2(tmp.path(), ids);
+  runAiChatPinChecks(tmp.path(), ids);
   return finishTest("sol_aichat_ui_tests");
 }

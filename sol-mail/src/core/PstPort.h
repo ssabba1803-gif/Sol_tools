@@ -1,5 +1,6 @@
 #pragma once
 
+#include <QFileInfo>
 #include <QSet>
 #include <QString>
 
@@ -18,6 +19,11 @@ class PstPort {
   virtual bool supported() const = 0;  // Classic Outlook usable on this OS
   virtual Error ensureReady() = 0;     // Outlook running & COM session?
   virtual Error openStore(const QString& pstPath, QString* storeId) = 0;
+  // True when openStore() is expected to create a brand-new (empty) .pst;
+  // the caller can then invalidate a stale sidecar journal BEFORE creation.
+  virtual bool willCreateStore(const QString& pstPath) const {
+    return !QFileInfo::exists(pstPath);
+  }
   // True when the last openStore() created a brand-new (empty) .pst file,
   // so the caller knows a leftover journal belongs to a previous PST.
   virtual bool storeWasCreated() const { return false; }

@@ -56,13 +56,16 @@ FetchResult ImapSource::fetchSince(qint64 sinceMs,
   m_syncedFolders = int(plan.size());
   for (const ImapFolder& box : plan) {
     if (m_canceled) {
-      client.logout();
-      res.error = QStringLiteral("동기화를 취소했습니다.");
-      return res;
+      res.error = res.error.isEmpty()
+                      ? QStringLiteral("동기화를 취소했습니다.")
+                      : res.error;
+      break;
     }
+    // A folder that fails while the connection is alive is reported in
+    // res.error (with any mails already fetched kept) and the next folder
+    // still runs; a dead connection stops the loop.
     if (!syncMailbox(client, box, &res)) {
-      client.logout();
-      return res;
+      break;
     }
   }
   client.logout();

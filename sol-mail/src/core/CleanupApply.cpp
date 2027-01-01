@@ -84,6 +84,8 @@ ApplyReport CleanupService::deleteMails(const CleanupCandidate& c) {
     r.message = QStringLiteral("DB 저장에 실패해 첨부 파일을 지우지 않았습니다.");
     return r;
   }
+  // Deleted mail bodies were zeroed by secure_delete; flush -wal too.
+  m_db.compactAfterDelete();
   for (const QString& rel : filesToRemove) {
     m_store.removeFile(rel);
   }

@@ -50,6 +50,7 @@ class FakePstPort : public pstbackup::PstPort {
   }
 
   bool storeWasCreated() const override { return createdStore; }
+  bool willCreateStore(const QString&) const override { return createdStore; }
 
   pstbackup::Error ensureFolder(const QString&, const QString& name,
                                 QString* folderId) override {

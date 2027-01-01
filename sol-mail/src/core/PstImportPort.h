@@ -9,6 +9,8 @@
 #include "core/MailTypes.h"
 #include "core/PstTypes.h"
 
+class MailDatabase;
+
 // Read side of Classic Outlook (.pst) used by "PST 불러오기" (Sol Mail v1.3):
 // opens a copy of an existing .pst in Outlook and reads mails into the local
 // SQLite cache. The original file is never modified.
@@ -77,5 +79,22 @@ bool isPstFolder(const QString& folder);
 QString pstSourceId(const QString& pstPath);
 // Dedupe key recorded in mails.source_key: pst:<sourceId>:<EntryID>.
 QString pstSourceKey(const QString& pstPath, const QString& entryId);
+
+// Upgrade compatibility: builds before the path-hash key used the basename
+// only (pst:<stem>:<EntryID>). legacyCheck() looks for such rows once per
+// import; ambiguous is true when new-key rows from another same-basename PST
+// already exist, so those old rows cannot be attributed safely.
+struct LegacyCheck {
+  bool hasLegacy = false;
+  bool ambiguous = false;
+  QString prefix;  // "pst:<stem>:"
+};
+LegacyCheck legacyCheck(const MailDatabase& db, const QString& stem,
+                        const QString& sourceId);
+// True when entryId was already imported under the legacy key: it is either
+// migrated to newKey (unambiguous) or only skipped (ambiguous).
+bool skipOrMigrateLegacy(MailDatabase& db, const LegacyCheck& lc,
+                         const QString& stem, const QString& newKey,
+                         const QString& entryId);
 
 }  // namespace pstimport

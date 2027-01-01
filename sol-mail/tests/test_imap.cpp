@@ -10,6 +10,9 @@ int runImapClientChecks();
 int runImapSourceChecks();
 int runImapRestoreChecks();
 int runImapRoundTripChecks();
+int runImapRetryChecks();
+int runImapFolderChecks();
+int runImapRestoreDupChecks();
 
 int main(int argc, char** argv) {
   QCoreApplication app(argc, argv);
@@ -21,5 +24,8 @@ int main(int argc, char** argv) {
   runImapSourceChecks();
   runImapRestoreChecks();
   runImapRoundTripChecks();
+  runImapRetryChecks();
+  runImapFolderChecks();
+  runImapRestoreDupChecks();
   return finishTest("sol_imap_tests");
 }

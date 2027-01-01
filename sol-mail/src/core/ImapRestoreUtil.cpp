@@ -39,13 +39,21 @@ QByteArray imapNormalizeCrlf(const QByteArray& in) {
   return out;
 }
 
-QString imapRestoreIdentity(const QByteArray& raw) {
+QString imapRestoreMessageId(const QByteArray& raw) {
   QByteArray headerBlock;
   QByteArray body;
   eml::splitHeaderBody(raw, &headerBlock, &body);
   const QList<eml::Header> headers = eml::parseHeaders(headerBlock);
-  const QString mid =
+  QString mid =
       eml::headerValue(headers, QStringLiteral("message-id")).trimmed();
+  mid.remove(QLatin1Char('\r'));
+  mid.remove(QLatin1Char('\n'));
+  mid.remove(QChar(0));
+  return mid;
+}
+
+QString imapRestoreIdentity(const QByteArray& raw) {
+  const QString mid = imapRestoreMessageId(raw);
   if (!mid.isEmpty()) {
     return QStringLiteral("mid:") + mid.toLower();
   }

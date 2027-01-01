@@ -37,6 +37,12 @@ pstbackup::Error Service::importFolders(const QString& storeId,
                                         bool* canceled) {
   const QString keyPrefix =
       QStringLiteral("pst:") + sourceId + QLatin1Char(':');
+  // Rows imported before the path-hash key still use pst:<stem>:<EntryID>;
+  // recognize (and migrate) them so an upgrade never duplicates mails.
+  const LegacyCheck legacy = legacyCheck(m_db, stem, sourceId);
+  if (legacy.ambiguous) {
+    rep->legacyAmbiguous = true;
+  }
   QVector<FolderInfo> folders;
   bool truncated = false;
   const pstbackup::Error le =
@@ -82,6 +88,9 @@ pstbackup::Error Service::importFolders(const QString& storeId,
       RawMail raw;
       fillMail(keyPrefix, stem, folder.path, ref, &raw);
       if (m_db.hasSourceKey(raw.sourceKey)) {
+        ++rep->skipped;
+      } else if (skipOrMigrateLegacy(m_db, legacy, stem, raw.sourceKey,
+                                     ref.entryId)) {
         ++rep->skipped;
       } else {
         const pstbackup::Error re = m_port->readMail(storeId, ref, &raw);

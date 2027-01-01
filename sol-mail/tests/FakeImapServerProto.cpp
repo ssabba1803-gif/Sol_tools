@@ -79,7 +79,8 @@ QByteArray FakeImapServer::loginReply(const QByteArray& tag,
 QByteArray FakeImapServer::listReply(const QByteArray& tag) {
   QByteArray out;
   for (const Folder& f : m_folders) {
-    out += "* LIST (\\HasNoChildren) \"/\" \"" + f.name.toUtf8() + "\"\r\n";
+    out += "* LIST (" + f.flags.toUtf8() + ") \"/\" \"" +
+           f.name.toUtf8() + "\"\r\n";
   }
   out += tag + " OK LIST completed\r\n";
   return out;
@@ -94,6 +95,9 @@ QByteArray FakeImapServer::examineReply(const QByteArray& tag,
   Folder* f = findFolder(QString::fromUtf8(w.at(2)));
   if (!f) {
     return tag + " NO [NONEXISTENT] Unknown mailbox\r\n";
+  }
+  if (f->examineFails) {
+    return tag + " NO [CANNOT] cannot open this mailbox\r\n";
   }
   *selected = f->name;
   quint32 next = 1;

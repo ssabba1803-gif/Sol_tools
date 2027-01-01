@@ -70,7 +70,10 @@ QString MainWindow::runAiChatAction(const AiChatAction& a) {
         .arg(n);
   };
   const QString n = a.name;
-  const QVector<qint64> ids = aiChatTargetIds();
+  // Mail actions run on the IDs pinned when the card was built, so picking
+  // another mail after the card appears cannot change a different mail.
+  const QVector<qint64> ids =
+      aichat::isMailAction(n) ? a.targetIds : aiChatTargetIds();
   if (aichat::isMailAction(n) && ids.isEmpty()) {
     return QStringLiteral(
         "⚠ 실행 실패 — 선택된 메일이 없습니다. 목록에서 먼저 선택하세요.");

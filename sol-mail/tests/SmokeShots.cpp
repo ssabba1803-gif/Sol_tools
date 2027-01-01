@@ -110,14 +110,15 @@ int extendedShots(MainWindow& w, qint64 importantId, const QString& outDir) {
   const auto box = w.findChild<QLineEdit*>(QStringLiteral("searchBox"));
   expect(box != nullptr && box->width() <= 360, "slim search box");
   expect(w.splitter()->count() == 3, "splitter 3 panes");
-  // 7) Account tab: Classic Outlook COM + .eml only (no IMAP).
+  // 7) Account tab: Classic Outlook COM + .eml + 네이버 IMAP (3 kinds).
   w.showDrawer(true);
   w.drawer()->setTab(0);
   pump(120);
   const QComboBox* kinds = w.drawer()->kindCombo();
-  expect(kinds->count() == 2 &&
-             kinds->itemData(1).toString() == QStringLiteral("eml"),
-         "two account kinds (com + eml)");
+  expect(kinds->count() == 3 &&
+             kinds->itemData(1).toString() == QStringLiteral("eml") &&
+             kinds->itemData(2).toString() == QStringLiteral("naver_imap"),
+         "three account kinds (com + eml + naver_imap)");
   w.grab().save(outDir + QStringLiteral("/09_account_no_imap.png"));
   // 8) AI tab mini test chat.
   w.drawer()->setTab(1);

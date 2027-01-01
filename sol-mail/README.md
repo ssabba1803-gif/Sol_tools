@@ -104,8 +104,10 @@ Sol Mail의 로컬 저장소는 **암호화되지 않은 평문**입니다.
 
 따라서 **OS 전체 디스크 암호화(Windows BitLocker)가 필수**이며, 백업 폴더는
 공유 폴더·클라우드 동기화 경로(OneDrive·네트워크 드라이브 등)를 **금지**합니다.
-영구 삭제 시 `PRAGMA secure_delete=ON`으로 해제 페이지를 0으로 덮지만 물리
-디스크 잔존까지 보장하지는 않습니다. 향후 **SQLCipher(DB 암호화) + DPAPI(키
+영구 삭제 시 `PRAGMA secure_delete=ON`으로 해제 페이지를 0으로 덮고 삭제 직후
+`PRAGMA wal_checkpoint(TRUNCATE)`로 `-wal`에 남는 본문 조각도 비우지만, 물리
+디스크·파일시스템 수준의 완전 삭제(SSD 셀 정리·TRIM·백업본 등)까지 보장하지는
+않습니다. 향후 **SQLCipher(DB 암호화) + DPAPI(키
 보관)** 도입을 검토 항목으로 남겨 둡니다.
 
 ## v1.5 보안 강화

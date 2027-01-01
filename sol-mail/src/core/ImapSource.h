@@ -9,6 +9,12 @@
 
 class ImapClient;
 
+// Folder-name mapping shared by folder planning and sync: server SPECIAL-USE
+// flags (\Sent, \Trash) win over the display name.
+QString imapCanonicalFolder(const ImapFolder& f);
+// \Noselect / \NonExistent containers cannot be EXAMINEd and hold no mail.
+bool imapFolderUnselectable(const ImapFolder& f);
+
 // Naver Mail source: read-only IMAP sync (EXAMINE + BODY.PEEK[]). Mails are
 // parsed through the existing .eml Parser so every P0 protection is kept.
 class ImapSource : public IMailSource {
@@ -28,8 +34,8 @@ class ImapSource : public IMailSource {
                                   const FolderPolicy& policy) const;
   QVector<quint32> pickUids(const QVector<quint32>& all,
                             const QString& mailbox, qint64 uidValidity) const;
-  int lastKnownIndex(const QVector<quint32>& all, const QString& mailbox,
-                     qint64 uidValidity) const;
+  int firstSeenIndex(const QVector<quint32>& all, int start,
+                     const QString& mailbox, qint64 uidValidity) const;
   bool syncMailbox(ImapClient& client, const ImapFolder& box,
                    FetchResult* res);
   ImapConfig m_cfg;

@@ -131,6 +131,7 @@ int runPstImportUiChecks();
 int runPstImportPartialChecks();
 int runPstImportAttachCountChecks();
 int runPstImportSameNameChecks();
+int runPstImportLegacyChecks();
 
 int main(int argc, char** argv) {
   QApplication app(argc, argv);
@@ -139,6 +140,7 @@ int main(int argc, char** argv) {
   runPstImportPartialChecks();
   runPstImportAttachCountChecks();
   runPstImportSameNameChecks();
+  runPstImportLegacyChecks();
   runPstImportUiChecks();
   return finishTest("sol_pst_import_tests");
 }

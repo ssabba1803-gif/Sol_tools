@@ -21,6 +21,7 @@ struct Report {
   bool ok = false;
   bool canceled = false;
   bool truncated = false;  // folder cap reached: later folders were skipped
+  bool legacyAmbiguous = false;  // old basename keys left unmigrated (2 PSTs)
   int imported = 0;
   int skipped = 0;
   int failed = 0;
