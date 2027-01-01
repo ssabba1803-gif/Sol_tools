@@ -5,6 +5,7 @@
 
 #include "core/AppPaths.h"
 #include "core/AppSettings.h"
+#include "core/ImapSource.h"
 #include "core/MailImporter.h"
 #include "core/MailSource.h"
 #include "core/MailSourceFactory.h"
@@ -98,6 +99,21 @@ void MainWindow::syncFromServerAsync(const AppSettings& s) {
     src->setSeenFilter([this](const QString& key) {
       return m_db.hasSourceKey(key);
     });
+    if (isNaverImapKind(s.sourceKind)) {
+      const ImapConfig cfg = imapConfigFromSettings(s);
+      const QString host = cfg.host;
+      const QString acct = cfg.account;
+      src->setFailedUidStore(
+          [this, host, acct](const QString& mailbox, qint64 uidValidity) {
+            return imapRetryDecode(
+                m_db.meta(imapRetryMetaKey(host, acct, mailbox)), uidValidity);
+          },
+          [this, host, acct](const QString& mailbox, qint64 uidValidity,
+                             const QStringList& uids) {
+            m_db.setMeta(imapRetryMetaKey(host, acct, mailbox),
+                         imapRetryEncode(uidValidity, uids));
+          });
+    }
     src->setProgress([this](const QString& msg) {
       QMetaObject::invokeMethod(
           this, [this, msg]() { onSyncProgress(msg); }, Qt::QueuedConnection);

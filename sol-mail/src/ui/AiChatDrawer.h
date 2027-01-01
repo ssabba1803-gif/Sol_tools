@@ -64,8 +64,19 @@ class AiChatDrawer : public QFrame {
   void buildUi();
   void buildActionCard(QVBoxLayout* v);
   void hideCard();
+  void captureAskTarget();
   QString cardTarget(const QString& name, const QString& arg) const;
   QString cardChange(const QString& name, const QString& arg) const;
+  // Mail target at the moment the question was sent: the reply may arrive
+  // after the list selection moved, and the card must keep describing and
+  // acting on the mail(s) the question was about.
+  struct AskTarget {
+    QString target;
+    QVector<qint64> ids;
+    bool flagged = false;
+    bool read = false;
+    bool valid = false;
+  };
   QLabel* m_context = nullptr;
   QLabel* m_modelInfo = nullptr;
   QPlainTextEdit* m_log = nullptr;
@@ -88,4 +99,5 @@ class AiChatDrawer : public QFrame {
   QVector<qint64> m_targetIds;
   bool m_targetFlagged = false;
   bool m_targetRead = false;
+  AskTarget m_ask;
 };

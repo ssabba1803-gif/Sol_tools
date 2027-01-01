@@ -39,6 +39,17 @@ class IMailSource {
   // their items (.eml folder) skip known ones without relying on mtime.
   virtual void setSeenFilter(SeenFn fn) { Q_UNUSED(fn); }
   virtual void setProgress(ProgressCallback cb) { Q_UNUSED(cb); }
+  // Per-folder retry list for UIDs whose FETCH failed (IMAP). Callers may
+  // persist it so a failed UID survives the recent window sliding past it.
+  using FailedUidLoadFn =
+      std::function<QStringList(const QString& mailbox, qint64 uidValidity)>;
+  using FailedUidSaveFn =
+      std::function<void(const QString& mailbox, qint64 uidValidity,
+                         const QStringList& uids)>;
+  virtual void setFailedUidStore(FailedUidLoadFn load, FailedUidSaveFn save) {
+    Q_UNUSED(load);
+    Q_UNUSED(save);
+  }
   virtual bool openInOutlook(const MailRow& row, QString* err);
   virtual void cancel() {}
 };

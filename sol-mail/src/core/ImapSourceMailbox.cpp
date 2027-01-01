@@ -66,16 +66,22 @@ int ImapSource::firstSeenIndex(const QVector<quint32>& all, int start,
 
 QVector<quint32> ImapSource::pickUids(const QVector<quint32>& all,
                                       const QString& mailbox,
-                                      qint64 uidValidity) const {
+                                      qint64 uidValidity) {
   QVector<quint32> out;
   if (all.isEmpty()) {
     return out;
   }
+  const QSet<quint32> retry = m_failed.value(failedKey(mailbox, uidValidity));
   const int recent = qBound(1, m_cfg.recentCount, 5000);
   const int window = qMax(0, int(all.size()) - recent);
   const int start = firstSeenIndex(all, window, mailbox, uidValidity);
-  for (int i = start; i < int(all.size()); ++i) {
+  // Failed-FETCH UIDs stay on the per-folder retry list even after they
+  // slide out of the recent window, so they are always requested again.
+  for (int i = 0; i < int(all.size()); ++i) {
     const quint32 uid = all.at(i);
+    if (i < start && !retry.contains(uid)) {
+      continue;
+    }
     const QString key = imapSourceKey(m_cfg.host, m_cfg.account, mailbox,
                                       uidValidity, uid);
     if (m_seen && m_seen(key)) {

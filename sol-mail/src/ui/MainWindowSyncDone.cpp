@@ -32,15 +32,21 @@ void MainWindow::onServerFetchDone(const FetchResult& fr) {
                               : QStringLiteral("Outlook");
   const bool hadMails = !fr.mails.isEmpty();
   const QString problem = fr.error.trimmed();
+  const bool complete = problem.isEmpty() && fr.failed == 0;
   if (hadMails) {
     importFetchedDone(m_db, *m_store, fr.mails);
+    refreshSidebar();
+    reloadList();
+    enqueueUnclassified();
+  }
+  // Advance the incremental-sync checkpoint only after a complete run: a
+  // partial failure keeps the old timestamp so the next sync re-requests
+  // the missed range instead of skipping past it forever.
+  if (hadMails && complete) {
     const QString syncMeta = naver ? QStringLiteral("naver_last_sync_at")
                                    : QStringLiteral("outlook_last_sync_at");
     m_db.setMeta(syncMeta,
                  QString::number(QDateTime::currentMSecsSinceEpoch()));
-    refreshSidebar();
-    reloadList();
-    enqueueUnclassified();
   }
   if (!problem.isEmpty() && !hadMails) {
     const QString msg = label + QStringLiteral(" 동기화 실패 — ") + problem;

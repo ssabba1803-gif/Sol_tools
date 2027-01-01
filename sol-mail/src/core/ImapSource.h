@@ -1,5 +1,7 @@
 #pragma once
 
+#include <QHash>
+#include <QSet>
 #include <atomic>
 #include <utility>
 
@@ -15,6 +17,12 @@ QString imapCanonicalFolder(const ImapFolder& f);
 // \Noselect / \NonExistent containers cannot be EXAMINEd and hold no mail.
 bool imapFolderUnselectable(const ImapFolder& f);
 
+// DB-meta key + value codec for the failed-UID retry list (folder scoped).
+QString imapRetryMetaKey(const QString& host, const QString& account,
+                         const QString& mailbox);
+QString imapRetryEncode(qint64 uidValidity, const QStringList& uids);
+QStringList imapRetryDecode(const QString& value, qint64 uidValidity);
+
 // Naver Mail source: read-only IMAP sync (EXAMINE + BODY.PEEK[]). Mails are
 // parsed through the existing .eml Parser so every P0 protection is kept.
 class ImapSource : public IMailSource {
@@ -26,21 +34,34 @@ class ImapSource : public IMailSource {
   FetchResult fetchSince(qint64 sinceMs, const FolderPolicy& policy) override;
   void setSeenFilter(SeenFn fn) override { m_seen = std::move(fn); }
   void setProgress(ProgressCallback cb) override { m_progress = std::move(cb); }
+  void setFailedUidStore(FailedUidLoadFn load,
+                         FailedUidSaveFn save) override;
   void cancel() override { m_canceled = true; }
   int syncedFolders() const { return m_syncedFolders; }
+  int failedUidCount(const QString& mailbox, qint64 uidValidity) const;
 
  private:
   QVector<ImapFolder> planFolders(const QVector<ImapFolder>& folders,
-                                  const FolderPolicy& policy) const;
+                                   const FolderPolicy& policy) const;
   QVector<quint32> pickUids(const QVector<quint32>& all,
-                            const QString& mailbox, qint64 uidValidity) const;
+                            const QString& mailbox, qint64 uidValidity);
   int firstSeenIndex(const QVector<quint32>& all, int start,
                      const QString& mailbox, qint64 uidValidity) const;
   bool syncMailbox(ImapClient& client, const ImapFolder& box,
                    FetchResult* res);
+  static QString failedKey(const QString& mailbox, qint64 uidValidity);
+  void loadFailed(const QString& mailbox, qint64 uidValidity);
+  void saveFailed(const QString& mailbox, qint64 uidValidity);
+  void addFailed(const QString& mailbox, qint64 uidValidity, quint32 uid);
+  void clearFailed(const QString& mailbox, qint64 uidValidity, quint32 uid);
+  void pruneFailed(const QString& mailbox, qint64 uidValidity,
+                   const QVector<quint32>& all);
   ImapConfig m_cfg;
   SeenFn m_seen;
   ProgressCallback m_progress;
   std::atomic<bool> m_canceled{false};
   int m_syncedFolders = 0;
+  QHash<QString, QSet<quint32>> m_failed;
+  FailedUidLoadFn m_loadFailed;
+  FailedUidSaveFn m_saveFailed;
 };

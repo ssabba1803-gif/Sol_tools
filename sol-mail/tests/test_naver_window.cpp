@@ -17,6 +17,8 @@
 #include "ui/SettingsDrawer.h"
 #include "ui/Theme.h"
 
+int runNaverCheckpointChecks();
+
 namespace {
 
 bool waitStatus(MainWindow& w, const QString& needle) {
@@ -127,6 +129,7 @@ int main(int argc, char** argv) {
     pump(30);
   }
   server.stop();
+  runNaverCheckpointChecks();
   apppaths::setDataDirOverride(QString());
   qunsetenv("SOL_MAIL_IMAP_TEST_PLAIN");
   return finishTest("sol_naver_window_tests");
