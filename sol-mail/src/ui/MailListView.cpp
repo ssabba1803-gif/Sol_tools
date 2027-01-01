@@ -48,6 +48,7 @@ void MailListView::setGroups(const QVector<MailGroup>& groups) {
       item->setData(listroles::AttachRole, r.hasAttach);
       item->setData(listroles::PinRole, r.pinned);
       item->setData(listroles::ReadRole, r.isRead);
+      item->setData(listroles::FlagRole, r.flagged);
       item->setSizeHint(QSize(0, 68));
     }
   }
@@ -110,6 +111,10 @@ void MailListView::mousePressEvent(QMouseEvent* e) {
   const QPoint pos = e->position().toPoint();
   QListWidgetItem* it = itemAt(pos);
   const bool left = e->button() == Qt::LeftButton;
+  if (left && handleFlagClick(pos, e->modifiers())) {
+    setFocus(Qt::MouseFocusReason);
+    return;
+  }
   const bool shift = (e->modifiers() & Qt::ShiftModifier) != 0;
   if (left && shift && !isHeader(it)) {
     selectRangeTo(row(it));

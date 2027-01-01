@@ -43,6 +43,12 @@ MailPreview::MailPreview(QWidget* parent) : QWidget(parent) {
   m_tag->setObjectName(QStringLiteral("tagChip"));
   row1->addWidget(m_tag);
   row1->addStretch(1);
+  m_flagBtn = new QPushButton(m_header);
+  m_flagBtn->setObjectName(QStringLiteral("ghostBtn"));
+  m_flagBtn->setCheckable(true);
+  m_flagBtn->setCursor(Qt::PointingHandCursor);
+  m_flagBtn->setToolTip(QStringLiteral("후속 확인 고정 (Ctrl+G)"));
+  row1->addWidget(m_flagBtn);
   m_modeBtn = new QPushButton(m_header);
   m_modeBtn->setObjectName(QStringLiteral("ghostBtn"));
   m_modeBtn->setCursor(Qt::PointingHandCursor);
@@ -81,13 +87,14 @@ MailPreview::MailPreview(QWidget* parent) : QWidget(parent) {
   sl->addWidget(m_summary);
   hv->addWidget(m_summaryBox);
   main->addWidget(m_header);
-  // Attachments sit above the body (the user reads the attachment list first).
   m_attach = new AttachmentPanel(this);
   main->addWidget(m_attach, 0);
   m_browser = new MailTextBrowser(this);
   main->addWidget(m_browser, 1);
   connect(m_modeBtn, &QPushButton::clicked, this,
           &MailPreview::onModeClicked);
+  connect(m_flagBtn, &QPushButton::clicked, this,
+          &MailPreview::onFlagClicked);
   connect(m_imageBtn, &QPushButton::clicked, this,
           &MailPreview::onImageClicked);
   connect(m_attach, &AttachmentPanel::savedAll, this,
@@ -109,7 +116,7 @@ void MailPreview::clearMail() {
   m_browser->setProperty("light", !m_dark);
   repolish(m_browser);
   m_browser->setHtml(QStringLiteral(
-      "<html><body style=\"color:#7C7C90;\"><p align=\"center\" "
+      "<html><body style=\"color:#9C9CB0;\"><p align=\"center\" "
       "style=\"margin-top:140px; font-size:13px;\">메일을 선택하세요</p>"
       "</body></html>"));
 }

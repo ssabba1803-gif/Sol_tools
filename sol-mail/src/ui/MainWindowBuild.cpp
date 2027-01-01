@@ -8,6 +8,7 @@
 #include <QToolButton>
 #include <QVBoxLayout>
 
+#include "ui/AiChatDrawer.h"
 #include "ui/FolderSidebar.h"
 #include "ui/IconLoader.h"
 #include "ui/MailListView.h"
@@ -87,6 +88,9 @@ void MainWindow::buildUi() {
   m_drawer = new SettingsDrawer(m_body);
   m_drawer->hide();
   body->addWidget(m_drawer);
+  m_aiChat = new AiChatDrawer(m_body);
+  m_aiChat->hide();
+  body->addWidget(m_aiChat);
   outer->addWidget(m_body, 1);
   setCentralWidget(root);
 }

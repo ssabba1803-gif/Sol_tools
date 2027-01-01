@@ -27,11 +27,13 @@ void MainWindow::markMailRead(qint64 id) {
   // Reading a mail dims its row (읽은 메일 어둡게) in the inbox list.
   if (m_db.markRead(id, QDateTime::currentMSecsSinceEpoch())) {
     m_list->setReadState(id, true);
+    updateAiChatContext();
   }
 }
 
 void MainWindow::onMailSelected(qint64 id) {
   m_currentMailId = id;
+  updateAiChatContext();
   if (id <= 0) {
     m_preview->clearMail();
     return;

@@ -5,6 +5,7 @@
 #include <QTimer>
 #include <QToolButton>
 
+#include "ui/AiChatDrawer.h"
 #include "core/AppPaths.h"
 #include "core/AppSettings.h"
 #include "ui/FolderSidebar.h"
@@ -13,6 +14,9 @@
 #include "ui/SettingsDrawer.h"
 
 void MainWindow::showDrawer(bool on) {
+  if (on && m_aiChat && m_aiChat->isVisible()) {
+    showAiChat(false);
+  }
   m_drawer->setVisible(on);
   if (on) {
     loadSettingsIntoDrawer();

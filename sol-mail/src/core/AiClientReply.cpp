@@ -53,3 +53,7 @@ void AiClient::chatTest(const QString& question) {
   postChat(Chat, 0, question, aiprompts::chatSystem(),
            question.trimmed());
 }
+
+void AiClient::chatAssist(const QString& userPrompt) {
+  postChat(Assist, 0, QString(), aiprompts::chatAssistSystem(), userPrompt);
+}

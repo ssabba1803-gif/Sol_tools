@@ -1,3 +1,4 @@
+#include "ui/AiChatDrawer.h"
 #include "core/AppPaths.h"
 #include "core/AiQueue.h"
 #include "core/MailSourceFactory.h"
@@ -21,6 +22,8 @@ void MainWindow::onDrawerSave(const AppSettings& s) {
   m_settings = mergedSettings(s);
   m_settings.save(apppaths::settingsPath());
   m_ai.setConfig(m_settings);
+  m_aiChat->setAiAvailable(!m_settings.baseUrl.trimmed().isEmpty());
+  m_aiChat->setModelInfo(m_settings.modelId, m_settings.baseUrl);
   m_drawer->load(m_settings);
   refreshSidebar();
   reloadList();

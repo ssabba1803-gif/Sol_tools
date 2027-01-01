@@ -30,6 +30,8 @@ class AiClient : public QObject {
   void testConnection();
   // Mini test chat in the AI settings tab (same POST-only proxy rules).
   void chatTest(const QString& question);
+  // v1.5 main-window AI chat (context + history prompt, JSON reply).
+  void chatAssist(const QString& userPrompt);
   void cancelAll();
   bool isBusy() const { return !m_pending.isEmpty(); }
   int requestCount() const { return m_requests; }
@@ -43,9 +45,10 @@ class AiClient : public QObject {
   void modelsError(const QString& msg);
   void testFinished(bool ok, int ms, const QString& msg);
   void chatFinished(bool ok, int ms, const QString& msg);
+  void chatAssistFinished(bool ok, int ms, const QString& content);
 
  private:
-  enum Kind { Classify, Search, Models, Test, Chat };
+  enum Kind { Classify, Search, Models, Test, Chat, Assist };
   struct Pending {
     QNetworkReply* reply = nullptr;
     QTimer* timer = nullptr;

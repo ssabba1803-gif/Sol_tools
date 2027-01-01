@@ -15,6 +15,7 @@
 #include "core/AttachmentStore.h"
 #include "core/AppSettings.h"
 #include "core/BackupService.h"
+#include "ui/AiChatDrawer.h"
 #include "ui/AttachmentPanel.h"
 #include "ui/CleanupDialog.h"
 #include "ui/FolderSidebar.h"
@@ -58,6 +59,8 @@ MainWindow::MainWindow(const QString& dataDirOverride, QWidget* parent)
   connect(frame, &WindowFrameNative::maximizedChanged, this,
           &MainWindow::applyMaximizedState);
   wireSignals();
+  m_aiChat->setAiAvailable(!m_settings.baseUrl.trimmed().isEmpty());
+  m_aiChat->setModelInfo(m_settings.modelId, m_settings.baseUrl);
   loadSettingsIntoDrawer();
   applySidebarOpen();
   applySplitterState();

@@ -16,18 +16,18 @@ int runRenderChecks() {
     std::cout << "DARKSNIP: " << dark.mid(i - 260, 520).toStdString() << "\n";
   }
   CHECK(dark.contains(QStringLiteral("<style")));
-  CHECK(dark.contains(QStringLiteral("#E4E4EE")));
-  CHECK(dark.contains(QStringLiteral("#18181B")));
+  CHECK(dark.contains(QStringLiteral("#ECECF2")));
+  CHECK(dark.contains(QStringLiteral("#26262B")));
   CHECK(!dark.contains(QStringLiteral("#ffffff"), Qt::CaseInsensitive));
   CHECK(!dark.contains(QStringLiteral("#000000"), Qt::CaseInsensitive));
   CHECK(htmldark::mapColorValue(QStringLiteral("#000000"), false) ==
-        QStringLiteral("#E4E4EE"));
+        QStringLiteral("#ECECF2"));
   CHECK(htmldark::mapColorValue(QStringLiteral("#ffffff"), true) ==
-        QStringLiteral("#18181B"));
+        QStringLiteral("#26262B"));
   CHECK(htmldark::mapColorValue(QStringLiteral("#f0f0f0"), true) ==
-        QStringLiteral("#1F1F28"));
+        QStringLiteral("#2B2B30"));
   CHECK(htmldark::mapColorValue(QStringLiteral("rgb(0,0,0)"), false) ==
-        QStringLiteral("#E4E4EE"));
+        QStringLiteral("#ECECF2"));
   CHECK(htmldark::mapColorValue(QStringLiteral("inherit"), false) ==
         QStringLiteral("inherit"));
   const QString light = htmldark::toLightHtml(raw);

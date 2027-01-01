@@ -53,6 +53,12 @@ QVector<MailRow> MailDatabase::listMails(const MailQuery& q) const {
   if (q.hasAttach) {
     sql += QStringLiteral(" AND m.has_attach = 1");
   }
+  if (q.flaggedOnly) {
+    sql += QStringLiteral(" AND m.flagged = 1");
+  }
+  if (q.unreadOnly) {
+    sql += QStringLiteral(" AND m.read_at = 0");
+  }
   if (q.priority != -2) {
     sql += QStringLiteral(" AND m.priority = ?");
   }

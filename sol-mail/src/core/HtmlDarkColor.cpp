@@ -36,13 +36,13 @@ QColor parseColor(const QString& raw) {
 QString mapBackground(const QColor& c) {
   const int lum = luminance(c);
   if (lum >= 245) {
-    return QStringLiteral("#18181B");
+    return QStringLiteral("#26262B");
   }
   if (lum >= 200) {
-    return QStringLiteral("#1F1F28");
+    return QStringLiteral("#2B2B30");
   }
   if (lum >= 140) {
-    return QStringLiteral("#282833");
+    return QStringLiteral("#32323A");
   }
   if (lum < 70) {
     return hexOf(c);
@@ -55,13 +55,13 @@ QString mapBackground(const QColor& c) {
 QString mapForeground(const QColor& c) {
   const int lum = luminance(c);
   if (lum <= 90) {
-    const QString plain = QStringLiteral("#E4E4EE");
+    const QString plain = QStringLiteral("#ECECF2");
     const QString colored = hexOf(QColor::fromHslF(
         c.hslHueF(), qBound(0.55f, c.hslSaturationF(), 0.9f), 0.74f));
     return c.hslSaturation() <= 60 ? plain : colored;
   }
   if (lum <= 170) {
-    const QString plain = QStringLiteral("#C9C9DA");
+    const QString plain = QStringLiteral("#C9C9D6");
     const QString colored = hexOf(QColor::fromHslF(
         c.hslHueF(), qBound(0.50f, c.hslSaturationF(), 0.9f), 0.70f));
     return c.hslSaturation() <= 60 ? plain : colored;
@@ -106,7 +106,7 @@ QString mapCssDeclaration(const QString& decl) {
     return prop + QStringLiteral(":") + mapBackground(c);
   }
   const bool light = luminance(c) >= 140;
-  const QString border = light ? QStringLiteral("#34344A") : hexOf(c);
+  const QString border = light ? QStringLiteral("#3C3C46") : hexOf(c);
   return prop + QStringLiteral(":") + border;
 }
 

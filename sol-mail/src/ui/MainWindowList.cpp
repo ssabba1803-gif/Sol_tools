@@ -43,6 +43,8 @@ MailQuery MainWindow::buildQuery() const {
   q.afterMs = m_aiAfterMs;
   q.beforeMs = m_aiBeforeMs;
   q.hasAttach = m_attachOnly;
+  q.unreadOnly = m_unreadOnly;
+  q.flaggedOnly = m_flaggedOnly;
   const QString key = m_sidebarKey;
   if (key.startsWith(QStringLiteral("folder:"))) {
     q.folder = key.mid(7);
@@ -66,6 +68,7 @@ void MainWindow::reloadList() {
   m_list->setGroups(groups);
   m_countBase = QStringLiteral("%1통 · %2ms").arg(rows.size()).arg(ms);
   m_countLabel->setText(m_countBase);
+  updateAiChatContext();
 }
 
 void MainWindow::refreshSidebar() {
@@ -99,5 +102,15 @@ void MainWindow::onSidebarActivated(const QString& key) {
 
 void MainWindow::onAttachChip(bool on) {
   m_attachOnly = on;
+  reloadList();
+}
+
+void MainWindow::onUnreadChip(bool on) {
+  m_unreadOnly = on;
+  reloadList();
+}
+
+void MainWindow::onFlaggedChip(bool on) {
+  m_flaggedOnly = on;
   reloadList();
 }

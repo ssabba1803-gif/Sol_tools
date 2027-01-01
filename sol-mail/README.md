@@ -114,7 +114,7 @@ SQLite3(FTS5 포함).
 
 ```bash
 sol-mail                         # GUI
-sol-mail --version               # Sol Mail 1.4.0
+sol-mail --version               # Sol Mail 1.5.0
 sol-mail --self-test             # 기본값·DB 왕복 자가 점검
 sol-mail --backup-now            # 헤드리스 증분 백업 (스케줄러용)
 sol-mail --weekly-cleanup-scan   # 월요 정리 후보 스캔만 (삭제 없음)
