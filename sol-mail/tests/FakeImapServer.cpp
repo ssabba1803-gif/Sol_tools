@@ -36,6 +36,14 @@ void FakeImapServer::setFailAppendToken(const QByteArray& token) {
   m_failAppendToken = token;
 }
 
+void FakeImapServer::setFailFetchUid(quint32 uid) {
+  m_failFetchUid = uid;
+}
+
+void FakeImapServer::setUntaggedBeforeContinuation(bool on) {
+  m_untaggedBeforeCont = on;
+}
+
 bool FakeImapServer::start(QString* err) {
   m_stop = false;
   m_ready = false;

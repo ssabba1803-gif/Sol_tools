@@ -68,7 +68,7 @@ void MainWindow::updateAiChatContext() {
                        .arg(r.subject.left(36),
                             listtext::senderText(r).left(20));
   }
-  m_aiChat->setTargetState(target, flagged, read);
+  m_aiChat->setTargetState(target, flagged, read, ids);
 }
 
 QString MainWindow::aiChatContext() const {

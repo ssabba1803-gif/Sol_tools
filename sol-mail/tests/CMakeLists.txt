@@ -30,12 +30,15 @@ sol_add_test(sol_imap_tests test_imap.cpp test_imap_parse.cpp
   test_imap_parse2.cpp test_imap_util.cpp test_imap_journal.cpp
   test_imap_client.cpp test_imap_client2.cpp test_imap_source.cpp
   test_imap_restore.cpp test_imap_restore2.cpp test_imap_roundtrip.cpp
+  test_imap_robust.cpp test_imap_restore3.cpp
   ImapTestUtil.h ImapRestoreTestUtil.h FakeImapServer.h
   FakeImapServer.cpp FakeImapServerConn.cpp FakeImapServerProto.cpp
-  FakeImapServerProto2.cpp Check.h)
+  FakeImapServerProto2.cpp FakeImapServerAppend.cpp
+  FakeImapServerHeader.cpp Check.h)
 sol_add_test(sol_naver_window_tests test_naver_window.cpp ImapTestUtil.h
   Check.h FakeImapServer.h FakeImapServer.cpp FakeImapServerConn.cpp
-  FakeImapServerProto.cpp FakeImapServerProto2.cpp)
+  FakeImapServerProto.cpp FakeImapServerProto2.cpp
+  FakeImapServerAppend.cpp FakeImapServerHeader.cpp)
 sol_add_test(sol_schedule_tests test_schedule.cpp Check.h)
 sol_add_test(sol_notify_tests test_notify.cpp Check.h)
 sol_add_test(sol_ui_tests test_ui.cpp test_naver_ui.cpp test_render.cpp
@@ -48,20 +51,21 @@ sol_add_test(sol_p1_mail_tests test_p1_mail.cpp test_p1_settings.cpp
   Check.h)
 sol_add_test(sol_attach_tests test_attach_visibility.cpp Check.h)
 sol_add_test(sol_security_tests test_security.cpp test_security_filter.cpp
-  test_security_attach.cpp test_security_ui.cpp test_security_db.cpp Check.h)
+  test_security_attach.cpp test_security_ui.cpp test_security_db.cpp
+  test_security_wal.cpp Check.h)
 sol_add_test(sol_organize_tests test_organize.cpp test_save_all.cpp
   test_panel_save.cpp Check.h StoreFixture.h)
 sol_add_test(sol_pst_import_tests test_pst_import.cpp test_pst_import_errors.cpp
   test_pst_import_partial.cpp test_pst_attach_count.cpp test_pst_import_ui.cpp
-  test_pst_import_same_name.cpp
+  test_pst_import_same_name.cpp test_pst_import_legacy.cpp
   FakePstReadPort.h Check.h)
 sol_add_test(sol_chat_tests test_chat.cpp Check.h MockServer.h
   MockReplies.h)
 sol_add_test(sol_aichat_tests test_aichat.cpp test_aichat_prompt.cpp
   test_aichat_db.cpp Check.h StoreFixture.h)
 sol_add_test(sol_aichat_ui_tests test_aichat_ui.cpp test_aichat_ui_flag.cpp
-  test_aichat_ui_flow.cpp test_aichat_ui_flow2.cpp AiChatUiUtil.h
-  Check.h WindowFixture.h
+  test_aichat_ui_flow.cpp test_aichat_ui_flow2.cpp test_aichat_ui_pin.cpp
+  AiChatUiUtil.h Check.h WindowFixture.h
   MockServer.h MockReplies.h)
 sol_add_test(sol_frame_tests test_frame.cpp Check.h)
 sol_add_test(sol_outlook_tests test_outlook.cpp Check.h BackupFixture.h

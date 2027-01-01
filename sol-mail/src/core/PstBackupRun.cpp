@@ -78,6 +78,18 @@ Report Service::run(const Request& req) {
     rep.error = makeDiskFullError(need, avail);
     return rep;
   }
+  const QString jpath = m_journalOverride.isEmpty()
+                            ? journal::pathFor(rep.pstPath)
+                            : m_journalOverride;
+  // Wipe a stale sidecar BEFORE a brand-new PST can be created: a crash
+  // between openStore and the reset below must not leave an old journal.
+  if (m_port->willCreateStore(rep.pstPath) &&
+      !journal::save(jpath, QStringList())) {
+    rep.error = makeIoError(
+        QStringLiteral("진행 기록(.solmail-index)을 초기화하지 못했습니다: %1")
+            .arg(jpath));
+    return rep;
+  }
   QString storeId;
   const Error oe = m_port->openStore(rep.pstPath, &storeId);
   if (!oe.ok()) {
@@ -100,9 +112,6 @@ Report Service::run(const Request& req) {
       break;
     }
   }
-  const QString jpath = m_journalOverride.isEmpty()
-                            ? journal::pathFor(rep.pstPath)
-                            : m_journalOverride;
   journal::Journal jr;
   if (abortErr.ok() &&
       !prepareJournal(jpath, m_port->storeWasCreated(), &jr)) {

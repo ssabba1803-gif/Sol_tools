@@ -24,6 +24,8 @@ class ImapClient {
   bool examine(const QString& mailbox, qint64* uidValidity, QString* err);
   bool uidSearchAll(QVector<quint32>* out, QString* err);
   bool uidSearchSince(quint32 lastUid, QVector<quint32>* out, QString* err);
+  bool uidSearchMessageId(const QString& messageId, QVector<quint32>* out,
+                          QString* err);
   bool uidFetch(quint32 uid, QByteArray* raw, QString* err);
   bool appendMessage(const QString& mailbox, const QByteArray& message,
                      QString* err);

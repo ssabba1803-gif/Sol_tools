@@ -14,6 +14,7 @@ struct BackupReport {
   bool ok = false;
   bool canceled = false;
   QString error;
+  QString warning;  // partial fetch problem (mails still imported/backed up)
   int fetched = 0;
   int imported = 0;
   int duplicates = 0;

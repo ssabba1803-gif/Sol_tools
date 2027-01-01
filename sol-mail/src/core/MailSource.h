@@ -21,7 +21,8 @@ struct FolderPolicy {
 
 struct FetchResult {
   QVector<RawMail> mails;
-  QString error;
+  QString error;  // fatal, or accumulated per-folder/per-mail problems
+  int failed = 0;  // mails whose FETCH failed (left unseen for a retry)
   bool ok() const { return error.isEmpty(); }
 };
 

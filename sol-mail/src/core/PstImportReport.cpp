@@ -70,6 +70,11 @@ QString Report::warning() const {
                  .arg(failed);
     lines << reasonLine(error);
   }
+  if (legacyAmbiguous) {
+    lines << QStringLiteral(
+        "이전 버전에서 가져온 같은 이름의 PST 기록이 다른 PST 파일과 겹쳐 자동 "
+        "이관하지 않았습니다. 중복 가져오기는 건너뛰었습니다.");
+  }
   return lines.join(QLatin1Char('\n'));
 }
 

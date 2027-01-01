@@ -16,12 +16,14 @@ QByteArray imapListLine(const QByteArray& tag);
 QByteArray imapExamineLine(const QByteArray& tag, const QString& mailbox);
 QByteArray imapUidSearchAllLine(const QByteArray& tag);
 QByteArray imapUidSearchSinceLine(const QByteArray& tag, quint32 firstUid);
+QByteArray imapUidSearchMessageIdLine(const QByteArray& tag,
+                                      const QString& messageId);
 QByteArray imapUidFetchLine(const QByteArray& tag, quint32 uid);
 QByteArray imapAppendHead(const QByteArray& tag, const QString& mailbox,
                           qint64 literalBytes);
 QByteArray imapLogoutLine(const QByteArray& tag);
 
-// Allowed verbs: LOGIN, LIST, EXAMINE, UID SEARCH, UID FETCH, LOGOUT, NOOP
-// and (only when allowAppend) APPEND. STORE/EXPUNGE/DELETE/SELECT/COPY are
-// always rejected.
+// Allowed verbs: LOGIN, LIST, EXAMINE, UID SEARCH (ALL / UID / HEADER
+// Message-ID), UID FETCH, LOGOUT, NOOP and (only when allowAppend) APPEND.
+// STORE/EXPUNGE/DELETE/SELECT/COPY are always rejected.
 bool imapCommandAllowed(const QByteArray& line, bool allowAppend);

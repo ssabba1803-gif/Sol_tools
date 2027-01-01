@@ -83,4 +83,51 @@ void runPstJournalStaleChecks() {
     CHECK(rep2.ok && rep2.copied == 3 && rep2.skipped == 0);
     CHECK(lineCount(journal::pathFor(pst2)) == 3);
   }
+
+  // 4) Min/자체: 새 PST를 만든 직후 저널 초기화 전에 프로세스가 죽은 경우.
+  //    생성 전에 옅 저널을 버려 두었으므로 다음 실행(PST 파일은 이제 있음)이
+  //    빈 PST를 옅 저널로 건너뛰지 않고 전부 다시 복사한다.
+  {
+    QTemporaryDir tmp3;
+    CHECK(tmp3.isValid());
+    const QString pst3 = tmp3.path() + QStringLiteral("/crash.pst");
+    QStringList stale;
+    for (const MailRef& m : sampleInbox()) {
+      stale.append(journal::lineFor(m));
+    }
+    CHECK(journal::save(journal::pathFor(pst3), stale));
+    CHECK(lineCount(journal::pathFor(pst3)) == 3);
+    // Run 1: openStore creates the new PST, then ensureFolder fails (the
+    // process dies before the journal reset and folder setup finish).
+    auto crashPort = std::make_unique<FakePstPort>();
+    crashPort->createdStore = true;
+    crashPort->folderError = makeIoError(QStringLiteral("crash point"));
+    crashPort->source[QStringLiteral("inbox")] = sampleInbox();
+    Service crashSvc(std::move(crashPort));
+    crashSvc.setFreeBytes(bigFree);
+    Request cr;
+    cr.pstPath = pst3;
+    cr.inbox = true;
+    const Report crashRep = crashSvc.run(cr);
+    CHECK(!crashRep.ok);
+    CHECK(readText(journal::pathFor(pst3)).trimmed().isEmpty());
+    // The freshly created (empty) PST now exists on disk.
+    QFile created(pst3);
+    CHECK(created.open(QIODevice::WriteOnly));
+    created.write("pst");
+    created.close();
+    // Run 2: existing PST, not created -> the old journal must not skip.
+    auto port3 = std::make_unique<FakePstPort>();
+    port3->source[QStringLiteral("inbox")] = sampleInbox();
+    port3->source[QStringLiteral("sent")] = sampleSent();
+    Service svc3(std::move(port3));
+    svc3.setFreeBytes(bigFree);
+    Request r3;
+    r3.pstPath = pst3;
+    r3.inbox = true;
+    r3.sent = true;
+    const Report rep3 = svc3.run(r3);
+    CHECK(rep3.ok && rep3.copied == 5 && rep3.skipped == 0);
+    CHECK(lineCount(journal::pathFor(pst3)) == 5);
+  }
 }

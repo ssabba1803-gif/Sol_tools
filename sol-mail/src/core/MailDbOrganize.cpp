@@ -83,6 +83,17 @@ int MailDatabase::setReadState(const QVector<qint64>& ids, bool read,
   return n;
 }
 
+// Best-effort WAL cleanup after a delete: secure_delete zeroes freed pages,
+// and TRUNCATE moves the frames back into the main DB and empties -wal so
+// deleted bodies do not linger there until the next checkpoint.
+void MailDatabase::compactAfterDelete() {
+  if (!m_db) {
+    return;
+  }
+  sqlite3_wal_checkpoint_v2(m_db, nullptr, SQLITE_CHECKPOINT_TRUNCATE,
+                            nullptr, nullptr);
+}
+
 // v1.4: Shift+Delete / 영구 삭제 — rows, FTS and attachment links go away
 // from the local DB; blob files stay for the cleanup scan and the original
 // Outlook server mail is untouched.
@@ -101,6 +112,9 @@ int MailDatabase::deleteMails(const QVector<qint64>& ids) {
     if (sqlite3_changes(m_db) > 0) {
       ++n;
     }
+  }
+  if (n > 0) {
+    compactAfterDelete();
   }
   return n;
 }

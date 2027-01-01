@@ -9,6 +9,10 @@
 //   C: <exactly len bytes>\r\n
 //   S: A001 OK APPEND completed\r\n
 // The literal length is the exact byte count of the CRLF-normalized mail.
+namespace {
+const qint64 kMaxReplyBytes = 96LL * 1024 * 1024;
+}  // namespace
+
 bool ImapClient::sendLiteral(const QByteArray& head,
                              const QByteArray& literal, QByteArray* resp,
                              QString* err) {
@@ -29,20 +33,31 @@ bool ImapClient::sendLiteral(const QByteArray& head,
   if (!writeAll(head + QByteArrayLiteral("\r\n"), err)) {
     return false;
   }
-  QByteArray first;
-  if (!readLogicalLine(&first, err)) {
-    return false;
-  }
-  const bool continuation = first.startsWith("+");
   resp->clear();
-  resp->append(first);
-  if (continuation) {
-    return sendAfterContinuation(tag, literal, resp, err);
+  for (;;) {
+    QByteArray line;
+    if (!readLogicalLine(&line, err)) {
+      return false;
+    }
+    resp->append(line);
+    if (resp->size() > kMaxReplyBytes) {
+      fail(err, QStringLiteral("IMAP 응답이 너무 큽니다."));
+      return false;
+    }
+    if (line.startsWith("* BYE")) {
+      fail(err, QStringLiteral("IMAP 서버가 연결을 종료했습니다: %1")
+                    .arg(redact(QString::fromUtf8(line).trimmed())));
+      return false;
+    }
+    // Untagged lines ("* ...") may arrive before the continuation; keep
+    // reading until "+" or a tagged reply so the literal is never missed.
+    if (line.startsWith("+")) {
+      return sendAfterContinuation(tag, literal, resp, err);
+    }
+    if (line.startsWith(tag + QByteArrayLiteral(" "))) {
+      return true;
+    }
   }
-  // The server answered before accepting the literal (for example a tagged
-  // NO such as over quota); collect its reply without sending the payload.
-  const bool tagged = first.startsWith(tag + QByteArrayLiteral(" "));
-  return tagged ? true : readReplyInto(tag, resp, err);
 }
 
 bool ImapClient::sendAfterContinuation(const QByteArray& tag,
@@ -54,5 +69,6 @@ bool ImapClient::sendAfterContinuation(const QByteArray& tag,
   if (!writeAll(QByteArrayLiteral("\r\n"), err)) {
     return false;
   }
-  return readReply(tag, resp, err);
+  // Keep the untagged lines collected before the continuation in resp.
+  return readReplyInto(tag, resp, err);
 }

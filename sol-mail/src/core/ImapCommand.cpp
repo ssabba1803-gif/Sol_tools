@@ -47,7 +47,6 @@ bool imapSafeText(const QString& s) {
   return !s.contains(QLatin1Char('\r')) && !s.contains(QLatin1Char('\n')) &&
          !s.contains(QChar(0));
 }
-
 QByteArray imapQuote(const QString& s) {
   if (!imapSafeText(s)) {
     return QByteArray();
@@ -64,7 +63,6 @@ QByteArray imapQuote(const QString& s) {
   out.append('"');
   return out;
 }
-
 QByteArray imapLoginLine(const QByteArray& tag, const QString& user,
                          const QString& pass) {
   if (user.isEmpty() || pass.isEmpty()) {
@@ -82,11 +80,9 @@ QByteArray imapLoginLine(const QByteArray& tag, const QString& user,
   return line + QByteArrayLiteral(" ") + qUser + QByteArrayLiteral(" ") +
          qPass;
 }
-
 QByteArray imapListLine(const QByteArray& tag) {
   return withTag(tag, "LIST \"\" \"*\"");
 }
-
 QByteArray imapExamineLine(const QByteArray& tag, const QString& mailbox) {
   const QByteArray q = imapQuote(mailbox);
   if (q.isEmpty()) {
@@ -94,22 +90,28 @@ QByteArray imapExamineLine(const QByteArray& tag, const QString& mailbox) {
   }
   return withTag(tag, "EXAMINE") + QByteArrayLiteral(" ") + q;
 }
-
 QByteArray imapUidSearchAllLine(const QByteArray& tag) {
   return withTag(tag, "UID SEARCH ALL");
 }
-
 QByteArray imapUidSearchSinceLine(const QByteArray& tag, quint32 firstUid) {
   const QByteArray num = QByteArray::number(qMax<quint32>(1, firstUid));
   return withTag(tag, "UID SEARCH UID") + QByteArrayLiteral(" ") + num +
          QByteArrayLiteral(":*");
 }
-
+// Read-only existence check: UID SEARCH HEADER Message-ID "<id>".
+QByteArray imapUidSearchMessageIdLine(const QByteArray& tag,
+                                      const QString& messageId) {
+  const QByteArray q = imapQuote(messageId);
+  if (q.isEmpty()) {
+    return QByteArray();
+  }
+  return withTag(tag, "UID SEARCH HEADER Message-ID") +
+         QByteArrayLiteral(" ") + q;
+}
 QByteArray imapUidFetchLine(const QByteArray& tag, quint32 uid) {
   return withTag(tag, "UID FETCH") + QByteArrayLiteral(" ") +
          QByteArray::number(uid) + QByteArrayLiteral(" (UID BODY.PEEK[])");
 }
-
 QByteArray imapAppendHead(const QByteArray& tag, const QString& mailbox,
                           qint64 literalBytes) {
   if (literalBytes <= 0) {
@@ -123,11 +125,9 @@ QByteArray imapAppendHead(const QByteArray& tag, const QString& mailbox,
          QByteArrayLiteral(" {") + QByteArray::number(literalBytes) +
          QByteArrayLiteral("}");
 }
-
 QByteArray imapLogoutLine(const QByteArray& tag) {
   return withTag(tag, "LOGOUT");
 }
-
 bool imapCommandAllowed(const QByteArray& line, bool allowAppend) {
   if (line.isEmpty() || line.contains('\r') || line.contains('\n') ||
       line.contains('\0')) {

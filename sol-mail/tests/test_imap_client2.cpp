@@ -72,5 +72,21 @@ int runImapClientAppendChecks() {
   CHECK(!remoteClient.connectToServer(&err));
   CHECK(err.contains(QStringLiteral("TLS")));
   srv3.stop();
+
+  // 자체 M3: an untagged line arriving before the "+" continuation must not
+  // make APPEND miss the continuation (payload still uploaded once).
+  FakeImapServer srv4({inboxFolder()});
+  srv4.setAuth(QStringLiteral("id@naver.com"), QStringLiteral("app-pass"));
+  srv4.setUntaggedBeforeContinuation(true);
+  CHECK(srv4.start(&err));
+  ImapClient untag(loopCfg(srv4.port()), true);
+  CHECK(untag.connectToServer(&err));
+  CHECK(untag.login(&err));
+  const QByteArray payload4 = "Subject: untagged\r\n\r\nbody4\r\n";
+  CHECK(untag.appendMessage(QStringLiteral("INBOX"), payload4, &err));
+  untag.logout();
+  const QVector<QByteArray> up4 = srv4.appended();
+  CHECK(up4.size() == 1 && up4.first() == payload4);
+  srv4.stop();
   return g_failures;
 }

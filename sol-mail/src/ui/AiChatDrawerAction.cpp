@@ -44,6 +44,11 @@ void AiChatDrawer::presentAction(const AiChatAction& action) {
     return;
   }
   m_action = action;
+  if (aichat::isMailAction(action.name)) {
+    // Pin the mail IDs captured with the target text: [실행] must act on the
+    // same mails the card describes even if the list selection changes.
+    m_action.targetIds = m_targetIds;
+  }
   QStringList lines;
   lines << QStringLiteral("제안된 명령 — ") + action.confirmText;
   const QString target = cardTarget(action.name, action.arg);

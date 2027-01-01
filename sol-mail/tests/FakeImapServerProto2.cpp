@@ -11,6 +11,9 @@ QByteArray FakeImapServer::searchReply(const QByteArray& tag,
   if (!f) {
     return tag + " NO [NONEXISTENT] Unknown mailbox\r\n";
   }
+  if (w.size() >= 6 && w.at(3).toUpper() == "HEADER") {
+    return searchHeaderReply(tag, w, selected);
+  }
   const bool all = w.size() >= 4 && w.at(3).toUpper() == "ALL";
   quint32 minUid = 0;
   if (w.size() >= 5 && w.at(3).toUpper() == "UID") {
@@ -39,6 +42,9 @@ QByteArray FakeImapServer::fetchReply(const QByteArray& tag,
     return tag + " BAD missing uid\r\n";
   }
   const quint32 uid = w.at(3).toUInt();
+  if (m_failFetchUid != 0 && uid == m_failFetchUid) {
+    return tag + " NO [SERVERBUG] temporary fetch failure\r\n";
+  }
   for (int i = 0; i < f->messages.size(); ++i) {
     const Message& m = f->messages.at(i);
     if (m.uid != uid) {
@@ -52,43 +58,6 @@ QByteArray FakeImapServer::fetchReply(const QByteArray& tag,
     return out;
   }
   return tag + " OK UID FETCH completed\r\n";
-}
-
-QByteArray FakeImapServer::appendReply(QTcpSocket* sock, QByteArray* buf,
-                                       const QByteArray& tag,
-                                       const QList<QByteArray>& w) {
-  if (w.size() < 3) {
-    return tag + " BAD missing mailbox\r\n";
-  }
-  const QByteArray last = w.last();
-  bool ok = false;
-  const int len = last.mid(1, last.size() - 2).toInt(&ok);
-  if (!last.startsWith('{') || !last.endsWith('}') || !ok) {
-    return tag + " BAD expected literal\r\n";
-  }
-  QByteArray payload;
-  sock->write("+ Ready for literal data\r\n");
-  sock->waitForBytesWritten(2000);
-  if (!appendLiteral(sock, buf, len, &payload)) {
-    return QByteArray();
-  }
-  Folder* f = findFolder(QString::fromUtf8(w.at(2)));
-  if (!f) {
-    return tag + " NO [TRYCREATE] Unknown mailbox\r\n";
-  }
-  if (!m_failAppendToken.isEmpty() && payload.contains(m_failAppendToken)) {
-    return tag + " NO [OVERQUOTA] append rejected\r\n";
-  }
-  quint32 next = 1;
-  for (const Message& m : f->messages) {
-    next = qMax(next, m.uid + 1);
-  }
-  Message added;
-  added.uid = next;
-  added.raw = payload;
-  f->messages.append(added);
-  addAppended(payload);
-  return tag + " OK APPEND completed\r\n";
 }
 
 void FakeImapServer::handleLine(QTcpSocket* sock, QByteArray* buf,

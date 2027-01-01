@@ -57,6 +57,15 @@ bool ImapRestoreService::processFile(ImapClient& client, const QString& path,
     ++rep->skipped;
     return true;
   }
+  // Already on the server (original account, or a retry after a journal save
+  // failure): skip + record it instead of uploading the same Message-ID.
+  const int existing = checkExisting(client, name, raw, key, journal, rep);
+  if (existing < 0) {
+    return false;
+  }
+  if (existing > 0) {
+    return true;
+  }
   const QByteArray payload = imapNormalizeCrlf(raw);
   QString err;
   const bool appended = client.appendMessage(QStringLiteral("INBOX"),
@@ -68,13 +77,7 @@ bool ImapRestoreService::processFile(ImapClient& client, const QString& path,
   }
   ++rep->uploaded;
   journal->add(key, QDateTime::currentMSecsSinceEpoch());
-  QString jerr;
-  const bool saved = journal->save(&jerr);
-  if (!saved) {
-    rep->error = jerr;
-    return false;
-  }
-  return true;
+  return saveJournal(journal, rep);
 }
 
 ImapRestoreReport ImapRestoreService::restoreFiles(
@@ -96,6 +99,13 @@ ImapRestoreReport ImapRestoreService::restoreFiles(
     return rep;
   }
   if (!client.login(&err)) {
+    client.logout();
+    rep.error = err;
+    return rep;
+  }
+  // Read-only EXAMINE so UID SEARCH runs against INBOX (no SELECT, no STORE).
+  qint64 uidValidity = 0;
+  if (!client.examine(QStringLiteral("INBOX"), &uidValidity, &err)) {
     client.logout();
     rep.error = err;
     return rep;

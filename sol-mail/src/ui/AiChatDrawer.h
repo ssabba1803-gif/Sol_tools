@@ -2,6 +2,7 @@
 
 #include <QFrame>
 #include <QStringList>
+#include <QVector>
 
 #include "core/AiChatAction.h"
 
@@ -21,7 +22,8 @@ class AiChatDrawer : public QFrame {
   void setAiAvailable(bool available);
   bool aiAvailable() const { return m_aiAvailable; }
   void setModelInfo(const QString& modelId, const QString& baseUrl);
-  void setTargetState(const QString& target, bool flagged, bool read);
+  void setTargetState(const QString& target, bool flagged, bool read,
+                      const QVector<qint64>& ids = {});
   void setContextBrief(const QString& text);
   void setBusy(bool busy);
   bool busy() const { return m_busy; }
@@ -83,6 +85,7 @@ class AiChatDrawer : public QFrame {
   QStringList m_history;
   QString m_contextBrief;
   QString m_target;
+  QVector<qint64> m_targetIds;
   bool m_targetFlagged = false;
   bool m_targetRead = false;
 };

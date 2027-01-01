@@ -25,12 +25,16 @@ class FakeImapServer {
     QString name;
     qint64 uidValidity = 1;
     QVector<Message> messages;
+    QString flags = QStringLiteral("\\HasNoChildren");
+    bool examineFails = false;
   };
   explicit FakeImapServer(const QVector<Folder>& folders);
   ~FakeImapServer();
   void setAuth(const QString& user, const QString& pass);
   void setFailLogin(bool fail, bool echoPassword);
   void setFailAppendToken(const QByteArray& token);
+  void setFailFetchUid(quint32 uid);  // 0 clears
+  void setUntaggedBeforeContinuation(bool on);
   bool start(QString* err);
   void stop();
   void addMessage(const QString& folder, quint32 uid, const QByteArray& raw);
@@ -61,6 +65,9 @@ class FakeImapServer {
   QByteArray appendReply(QTcpSocket* sock, QByteArray* buf,
                          const QByteArray& tag,
                          const QList<QByteArray>& w);
+  QByteArray searchHeaderReply(const QByteArray& tag,
+                               const QList<QByteArray>& w,
+                               const QString& selected);
 
   QVector<Folder> m_folders;
   QString m_user;
@@ -68,6 +75,8 @@ class FakeImapServer {
   bool m_failLogin = false;
   bool m_echoPass = false;
   QByteArray m_failAppendToken;
+  quint32 m_failFetchUid = 0;
+  bool m_untaggedBeforeCont = false;
   mutable std::mutex m_mutex;
   std::condition_variable m_cv;
   bool m_ready = false;
