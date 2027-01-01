@@ -1,5 +1,4 @@
 #pragma once
-
 #include <QHash>
 #include <QImage>
 #include <QMainWindow>
@@ -83,6 +82,7 @@ class MainWindow : public QMainWindow {
       const QString& msg);
   void onLlmTestFinished(bool ok, int ms, const QString& msg);
   void onBackupNow(); void onPstBackup(); void onPstImport();
+  void onNaverSync(); void onNaverDisconnect(); void onNaverRestore();
   void onInstallSchedule(); void onCleanupScan(); void onCleanupBanner();
   void onCleanupApply(qint64 id); void onCleanupDismiss(qint64 id);
   void onMailClassified(qint64 id, const Classification& c, bool ok);
@@ -95,8 +95,8 @@ class MainWindow : public QMainWindow {
   QVector<qint64> cleanupCandidateMailIds() const;
   void refreshSidebar(); void refreshBanner(); void updateListModeButtons();
   void applySidebarOpen(); void applySplitterState(); void saveSplitterState();
-  void initialImport(); void syncFromOutlookAsync(const AppSettings& s);
-  void onOutlookFetchDone(const FetchResult& fr);
+  void initialImport(); void syncFromServerAsync(const AppSettings& s);
+  void onServerFetchDone(const FetchResult& fr);
   void onSyncProgress(const QString& msg);
   void applyMaximizedState(bool maximized); void setStatus(const QString& text);
   void onBackupDone(const BackupReport& rep); void enqueueUnclassified();

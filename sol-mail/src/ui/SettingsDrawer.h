@@ -14,7 +14,7 @@ class QPushButton;
 class QSpinBox;
 class QStackedWidget;
 class QTimeEdit;
-class ToggleSwitch;
+class ToggleSwitch; class NaverImapPanel;
 
 class SettingsDrawer : public QFrame {
   Q_OBJECT
@@ -35,6 +35,7 @@ class SettingsDrawer : public QFrame {
   void appendChatLine(const QString& who, const QString& text);
   void setChatBusy(bool busy);
   QPushButton* tabButton(int i) const { return m_tabBtn[i]; }
+  NaverImapPanel* naverPanel() const { return m_naver; }
   QComboBox* kindCombo() const { return m_kind; }
   QLabel* accountStatusLabel() const { return m_accountStatus; }
   QLabel* backupStatusLabel() const { return m_backupStatus; }
@@ -58,6 +59,9 @@ class SettingsDrawer : public QFrame {
   void cleanupScanRequested();
   void pstBackupRequested();
   void pstImportRequested();
+  void naverSyncRequested();
+  void naverDisconnectRequested();
+  void naverRestoreRequested();
 
  private slots:
   void onSave();
@@ -84,6 +88,8 @@ class SettingsDrawer : public QFrame {
   QLabel* m_kindHint = nullptr;
   QWidget* m_emlBox = nullptr;
   QLineEdit* m_emlFolder = nullptr;
+  NaverImapPanel* m_naver = nullptr;
+  QLabel* m_accountHint = nullptr;
   QCheckBox* m_syncInbox = nullptr;
   QCheckBox* m_syncSent = nullptr;
   QLineEdit* m_syncFolders = nullptr;

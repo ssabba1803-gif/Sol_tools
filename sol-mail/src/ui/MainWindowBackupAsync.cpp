@@ -63,22 +63,24 @@ void MainWindow::onSyncProgress(const QString& msg) {
 }
 
 void MainWindow::onBackupDone(const BackupReport& rep) {
+  QString msg;
   if (rep.canceled) {
-    const QString msg = rep.summary();
-    m_drawer->setBackupStatus(false, msg);
-    setStatus(msg);
+    msg = rep.summary();
   } else if (rep.ok) {
-    const QString msg =
-        QStringLiteral("백업 완료: 메일 %1통 내보냄 · 신규 첨부 %2 · "
-                       "재사용 %3")
-            .arg(rep.exportedMails)
-            .arg(rep.exportedAttachments)
-            .arg(rep.reusedAttachments);
-    m_drawer->setBackupStatus(true, msg);
-    setStatus(msg);
+    msg = QStringLiteral("백업 완료: 메일 %1통 내보냄 · 신규 첨부 %2 · "
+                         "재사용 %3")
+              .arg(rep.exportedMails)
+              .arg(rep.exportedAttachments)
+              .arg(rep.reusedAttachments);
   } else {
-    m_drawer->setBackupStatus(false, rep.summary());
-    setStatus(QStringLiteral("백업 실패 — ") + rep.summary());
+    msg = rep.summary();
+  }
+  const bool ok = rep.ok && !rep.canceled;
+  m_drawer->setBackupStatus(ok, msg);
+  setStatus(rep.ok ? msg : QStringLiteral("백업 실패 — ") + rep.summary());
+  // The Naver panel also shows backup progress/result in its account tab.
+  if (isNaverImapKind(m_settings.sourceKind)) {
+    m_drawer->setAccountStatus(ok, msg);
   }
   refreshSidebar();
   reloadList();

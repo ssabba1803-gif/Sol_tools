@@ -25,8 +25,8 @@ void MainWindow::refreshNow() {
   }
   refreshSidebar();
   reloadList();
-  if (isOutlookComKind(kind)) {
-    syncFromOutlookAsync(m_settings);
+  if (isServerSyncKind(kind)) {
+    syncFromServerAsync(m_settings);
     return;
   }
   setStatus(QStringLiteral("새로고침 완료 — %1통")

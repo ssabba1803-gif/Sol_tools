@@ -101,6 +101,12 @@ void MainWindow::wireSignals() {
           &MainWindow::onPstBackup);
   connect(m_drawer, &SettingsDrawer::pstImportRequested, this,
           &MainWindow::onPstImport);
+  connect(m_drawer, &SettingsDrawer::naverSyncRequested, this,
+          &MainWindow::onNaverSync);
+  connect(m_drawer, &SettingsDrawer::naverDisconnectRequested, this,
+          &MainWindow::onNaverDisconnect);
+  connect(m_drawer, &SettingsDrawer::naverRestoreRequested, this,
+          &MainWindow::onNaverRestore);
   connect(&m_ai, &AiClient::modelsFetched, this, &MainWindow::onLlmModels);
   connect(&m_ai, &AiClient::modelsError, this, &MainWindow::onLlmModelsError);
   connect(&m_ai, &AiClient::testFinished, this,

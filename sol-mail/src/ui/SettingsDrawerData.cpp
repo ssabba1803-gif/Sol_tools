@@ -10,6 +10,7 @@
 #include <QStackedWidget>
 #include <QTimeEdit>
 
+#include "ui/NaverImapPanel.h"
 #include "ui/ToggleSwitch.h"
 
 void SettingsDrawer::load(const AppSettings& s) {
@@ -22,6 +23,7 @@ void SettingsDrawer::load(const AppSettings& s) {
   }
   m_kind->setCurrentIndex(k >= 0 ? k : 0);
   m_emlFolder->setText(s.emlFolder);
+  m_naver->load(s);
   m_syncInbox->setChecked(s.syncInbox);
   m_syncSent->setChecked(s.syncSent);
   m_syncFolders->setText(s.syncFolders);
@@ -46,6 +48,7 @@ AppSettings SettingsDrawer::collect() const {
   AppSettings a;
   a.sourceKind = m_kind->currentData().toString();
   a.emlFolder = m_emlFolder->text().trimmed();
+  m_naver->collect(&a);
   a.syncInbox = m_syncInbox->isChecked();
   a.syncSent = m_syncSent->isChecked();
   a.syncDeleted = true;  // 지운편지함은 항상 서버 메일함에 표시
@@ -123,4 +126,5 @@ void SettingsDrawer::setBusy(bool busy) {
   if (m_pstBtn) {
     m_pstBtn->setEnabled(on && m_pstAvailable);
   }
+  m_naver->setBusy(busy);
 }

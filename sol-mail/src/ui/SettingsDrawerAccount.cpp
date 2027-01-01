@@ -8,6 +8,8 @@
 #include <QPushButton>
 #include <QVBoxLayout>
 
+#include "ui/NaverImapPanel.h"
+
 QWidget* SettingsDrawer::buildAccountPage() {
   auto* page = new QWidget();
   page->setObjectName(QStringLiteral("drawerPage"));
@@ -20,6 +22,8 @@ QWidget* SettingsDrawer::buildAccountPage() {
   m_kind->addItem(QStringLiteral("Classic Outlook COM"),
                   QStringLiteral("com"));
   m_kind->addItem(QStringLiteral(".eml 폴더"), QStringLiteral("eml"));
+  m_kind->addItem(QStringLiteral("네이버 메일 (IMAP 읽기 전용)"),
+                  QStringLiteral("naver_imap"));
   v->addWidget(m_kind);
   m_kindHint = makeHint(QStringLiteral(""), page);
   v->addWidget(m_kindHint);
@@ -32,6 +36,10 @@ QWidget* SettingsDrawer::buildAccountPage() {
   m_emlFolder = makeField(m_emlBox, QStringLiteral("C:\\Mail\\eml"));
   ev->addWidget(m_emlFolder);
   v->addWidget(m_emlBox);
+
+  m_naver = new NaverImapPanel(page);
+  m_naver->hide();
+  v->addWidget(m_naver);
 
   auto* div = new QFrame(page);
   div->setFixedHeight(1);
@@ -62,15 +70,49 @@ QWidget* SettingsDrawer::buildAccountPage() {
   m_accountStatus->setObjectName(QStringLiteral("statusMsg"));
   m_accountStatus->setWordWrap(true);
   v->addWidget(m_accountStatus);
-  v->addWidget(makeHint(
+  m_accountHint = makeHint(
       QStringLiteral("연결 OK가 나오면 설정이 자동 저장되고 Outlook 메일을 "
                      "바로 가져옵니다. 기존 .pst 파일의 메일은 "
                      "`백업 · 정리 → PST 불러오기`로 가져올 수 있습니다."),
-      page));
+      page);
+  v->addWidget(m_accountHint);
   v->addStretch(1);
   connect(m_kind, &QComboBox::currentIndexChanged, this,
           &SettingsDrawer::onKindChanged);
   connect(m_testAccountBtn, &QPushButton::clicked, this,
           &SettingsDrawer::onTestAccount);
+  connect(m_naver, &NaverImapPanel::testRequested, this,
+          &SettingsDrawer::onTestAccount);
+  connect(m_naver, &NaverImapPanel::syncRequested, this,
+          &SettingsDrawer::naverSyncRequested);
+  connect(m_naver, &NaverImapPanel::disconnectRequested, this,
+          &SettingsDrawer::naverDisconnectRequested);
+  connect(m_naver, &NaverImapPanel::backupRequested, this,
+          &SettingsDrawer::backupNowRequested);
+  connect(m_naver, &NaverImapPanel::restoreRequested, this,
+          &SettingsDrawer::naverRestoreRequested);
   return page;
+}
+
+void SettingsDrawer::updateKindFields() {
+  const QString kind = m_kind->currentData().toString();
+  m_emlBox->setVisible(kind == QStringLiteral("eml"));
+  m_naver->setVisible(kind == QStringLiteral("naver_imap"));
+  const bool naver = kind == QStringLiteral("naver_imap");
+  m_testAccountBtn->setVisible(!naver);
+  m_accountHint->setVisible(!naver);
+  if (kind == QStringLiteral("com")) {
+    m_kindHint->setText(QStringLiteral(
+        "Outlook 로그인 세션을 그대로 사용합니다. 비밀번호를 저장하지 않으며 "
+        "매달 변경해도 다시 입력할 필요가 없습니다."));
+  }
+  if (kind == QStringLiteral("eml")) {
+    m_kindHint->setText(QStringLiteral(
+        "폴더의 .eml 파일을 읽습니다 (받은편지함 · 보낸편지함 포함)."));
+  }
+  if (naver) {
+    m_kindHint->setText(QStringLiteral(
+        "네이버 메일을 IMAP(읽기 전용)으로 동기화합니다. 서버 메일은 "
+        "수정·삭제하지 않습니다."));
+  }
 }

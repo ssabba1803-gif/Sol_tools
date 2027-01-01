@@ -29,6 +29,11 @@ void importFetched(MailDatabase& db, AttachmentStore& store,
 // importer de-duplicates by source key.
 constexpr qint64 kSyncOverlapMs = 5 * 60 * 1000;
 
+QString syncLabel(const QString& kind) {
+  return isNaverImapKind(kind) ? QStringLiteral("네이버 IMAP")
+                               : QStringLiteral("Outlook");
+}
+
 }  // namespace
 
 void MainWindow::setStatus(const QString& text) {
@@ -41,11 +46,12 @@ void MainWindow::setStatus(const QString& text) {
 }
 
 // App start: .eml folders import synchronously (local disk, fast), while
-// Classic Outlook COM syncs in a background thread so the window stays live.
+// server sources (Classic Outlook COM / Naver IMAP) sync in a background
+// thread so the window stays live.
 void MainWindow::initialImport() {
   const QString kind = m_settings.sourceKind.trimmed().toLower();
-  if (isOutlookComKind(kind)) {
-    syncFromOutlookAsync(m_settings);
+  if (isServerSyncKind(kind)) {
+    syncFromServerAsync(m_settings);
     return;
   }
   if (kind != QStringLiteral("eml")) {
@@ -67,32 +73,38 @@ void MainWindow::initialImport() {
   }
 }
 
-void MainWindow::syncFromOutlookAsync(const AppSettings& s) {
-  if (!isOutlookComKind(s.sourceKind) || m_outlookSyncing || m_busy) {
+void MainWindow::syncFromServerAsync(const AppSettings& s) {
+  if (!isServerSyncKind(s.sourceKind) || m_outlookSyncing || m_busy) {
     return;
   }
   m_outlookSyncing = true;
   const FolderPolicy policy = folderPolicyFromSettings(s);
   const qint64 backupAt =
       m_db.meta(QStringLiteral("last_backup_at")).toLongLong();
-  const qint64 syncAt =
-      m_db.meta(QStringLiteral("outlook_last_sync_at")).toLongLong();
+  const QString syncMeta = isNaverImapKind(s.sourceKind)
+                               ? QStringLiteral("naver_last_sync_at")
+                               : QStringLiteral("outlook_last_sync_at");
+  const qint64 syncAt = m_db.meta(syncMeta).toLongLong();
   qint64 since = qMax(backupAt, syncAt);
   if (since > 0) {
     since = qMax<qint64>(0, since - kSyncOverlapMs);
   }
-  const QString start = QStringLiteral("Outlook 동기화 시작…");
+  const QString label = syncLabel(s.sourceKind);
+  const QString start = label + QStringLiteral(" 동기화 시작…");
   setStatus(start);
   m_drawer->setAccountStatus(true, start);
   QThread* th = QThread::create([this, s, policy, since]() {
     std::unique_ptr<IMailSource> src = createMailSource(s);
+    src->setSeenFilter([this](const QString& key) {
+      return m_db.hasSourceKey(key);
+    });
     src->setProgress([this](const QString& msg) {
       QMetaObject::invokeMethod(
           this, [this, msg]() { onSyncProgress(msg); }, Qt::QueuedConnection);
     });
     const FetchResult fr = src->fetchSince(since, policy);
     QMetaObject::invokeMethod(
-        this, [this, fr]() { onOutlookFetchDone(fr); }, Qt::QueuedConnection);
+        this, [this, fr]() { onServerFetchDone(fr); }, Qt::QueuedConnection);
   });
   m_outlookThread = th;
   connect(th, &QThread::finished, this, [this, th]() {
@@ -104,10 +116,11 @@ void MainWindow::syncFromOutlookAsync(const AppSettings& s) {
   th->start();
 }
 
-void MainWindow::onOutlookFetchDone(const FetchResult& fr) {
+void MainWindow::onServerFetchDone(const FetchResult& fr) {
   m_outlookSyncing = false;
+  const QString label = syncLabel(m_settings.sourceKind);
   if (!fr.ok() && !fr.error.trimmed().isEmpty()) {
-    const QString msg = QStringLiteral("Outlook 동기화 실패 — ") + fr.error;
+    const QString msg = label + QStringLiteral(" 동기화 실패 — ") + fr.error;
     setStatus(msg);
     m_drawer->setAccountStatus(false, msg);
     m_drawer->setBackupStatus(false, fr.error);
@@ -115,19 +128,22 @@ void MainWindow::onOutlookFetchDone(const FetchResult& fr) {
   }
   if (!fr.mails.isEmpty()) {
     importFetched(m_db, *m_store, fr.mails);
-    m_db.setMeta(QStringLiteral("outlook_last_sync_at"),
+    const QString syncMeta = isNaverImapKind(m_settings.sourceKind)
+                                 ? QStringLiteral("naver_last_sync_at")
+                                 : QStringLiteral("outlook_last_sync_at");
+    m_db.setMeta(syncMeta,
                  QString::number(QDateTime::currentMSecsSinceEpoch()));
     refreshSidebar();
     reloadList();
     enqueueUnclassified();
-    const QString msg = QStringLiteral("Outlook 동기화 완료 — %1통 가져옴")
-                            .arg(fr.mails.size());
+    const QString msg =
+        label + QStringLiteral(" 동기화 완료 — %1통 가져옴").arg(fr.mails.size());
     setStatus(msg);
     m_drawer->setAccountStatus(true, msg);
     return;
   }
-  const QString msg =
-      QStringLiteral("Outlook 동기화 완료 — 새 메일 0통 (이미 최신)");
+  const QString msg = label +
+      QStringLiteral(" 동기화 완료 — 새 메일 0통 (이미 최신)");
   setStatus(msg);
   m_drawer->setAccountStatus(true, msg);
   reloadList();

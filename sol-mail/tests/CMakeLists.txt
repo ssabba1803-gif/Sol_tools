@@ -26,9 +26,20 @@ sol_add_test(sol_cleanup_tests test_cleanup.cpp test_cleanup_tx.cpp
 sol_add_test(sol_ai_tests test_ai.cpp test_ai_client.cpp test_ai_queue.cpp
   test_ai_redirect.cpp Check.h MockServer.h)
 sol_add_test(sol_list_tests test_list.cpp Check.h)
+sol_add_test(sol_imap_tests test_imap.cpp test_imap_parse.cpp
+  test_imap_parse2.cpp test_imap_util.cpp test_imap_journal.cpp
+  test_imap_client.cpp test_imap_client2.cpp test_imap_source.cpp
+  test_imap_restore.cpp test_imap_restore2.cpp test_imap_roundtrip.cpp
+  ImapTestUtil.h ImapRestoreTestUtil.h FakeImapServer.h
+  FakeImapServer.cpp FakeImapServerConn.cpp FakeImapServerProto.cpp
+  FakeImapServerProto2.cpp Check.h)
+sol_add_test(sol_naver_window_tests test_naver_window.cpp ImapTestUtil.h
+  Check.h FakeImapServer.h FakeImapServer.cpp FakeImapServerConn.cpp
+  FakeImapServerProto.cpp FakeImapServerProto2.cpp)
 sol_add_test(sol_schedule_tests test_schedule.cpp Check.h)
 sol_add_test(sol_notify_tests test_notify.cpp Check.h)
-sol_add_test(sol_ui_tests test_ui.cpp test_render.cpp Check.h SampleBodies.h)
+sol_add_test(sol_ui_tests test_ui.cpp test_naver_ui.cpp test_render.cpp
+  Check.h SampleBodies.h)
 sol_add_test(sol_window_tests test_window.cpp test_window_cleanup.cpp
   test_window_ui.cpp test_window_organize.cpp test_window_select.cpp
   test_window_saveall.cpp

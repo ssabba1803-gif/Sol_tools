@@ -36,7 +36,7 @@ void MainWindow::onDrawerSave(const AppSettings& s) {
   }
   m_drawer->setBackupStatus(true, QStringLiteral("저장했습니다."));
   setStatus(QStringLiteral("설정을 저장했습니다."));
-  if (isOutlookComKind(m_settings.sourceKind)) {
-    syncFromOutlookAsync(m_settings);
+  if (isServerSyncKind(m_settings.sourceKind)) {
+    syncFromServerAsync(m_settings);
   }
 }
