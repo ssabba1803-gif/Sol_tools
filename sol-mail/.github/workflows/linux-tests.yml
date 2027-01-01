@@ -28,7 +28,7 @@ jobs:
       - name: Configure (GCC -Werror)
         run: >-
           cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
-          -DSOL_MAIL_WERROR=ON
+          -DSOL_MAIL_WERROR=ON -DSOL_MAIL_BLOCK_REMOTE_LLM=ON
       - name: Build
         run: cmake --build build --parallel
       - name: ctest

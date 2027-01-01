@@ -5,6 +5,7 @@
 #include <QFileInfo>
 
 #include "core/AttachmentKinds.h"
+#include "core/TextUtil.h"
 
 namespace {
 
@@ -17,7 +18,19 @@ QStringList dangerousExts() {
           QStringLiteral("cpl"), QStringLiteral("jar"), QStringLiteral("lnk"),
           QStringLiteral("reg"), QStringLiteral("wsf"), QStringLiteral("wsh"),
           QStringLiteral("dll"), QStringLiteral("sys"), QStringLiteral("sh"),
-          QStringLiteral("appimage"), QStringLiteral("desktop")};
+          QStringLiteral("appimage"), QStringLiteral("desktop"),
+          // Windows shell / autoplay / virtual disk / installer helpers.
+          QStringLiteral("url"), QStringLiteral("chm"), QStringLiteral("msc"),
+          QStringLiteral("scf"), QStringLiteral("iso"), QStringLiteral("img"),
+          QStringLiteral("vhd"), QStringLiteral("vhdx"), QStringLiteral("inf"),
+          QStringLiteral("xll"), QStringLiteral("gadget"),
+          QStringLiteral("appref-ms"), QStringLiteral("library-ms"),
+          QStringLiteral("search-ms"), QStringLiteral("settingcontent-ms"),
+          // Macro-enabled Office documents stay blocked (no confirm path).
+          QStringLiteral("docm"), QStringLiteral("dotm"),
+          QStringLiteral("xlsm"), QStringLiteral("xltm"),
+          QStringLiteral("xlam"), QStringLiteral("xlsb"),
+          QStringLiteral("pptm"), QStringLiteral("potm")};
 }
 
 QString cleanName(const QString& name) {
@@ -42,17 +55,21 @@ bool isExecutableAttachment(const QString& name) {
   return false;
 }
 
+// OS-open allowlist is extension-only: MIME can never promote a file, so
+// x.url / x.chm with a forged application/pdf header stays blocked.
 bool attachmentOpenAllowed(const QString& name, const QString& mime) {
+  Q_UNUSED(mime);
   if (isExecutableAttachment(name)) {
     return false;
   }
-  const AttachKind kind = attachKind(name, mime);
+  const AttachKind kind = attachKind(name, QString());
   return kind == AttachKind::Image || kind == AttachKind::Text ||
          kind == AttachKind::Document;
 }
 
 QString safeAttachmentFileName(const QString& name, const QString& sha256) {
-  QString base = cleanName(QFileInfo(name).fileName());
+  QString base =
+      textutil::stripBidiControls(cleanName(QFileInfo(name).fileName()));
   base.replace(QLatin1Char('\\'), QLatin1Char('_'));
   base.replace(QLatin1Char('/'), QLatin1Char('_'));
   if (base.isEmpty()) {

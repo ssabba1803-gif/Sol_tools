@@ -36,20 +36,19 @@ QStringList docExts() {
 
 }  // namespace
 
+// Classification is extension-only. A sender-controlled MIME header is never
+// used to promote a file into an openable kind (e.g. x.url + application/pdf).
 AttachKind attachKind(const QString& name, const QString& mime) {
+  Q_UNUSED(mime);
   if (extIn(name, {QStringLiteral("png"), QStringLiteral("jpg"),
                    QStringLiteral("jpeg"), QStringLiteral("bmp"),
                    QStringLiteral("gif"), QStringLiteral("webp")})) {
     return AttachKind::Image;
   }
-  const QString m = mime.trimmed().toLower();
-  if (m.startsWith(QStringLiteral("image/"))) {
-    return AttachKind::Image;
-  }
   if (extIn(name, textExts())) {
     return AttachKind::Text;
   }
-  if (extIn(name, docExts()) || m == QStringLiteral("application/pdf")) {
+  if (extIn(name, docExts())) {
     return AttachKind::Document;
   }
   return AttachKind::Other;

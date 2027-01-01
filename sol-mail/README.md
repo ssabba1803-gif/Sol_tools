@@ -94,6 +94,34 @@ Outlook처럼 별도 창에서 크게 읽습니다).
   `cid:` 이미지는 제외하고, 같은 이름이 있으면 `파일명 (1).ext` 식으로 번호를 붙여
   덮어쓰지 않습니다. 저장 후 `N개 저장됨 · <폴더>` 알림과 `폴더 열기` 버튼이 나옵니다.
 
+## 저장 데이터 보안 (평문 주의)
+
+Sol Mail의 로컬 저장소는 **암호화되지 않은 평문**입니다.
+
+- `sol-mail.db`(+ `-wal`): 메일 본문·제목·발신자, FTS5 검색 색인, 분류·백업 상태
+- `attachments/YYYY/MM/`: 첨부 원본(압축 저장된 `.gz` 포함)
+- 백업 폴더의 `mail/YYYY/MM/*.eml`, `attachments/`, `db/sol-mail-snapshot.sqlite`
+
+따라서 **OS 전체 디스크 암호화(Windows BitLocker)가 필수**이며, 백업 폴더는
+공유 폴더·클라우드 동기화 경로(OneDrive·네트워크 드라이브 등)를 **금지**합니다.
+영구 삭제 시 `PRAGMA secure_delete=ON`으로 해제 페이지를 0으로 덮지만 물리
+디스크 잔존까지 보장하지는 않습니다. 향후 **SQLCipher(DB 암호화) + DPAPI(키
+보관)** 도입을 검토 항목으로 남겨 둡니다.
+
+## v1.5 보안 강화
+
+- 외부 HTML 메일의 로컬 파일/UNC(`\\서버\공유`) 이미지 읽기 차단:
+  `loadResource`는 거부 시 항상 1×1 투명 이미지(비이미지 리소스는 빈 값)를
+  반환해 Qt의 파일 폴백을 없앴고, 필터도 `alt=">"`·`data-src`·
+  `style="background-image:url(...)"` 우회를 막습니다.
+- 첨부 OS 열기는 **확장자 허용 목록만** 사용(MIME 승격 금지). `url·chm·msc·scf·
+  iso·img·vhd·lnk·ps1·hta·reg·msi·xll` 등과 매크로 문서(`docm/xlsm/pptm`)는 차단,
+  `doc/docx/xls/xlsx/ppt/pptx/zip`은 열기 전 매크로·압축 경고 확인창을 띄웁니다.
+- 첨부 표시·저장 파일명에서 양방향 제어문자(RLO 등) 제거, `이미지 표시`의
+  사설망·루프백(127/8, 10/8, 172.16/12, 192.168/16, 169.254/16, ::1, fc00::/7,
+  fe80::/10, localhost 및 그렇게 해석되는 호스트) 요청 차단.
+- CI는 `SOL_MAIL_BLOCK_REMOTE_LLM=ON`을 명시적으로 고정합니다.
+
 ## 빌드
 
 ```bash
@@ -149,6 +177,8 @@ python3 scripts/verify_code_rules.py   # 150줄/80칸/if 중첩 0/CMake 등록 P
 `sol_cleanup_tests`(정리 후보 스캔·허락 시 압축/삭제·자동 삭제 0),
 `sol_ai_tests`(분류 파서·타임아웃 폴백·취소 안전·AI 큐),
 `sol_attach_tests`(인라인 cid: 이미지는 첨부 제외 · 실제 첨부 이미지 유지 · `📎` 개수),
+`sol_security_tests`(로컬/UNC 이미지 차단 1×1 투명 대체 · 필터 우회 3종 · MIME 위조
+첨부 차단·확인창 · 양방향 제어문자 제거 · `secure_delete` 잔존 검사 · 사설망 차단),
 `sol_list_tests`(날짜별/AI 추천순 그룹·보기 모드 QSettings 저장),
 `sol_schedule_tests`(일정 문장 파서·미실행 보정·schtasks 명령),
 `sol_notify_tests`(🔴 중요만 알림·토스트 기본 OFF),

@@ -36,6 +36,8 @@ sol_add_test(sol_window_tests test_window.cpp test_window_cleanup.cpp
 sol_add_test(sol_p1_mail_tests test_p1_mail.cpp test_p1_settings.cpp
   Check.h)
 sol_add_test(sol_attach_tests test_attach_visibility.cpp Check.h)
+sol_add_test(sol_security_tests test_security.cpp test_security_filter.cpp
+  test_security_attach.cpp test_security_ui.cpp test_security_db.cpp Check.h)
 sol_add_test(sol_organize_tests test_organize.cpp test_save_all.cpp
   test_panel_save.cpp Check.h StoreFixture.h)
 sol_add_test(sol_pst_import_tests test_pst_import.cpp test_pst_import_errors.cpp

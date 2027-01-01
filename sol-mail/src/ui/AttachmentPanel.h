@@ -1,5 +1,6 @@
 #pragma once
 
+#include <functional>
 #include <QVector>
 #include <QWidget>
 
@@ -34,6 +35,9 @@ class AttachmentPanel : public QWidget {
   QPushButton* openFolderButton() const { return m_openBtn; }
   // Tests point this at a temp folder; empty = QStandardPaths DownloadLocation.
   void setDownloadDir(const QString& dir) { m_downloadDir = dir; }
+  // Confirmation for doc/xls/ppt/zip before the OS opens them.
+  using ConfirmHook = std::function<bool(const QString&, const QString&)>;
+  void setConfirmHook(ConfirmHook cb) { m_confirm = std::move(cb); }
 
  signals:
   void documentOpened(const QString& absPath);
@@ -49,6 +53,7 @@ class AttachmentPanel : public QWidget {
   void showTextFile(const QString& absPath);
   void showImageFile(const QString& absPath);
   void showMessage(const QString& msg);
+  bool confirmOpen(const QString& name, const QString& text);
   QLabel* m_title = nullptr;
   QPushButton* m_saveBtn = nullptr;
   QLabel* m_notice = nullptr;
@@ -63,4 +68,5 @@ class AttachmentPanel : public QWidget {
   QString m_bodyHtml;
   QString m_downloadDir;
   QString m_lastDir;
+  ConfirmHook m_confirm;
 };

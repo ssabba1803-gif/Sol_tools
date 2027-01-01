@@ -40,14 +40,16 @@ void AttachmentPanel::setAttachments(const QVector<AttachmentRow>& atts,
     }
     m_items.append(a);
     const AttachKind kind = attachKind(a.name, a.mime);
+    // Bidi controls are dropped from the shown name (spoofed extensions).
+    const QString shown = textutil::stripBidiControls(a.name);
     auto* btn = new QPushButton(m_chipsHost);
     btn->setObjectName(QStringLiteral("attachChip"));
     btn->setCursor(Qt::PointingHandCursor);
     const QString tip = QStringLiteral("%1 (%2)").arg(
-        a.name, textutil::humanSize(a.sizeBytes));
+        shown, textutil::humanSize(a.sizeBytes));
     btn->setToolTip(tip);
     const QString text = chipPrefix(kind) +
-                         textutil::excerpt(a.name, 16) +
+                         textutil::excerpt(shown, 16) +
                          QStringLiteral("\n") +
                          textutil::humanSize(a.sizeBytes);
     btn->setText(text);

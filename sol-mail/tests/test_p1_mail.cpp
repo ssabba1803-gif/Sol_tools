@@ -1,5 +1,6 @@
 #include <QApplication>
 #include <QBuffer>
+#include <QColor>
 #include <QFile>
 #include <QTemporaryDir>
 #include <QTextDocument>
@@ -58,6 +59,15 @@ void attachmentPolicyCases() {
   CHECK(!prepareAttachmentOpen(root, row, &out, &err));
 }
 
+bool isTransparent1x1(const QVariant& v) {
+  if (!v.isValid()) {
+    return false;
+  }
+  const QImage im = qvariant_cast<QImage>(v);
+  return !im.isNull() && im.width() == 1 && im.height() == 1 &&
+         qAlpha(im.pixel(0, 0)) == 0;
+}
+
 void browserResourceCases() {
   ProbeBrowser br;
   br.setCidFiles({{QStringLiteral("c1"), QStringLiteral("/nope.png")}});
@@ -65,14 +75,14 @@ void browserResourceCases() {
   px.fill(Qt::red);
   br.setRemoteImages({{QStringLiteral("https://ok/img.png"), px}});
   const int img = int(QTextDocument::ImageResource);
-  CHECK(!br.loadResource(img, QUrl(QStringLiteral("file:///etc/passwd")))
-             .isValid());
-  CHECK(!br.loadResource(img, QUrl(QStringLiteral("qrc:/x.png"))).isValid());
-  CHECK(!br.loadResource(img, QUrl(QStringLiteral("https://evil/x.png")))
-             .isValid());
-  CHECK(br.loadResource(img, QUrl(QStringLiteral("https://ok/img.png")))
+  // Denied resources always carry a valid 1x1 transparent image (never an
+  // invalid QVariant that would let QTextDocument read the file itself).
+  CHECK(isTransparent1x1(br.loadResource(img, QUrl("file:///etc/passwd"))));
+  CHECK(isTransparent1x1(br.loadResource(img, QUrl("qrc:/x.png"))));
+  CHECK(isTransparent1x1(br.loadResource(img, QUrl("https://evil/x.png"))));
+  CHECK(br.loadResource(img, QUrl("https://ok/img.png"))
             .isValid());
-  CHECK(!br.loadResource(img, QUrl(QStringLiteral("cid:c1"))).isValid());
+  CHECK(isTransparent1x1(br.loadResource(img, QUrl("cid:c1"))));
   QByteArray png;
   QBuffer buf(&png);
   CHECK(buf.open(QIODevice::WriteOnly));
@@ -80,9 +90,15 @@ void browserResourceCases() {
   const QUrl dataUrl(QStringLiteral("data:image/png;base64,") +
                      QString::fromLatin1(png.toBase64()));
   CHECK(br.loadResource(img, dataUrl).isValid());
-  CHECK(!br.loadResource(int(QTextDocument::HtmlResource),
-                         QUrl(QStringLiteral("file:///etc/passwd")))
-             .isValid());
+  const QVariant htmlRes = br.loadResource(int(QTextDocument::HtmlResource),
+                                           QUrl("file:///etc/passwd"));
+  CHECK(htmlRes.isValid() && htmlRes.toString().isEmpty());
+  const QVariant cssRes = br.loadResource(
+      int(QTextDocument::StyleSheetResource), QUrl("file:///etc/passwd"));
+  CHECK(cssRes.isValid() && cssRes.toString().isEmpty());
+  const QVariant userRes = br.loadResource(int(QTextDocument::UserResource),
+                                           QUrl("file:///etc/passwd"));
+  CHECK(userRes.isValid());
 }
 }  // namespace
 

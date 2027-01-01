@@ -2,6 +2,8 @@
 
 #include <QRegularExpression>
 
+#include "core/HtmlImageFilterDetail.h"
+
 namespace {
 
 const QString kBlockedImg =
@@ -11,26 +13,9 @@ const QString kMissingInline =
     QStringLiteral("<span style=\"color:#7C7C90;\">"
                    "[인라인 이미지 없음]</span>");
 
-QString srcValue(const QRegularExpressionMatch& m) {
-  if (!m.captured(1).isNull()) {
-    return m.captured(1);
-  }
-  if (!m.captured(2).isNull()) {
-    return m.captured(2);
-  }
-  return m.captured(3);
-}
-
-QString externalUrl(const QString& src) {
-  if (src.startsWith(QStringLiteral("//"))) {
-    return QStringLiteral("https:") + src;
-  }
-  return src;
-}
-
 QString handleExternal(const QString& tag, const QString& src,
                        bool allowExternal, ImageFilterResult* res) {
-  res->externalUrls.append(externalUrl(src));
+  res->externalUrls.append(htmlfilter::refUrl(src));
   if (allowExternal) {
     return tag;
   }
@@ -38,20 +23,18 @@ QString handleExternal(const QString& tag, const QString& src,
   return kBlockedImg;
 }
 
-QString handleCid(const QString& tag, const QString& src,
-                   const QRegularExpressionMatch& sm,
+QString handleCid(const QString& tag, const htmlfilter::TagScan& sc,
                    const QHash<QString, QString>& cidToFile,
                    const QString& cacheKey, ImageFilterResult* res) {
-  const QString cid = src.mid(4);
+  const QString cid = sc.srcValue.mid(4);
   if (!cidToFile.contains(cid)) {
     return kMissingInline;
   }
   ++res->inlineResolved;
-  const QString newSrc =
-      QStringLiteral("cid:") + cid + QStringLiteral("?k=") + cacheKey;
+  const QString attr = QStringLiteral("src=\"cid:") + cid +
+                       QStringLiteral("?k=") + cacheKey + QLatin1Char('"');
   QString rewritten = tag;
-  rewritten.replace(int(sm.capturedStart()), int(sm.capturedLength()),
-                    QStringLiteral("src=\"") + newSrc + QLatin1Char('"'));
+  rewritten.replace(sc.srcStart, sc.srcLength, attr);
   return rewritten;
 }
 
@@ -71,11 +54,14 @@ ImageFilterResult filterHtmlImages(const QHash<QString, QString>& cidToFile,
       QRegularExpression::CaseInsensitiveOption);
   clean.remove(scriptRe);
   clean.remove(linkRe);
+  // CSS url(...) references (style attributes, <style>, background-image).
+  const htmlfilter::UrlTokenResult ur =
+      htmlfilter::sanitizeUrlTokens(&clean, allowExternal);
+  res.blockedExternal += ur.blockedExternal;
+  res.externalUrls += ur.externalUrls;
+  // Quote-aware: a '>' inside alt="..." must not end the tag early.
   static const QRegularExpression imgRe(
-      QStringLiteral("<img\\b[^>]*>"),
-      QRegularExpression::CaseInsensitiveOption);
-  static const QRegularExpression srcRe(
-      QStringLiteral("\\bsrc\\s*=\\s*(?:\"([^\"]*)\"|'([^']*)'|([^\\s>]+))"),
+      QStringLiteral("<img\\b(?:[^>\"']|\"[^\"]*\"|'[^']*')*>"),
       QRegularExpression::CaseInsensitiveOption);
   QString out;
   int last = 0;
@@ -85,31 +71,26 @@ ImageFilterResult filterHtmlImages(const QHash<QString, QString>& cidToFile,
     out += clean.mid(last, int(m.capturedStart()) - last);
     last = int(m.capturedEnd());
     const QString tag = m.captured(0);
-    const QRegularExpressionMatch sm = srcRe.match(tag);
-    if (!sm.hasMatch()) {
+    const htmlfilter::TagScan sc = htmlfilter::scanTag(tag);
+    if (!sc.hasSrc && !sc.blocked) {
       out += tag;
       continue;
     }
-    const QString src = srcValue(sm).trimmed();
-    const bool external = src.startsWith(QStringLiteral("http://"),
-                                         Qt::CaseInsensitive) ||
-                          src.startsWith(QStringLiteral("https://"),
-                                         Qt::CaseInsensitive) ||
-                          src.startsWith(QStringLiteral("//"));
-    if (external) {
-      out += handleExternal(tag, src, allowExternal, &res);
+    if (sc.blocked) {
+      out += kBlockedImg;
+      ++res.blockedExternal;
       continue;
     }
-    if (src.startsWith(QStringLiteral("cid:"), Qt::CaseInsensitive)) {
-      out += handleCid(tag, src, sm, cidToFile, cacheKey, &res);
+    if (sc.srcKind == htmlfilter::RefKind::External) {
+      out += handleExternal(tag, sc.srcValue, allowExternal, &res);
       continue;
     }
-    if (src.startsWith(QStringLiteral("data:"), Qt::CaseInsensitive)) {
-      out += tag;
+    if (sc.srcKind == htmlfilter::RefKind::Cid) {
+      out += handleCid(tag, sc, cidToFile, cacheKey, &res);
       continue;
     }
-    out += kBlockedImg;
-    ++res.blockedExternal;
+    // data:image/... stays; loadResource decodes it with size caps.
+    out += tag;
   }
   out += clean.mid(last);
   res.html = out;
