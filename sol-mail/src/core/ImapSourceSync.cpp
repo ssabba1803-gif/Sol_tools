@@ -38,6 +38,8 @@ bool ImapSource::syncMailbox(ImapClient& client, const ImapFolder& box,
   loadFailed(box.rawName, uidValidity);
   const QVector<quint32> uids = pickUids(all, box.rawName, uidValidity);
   const QString folder = imapCanonicalFolder(box);
+  const QString retryKey =
+      imapRetryMetaKey(m_cfg.host, m_cfg.account, box.rawName);
   int done = 0;
   for (const quint32 uid : uids) {
     if (m_canceled) {
@@ -59,6 +61,11 @@ bool ImapSource::syncMailbox(ImapClient& client, const ImapFolder& box,
       RawMail mail = eml::Parser::parse(raw, key);
       mail.folder = folder;
       res->mails.append(mail);
+      ImapUidOrigin origin;
+      origin.metaKey = retryKey;
+      origin.uidValidity = uidValidity;
+      origin.uid = uid;
+      res->uidOrigins.append(origin);
       clearFailed(box.rawName, uidValidity, uid);
       continue;
     }

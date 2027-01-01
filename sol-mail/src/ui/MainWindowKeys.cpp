@@ -120,9 +120,14 @@ void MainWindow::deleteMailPermanently(const QVector<qint64>& ids) {
   if (!confirmAction(QStringLiteral("영구 삭제 확인"), text)) {
     return;
   }
-  const int n = m_db.deleteMails(ids);
+  QString walWarning;
+  const int n = m_db.deleteMails(ids, &walWarning);
   refreshSidebar();
   reloadList();
-  setStatus(QStringLiteral("%1통을 로컬 DB에서 영구 삭제 "
-                           "(Outlook 원본은 그대로)").arg(n));
+  QString msg = QStringLiteral("%1통을 로컬 DB에서 영구 삭제 "
+                               "(Outlook 원본은 그대로)").arg(n);
+  if (!walWarning.isEmpty()) {
+    msg += QStringLiteral(" · WAL 정리 경고: ") + walWarning;
+  }
+  setStatus(msg);
 }

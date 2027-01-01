@@ -48,7 +48,8 @@ pstbackup::Error readAttachmentsIntoImpl(IDispatch* item,
                                           RawMail* mail) {
   IDispatch* atts = propObj(item, L"Attachments");
   if (!atts) {
-    return pstbackup::Error();
+    return pstbackup::makeIoError(
+        QStringLiteral("Outlook 메일의 첨부 목록을 열지 못했습니다."));
   }
   long count = 0;
   if (!propCount(atts, &count)) {

@@ -54,11 +54,21 @@ QVector<RawMail> readOutlookItem(IDispatch* item, const QString& folder,
   RawMail m;
   m.folder = folder;
   m.entryId = propStr(item, L"EntryID");
+  if (m.entryId.isEmpty()) {
+    setErrText(err, QStringLiteral("메일 식별자(EntryID)를 읽지 못했습니다."));
+    return out;
+  }
   m.sourceKey = prefix + m.entryId;
   VARIANT d;
-  if (invokeV(item, L"ReceivedTime", DISPATCH_PROPERTYGET, &d)) {
-    m.sentAt = oleDateMs(d);
-    VariantClear(&d);
+  if (!invokeV(item, L"ReceivedTime", DISPATCH_PROPERTYGET, &d)) {
+    setErrText(err, QStringLiteral("메일의 받은시각을 읽지 못했습니다."));
+    return out;
+  }
+  m.sentAt = oleDateMs(d);
+  VariantClear(&d);
+  if (sinceMs > 0 && m.sentAt <= 0) {
+    setErrText(err, QStringLiteral("메일의 받은시각을 확인하지 못했습니다."));
+    return out;
   }
   if (sinceMs > 0 && m.sentAt < sinceMs) {
     return out;

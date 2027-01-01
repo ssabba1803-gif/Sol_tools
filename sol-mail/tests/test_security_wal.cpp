@@ -81,7 +81,10 @@ int runSecurityWalBusyChecks() {
   CHECK(sqlite3_exec(reader, "BEGIN; SELECT count(*) FROM mails;", nullptr,
                      nullptr, &readErr) == SQLITE_OK);
   CHECK(db.exec(QStringLiteral("PRAGMA busy_timeout=0;")));
-  CHECK(db.deleteMails({id}));
+  QString warn;
+  CHECK(db.deleteMails({id}, &warn));
+  CHECK(!warn.isEmpty());
+  CHECK(warn.contains(QStringLiteral("PASSIVE")));
   CHECK(!db.compactAfterDelete());
   CHECK(db.lastError().contains(QStringLiteral("PASSIVE")));
   CHECK(db.countMails() == 0);

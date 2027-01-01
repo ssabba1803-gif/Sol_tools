@@ -83,37 +83,14 @@ int MailDatabase::setReadState(const QVector<qint64>& ids, bool read,
   return n;
 }
 
-// Best-effort WAL cleanup after a delete: secure_delete zeroes freed pages,
-// and TRUNCATE moves the frames back into the main DB and empties -wal so
-// deleted bodies do not linger there until the next checkpoint. A TRUNCATE
-// that cannot finish right now (for example SQLITE_BUSY while a reader still
-// holds a snapshot) is never ignored silently: it falls back to PASSIVE and
-// records the failure in lastError().
-bool MailDatabase::compactAfterDelete() {
-  if (!m_db) {
-    return false;
-  }
-  const int rc = sqlite3_wal_checkpoint_v2(
-      m_db, nullptr, SQLITE_CHECKPOINT_TRUNCATE, nullptr, nullptr);
-  if (rc == SQLITE_OK) {
-    return true;
-  }
-  const QString detail = QString::fromUtf8(sqlite3_errmsg(m_db));
-  const int fb = sqlite3_wal_checkpoint_v2(
-      m_db, nullptr, SQLITE_CHECKPOINT_PASSIVE, nullptr, nullptr);
-  const QString fallback =
-      fb == SQLITE_OK ? QStringLiteral("완료") : QStringLiteral("실패");
-  setErr(QStringLiteral("WAL TRUNCATE 체크포인트 실패(%1: %2) — "
-                        "PASSIVE 폴백 %3")
-             .arg(rc)
-             .arg(detail, fallback));
-  return false;
-}
-
 // v1.4: Shift+Delete / 영구 삭제 — rows, FTS and attachment links go away
 // from the local DB; blob files stay for the cleanup scan and the original
 // Outlook server mail is untouched.
-int MailDatabase::deleteMails(const QVector<qint64>& ids) {
+int MailDatabase::deleteMails(const QVector<qint64>& ids,
+                              QString* checkpointWarning) {
+  if (checkpointWarning) {
+    checkpointWarning->clear();
+  }
   if (!m_db || ids.isEmpty()) {
     return 0;
   }
@@ -129,8 +106,17 @@ int MailDatabase::deleteMails(const QVector<qint64>& ids) {
       ++n;
     }
   }
-  if (n > 0) {
-    compactAfterDelete();
+  if (n <= 0) {
+    return n;
+  }
+  if (compactAfterDelete()) {
+    return n;
+  }
+  const QString warn = lastError();
+  qWarning("sol-mail: WAL checkpoint after delete incomplete: %s",
+           qUtf8Printable(warn));
+  if (checkpointWarning) {
+    *checkpointWarning = warn;
   }
   return n;
 }

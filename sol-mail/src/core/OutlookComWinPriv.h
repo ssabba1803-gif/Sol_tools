@@ -32,6 +32,11 @@ QVector<RawMail> readOutlookItem(IDispatch* item, const QString& folder,
 // queried, so the mail is not stored as if it had no attachments.
 pstbackup::Error readAttachments(IDispatch* item, const QString& tmpDir,
                                  RawMail* mail);
+// Collects one default folder's mails. Folder/item enumeration and read
+// problems are accumulated into err instead of being dropped silently.
+void collectFolder(IDispatch* folder, const QString& name, qint64 sinceMs,
+                   const ProgressCallback& progress, QVector<RawMail>* out,
+                   QString* err);
 
 }  // namespace win
 }  // namespace outlookcom

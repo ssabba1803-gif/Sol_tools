@@ -10,6 +10,7 @@
 #include "core/MailSource.h"
 
 class ImapClient;
+class MailDatabase;
 
 // Folder-name mapping shared by folder planning and sync: server SPECIAL-USE
 // flags (\Sent, \Trash) win over the display name.
@@ -22,6 +23,11 @@ QString imapRetryMetaKey(const QString& host, const QString& account,
                          const QString& mailbox);
 QString imapRetryEncode(qint64 uidValidity, const QStringList& uids);
 QStringList imapRetryDecode(const QString& value, qint64 uidValidity);
+// Re-inserts UIDs whose local import/commit failed into the persisted retry
+// list so the next sync fetches them again even outside the recent window.
+// Returns false when the retry list could not be written to the DB meta.
+bool imapRetryReadd(MailDatabase& db, const QVector<ImapUidOrigin>& origins,
+                    const QVector<int>& indexes);
 
 // Naver Mail source: read-only IMAP sync (EXAMINE + BODY.PEEK[]). Mails are
 // parsed through the existing .eml Parser so every P0 protection is kept.

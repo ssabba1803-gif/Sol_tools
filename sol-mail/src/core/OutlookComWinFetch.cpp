@@ -18,55 +18,6 @@ void uninitCom(HRESULT init) {
   if (SUCCEEDED(init)) { CoUninitialize(); }
 }
 
-void collectFolder(IDispatch* folder, const QString& name, qint64 sinceMs,
-                   const ProgressCallback& progress, QVector<RawMail>* out,
-                   QString* err) {
-  if (!folder) { return; }
-  IDispatch* items = win::propObj(folder, L"Items");
-  if (!items) { return; }
-  // Most recent first: an incremental sync can stop at the first old mail
-  // and a first sync can stop after the latest N mails.
-  const bool sorted = win::sortReceivedDesc(items);
-  long total = 0;
-  if (!win::propCount(items, &total)) {
-    setErrText(err,
-               QStringLiteral("%1 폴더의 메일 개수를 확인하지 못했습니다.")
-                   .arg(outlookFolderLabel(name)));
-    items->Release();
-    return;
-  }
-  const long cap = outlookFolderLimit(sinceMs, int(total));
-  for (long i = 1; i <= cap; ++i) {
-    IDispatch* it = win::itemAt(items, i);
-    if (!it) {
-      continue;
-    }
-    const QVector<RawMail> got = win::readOutlookItem(
-        it, name, QStringLiteral("outlook:"), sinceMs, err);
-    it->Release();
-    if (err && !err->isEmpty()) {
-      break;
-    }
-    if (got.isEmpty() && sinceMs > 0 && sorted) {
-      break;
-    }
-    if (got.isEmpty()) {
-      continue;
-    }
-    for (const RawMail& m : got) {
-      out->append(m);
-    }
-    const bool tick = i == cap || (i % 5) == 0;
-    if (progress && tick) {
-      progress(outlookProgressText(name, int(i), int(cap)));
-    }
-  }
-  if (progress) {
-    progress(outlookProgressText(name, int(cap), int(cap)));
-  }
-  items->Release();
-}
-
 }  // namespace
 
 QVector<RawMail> fetch(qint64 sinceMs, const FolderPolicy& policy,
@@ -100,23 +51,30 @@ QVector<RawMail> fetch(qint64 sinceMs, const FolderPolicy& policy,
   }
   VariantClear(&nsv);
   SysFreeString(arg.bstrVal);
-  if (ns && policy.inbox) {
+  if (!ns) {
+    setErrText(err,
+               QStringLiteral("Outlook 네임스페이스에 연결하지 못했습니다."));
+    releaseDispatch(app);
+    uninitCom(init);
+    return out;
+  }
+  if (policy.inbox) {
     IDispatch* inbox = win::defaultFolder(ns, 6);
-    collectFolder(inbox, QStringLiteral("INBOX"), sinceMs, progress, &out,
-                  err);
+    win::collectFolder(inbox, QStringLiteral("INBOX"), sinceMs, progress,
+                       &out, err);
     releaseDispatch(inbox);
   }
-  if (ns && policy.sent) {
+  if (policy.sent) {
     IDispatch* sent = win::defaultFolder(ns, 5);
-    collectFolder(sent, QStringLiteral("Sent"), sinceMs, progress, &out,
-                  err);
+    win::collectFolder(sent, QStringLiteral("Sent"), sinceMs, progress, &out,
+                       err);
     releaseDispatch(sent);
   }
   // olFolderDeletedItems = 3 (지운편지함) — readable, never deleted by us.
-  if (ns && policy.deleted) {
+  if (policy.deleted) {
     IDispatch* trash = win::defaultFolder(ns, 3);
-    collectFolder(trash, QStringLiteral("Deleted"), sinceMs, progress, &out,
-                  err);
+    win::collectFolder(trash, QStringLiteral("Deleted"), sinceMs, progress,
+                       &out, err);
     releaseDispatch(trash);
   }
   releaseDispatch(ns);
